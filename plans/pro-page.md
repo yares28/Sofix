@@ -155,6 +155,13 @@ Acceptance: cold start (no watch yet), outside the window (no request), inside i
 then stop), a failed job (the next look starts it again; the page says so), a refresh after the teams (sheets kept), a hidden
 tab (no calls). **Open:** fresher start % before the teams are out (FF / Sorare's newest reading) at no new Vercel/Neon cost.
 
+Real data, 26 Nov 2026 (Europa League, 18:45 Madrid): Celta v Rayo's elevens appeared on Sorare at 16:47 UTC, Getafe v
+Sevilla's by 16:50; the job re-planned the week at 16:48 and 16:53 (2 Sorare requests, about 8 s, 0.6 MB from Neon each);
+`/pro` then showed "4 of 5 in the XI" with Soria at 83% until Getafe's sheet was applied. The clock (deployed 16:48, after a
+Cloudflare dashboard outage blocked the login) wrote its first beat at 16:50, held its start for the 4-minute gap, and at
+16:55 had nothing left to watch. Not yet seen live: a start made by the clock itself, and the page's 5-minute poll in a
+visible tab.
+
 ## Build notes
 
 New route `frontend/app/(board)/pro`, view added in `frontend/lib/places.ts`; read from the existing `sorare` block (`pro.windows`) and the extension's entered Pro lineups; reuse `arcadeBatch.batchesOf` grouping if the window is unified; skeleton 1:1; page spec before ship (AGENTS.md "Shipping" step 3).

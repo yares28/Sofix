@@ -387,7 +387,7 @@ function Player({ s, xi }: { s: ProStarter; xi: boolean }) {
     <div className="pro-pc">
       <div className="pro-art">
         <CardArt card={s} />
-        <span className={`pro-sp is-${xi ? "hi" : startTone(s.start)}`} title={xi ? "In Sorare's announced eleven" : undefined}>{xi ? "XI" : pct(s.start)}</span>
+        <span className={`pro-sp is-${xi ? "hi" : startTone(s.start)}`} title={xi ? "In Sorare's announced eleven" : undefined}>{pct(xi ? 1 : s.start)}</span>
         {s.captain ? <span className="pro-cap" aria-label="Captain">C</span> : null}
         <span className="s5-season pro-season" title={s.inSeason ? "In season" : "Classic"}><SeasonIcon inSeason={s.inSeason} /></span>
       </div>

@@ -147,7 +147,7 @@ the clock started today's refreshes to the second, 13:37:10 and 15:07:10 UTC):
   benched or left-out player does not (the Pro rule: enter only if all five start); writes `sorare_pro` with each batch's
   sheets, and `pro_watch` with the sides applied, then revalidates the pages. The refresh applies the same sheets, so a
   refresh after the teams never brings old chances back.
-- The page: an announced starter shows "XI"; each lineup's pill says "Teams ~17:45", "Teams out 17:46" or, inside the window,
+- The page: an announced starter shows "100%" (the owner's choice over "XI", 26 Nov); each lineup's pill says "Teams ~17:45", "Teams out 17:46" or, inside the window,
   when the clock last looked ("Not checked since 17:20" after 12 minutes), with "Check now" (the same job, by hand). While the
   tab is visible inside a window it asks a small route every 5 minutes whether the block changed, and only then re-renders.
 

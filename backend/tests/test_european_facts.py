@@ -157,3 +157,16 @@ def test_reviewed_one_off_relocation_does_not_follow_a_match_id_to_another_groun
     assert venue(source)["neutral"] is True
     source["stadium"]["id"] = "different"
     assert venue(source)["neutral"] is None
+
+
+def test_besiktas_beer_sheva_batumi_relocation_is_neutral():
+    # The refresh's European step failed from 26 Nov 2026 until this match had a reviewed entry.
+    source = {
+        "id": "2050143",
+        "homeTeam": {"id": "50157", "countryCode": "TUR"},
+        "awayTeam": {"id": "59340"},
+        "stadium": {"id": "250004268", "countryCode": "GEO"},
+        "round": {"mode": "GROUP"},
+        "kickOffTime": {"dateTime": "2026-11-26T17:45:00Z"},
+    }
+    assert venue(source)["neutral"] is True

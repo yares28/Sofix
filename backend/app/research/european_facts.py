@@ -35,6 +35,13 @@ RELOCATIONS = {
         "2026-10-22T16:45:00Z",
         "https://es.uefa.com/uefaeuropaleague/match/2050097--union-sg-vs-h-beer-sheva/matchinfo/",
     ),
+    "2050143": (
+        "50157",
+        "59340",
+        "250004268",
+        "2026-11-26T17:45:00Z",
+        "https://www.uefa.com/uefaeuropaleague/news/02aa-21f3c412413d-15f310f161f8-1000--change-of-venue-for-besiktas-vs-hapoel-beer-sheva/",
+    ),
 }
 POLICIES = {
     "UKR": (

@@ -266,15 +266,17 @@ def merge_from(source: str, target: str, since: float) -> tuple[dict[str, int], 
                         run,
                     )
                     done["refresh_runs"] += 1
-            for (game,) in games:
-                dst.execute(
+            # One batch (psycopg pipelines it): one INSERT per game was a round trip each from GitHub's US runner to
+            # Frankfurt, 20,757 of them ran 11 minutes and failed at COMMIT, every refresh (1 Dec 2026).
+            with dst.cursor() as cur:
+                cur.executemany(
                     sql.SQL(
                         "INSERT INTO player_games SELECT * FROM json_populate_record(NULL::player_games, %s::json) "
                         "ON CONFLICT (player, game_id) DO UPDATE SET {}"
                     ).format(fill),
-                    (game,),
+                    games,
                 )
-                done["player_games"] += 1
+            done["player_games"] = len(games)
     return done, copied
 
 

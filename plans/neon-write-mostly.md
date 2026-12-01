@@ -114,3 +114,8 @@ The last production database addresses in local files (`frontend/.env.local.fdr`
 `games_mirror.view` call re-read one print per player (5,393 players, ~0.3 MB) and a job calls it about a dozen times, so even an
 idle score check sent ≥4.5 MB. The copy now asks first for one 32-byte hash of the whole table and reads the per-player prints
 only when it moved. Next biggest in score checks: `missions_day` blocks, ~1.1 MB a run.
+
+**1 Dec failures.** Score checks failed every run: each `games_mirror.view` opened a session on the copy that only a rare full
+garbage collection closed, and the Audit's 19 calls ran out the pool (5 + 10). One session per job now. Refreshes were cancelled
+at 25 minutes: the merge of Sofix D into Sofix (713 blocks, 20,757 games, all after 26 Nov) inserted one game per round trip,
+ran 11 minutes and failed at COMMIT; the games now go in one batch.

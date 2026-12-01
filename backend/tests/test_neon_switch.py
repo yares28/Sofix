@@ -82,3 +82,65 @@ def test_a_project_last_written_before_the_live_one_was_copied_is_not_merged_aga
     assert to_merge(1, [100.0, 300.0, 50.0], merged, urls, copied_at=200.0) == []
     assert to_merge(1, [250.0, 300.0, 50.0], merged, urls, copied_at=200.0) == [0]  # written after the copy: merged
     assert to_merge(1, [100.0, 300.0, 50.0], merged, urls) == [0, 2]
+
+
+def test_merge_sends_the_games_in_one_batch_not_one_round_trip_each(monkeypatch) -> None:
+    # 1 Dec 2026: 20,757 game rows went one INSERT at a time from GitHub's US runner to Frankfurt; the merge ran 11 minutes,
+    # failed at COMMIT, and the refresh's 25-minute budget ran out every time.
+    from contextlib import nullcontext
+
+    from app.jobs import neon_switch
+
+    games = [(f'{{"player": "p{i}", "game_id": "g"}}',) for i in range(500)]
+
+    class Rows(list):
+        def fetchall(self):
+            return list(self)
+
+        def fetchone(self):
+            return self[0] if self else None
+
+    class Cursor:
+        def __init__(self, log):
+            self.log = log
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def executemany(self, statement, rows):
+            self.log.append(("many", len(list(rows))))
+
+    class Conn:
+        def __init__(self, source):
+            self.source, self.log = source, []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def transaction(self):
+            return nullcontext()
+
+        def cursor(self):
+            return Cursor(self.log)
+
+        def execute(self, statement, params=None):
+            text = str(statement)
+            self.log.append(("one", text[:30]))
+            if self.source:
+                return Rows(games if "player_games" in text else [])
+            if "information_schema" in text:
+                return Rows([("score",)])
+            return Rows([])
+
+    conns = {"src": Conn(True), "dst": Conn(False)}
+    monkeypatch.setattr(neon_switch.psycopg, "connect", lambda url, **_: conns[url])
+    done, _ = neon_switch.merge_from("src", "dst", 0.0)
+    assert done["player_games"] == 500
+    assert ("many", 500) in conns["dst"].log
+    assert sum(1 for kind, _ in conns["dst"].log if kind == "one") < 10

@@ -70,9 +70,16 @@ def view(db: Session) -> Session:
     path = os.environ.get("PLAYER_GAMES_MIRROR", "")
     if not path or db.get_bind().dialect.name != "postgresql":
         return db
-    local = Session(_engine(path))
+    local = _local(path)
     sync(db, local)
     return local
+
+
+@cache
+def _local(path: str) -> Session:
+    """One session on the copy for the whole job. A new one per call was never closed and sits in a reference cycle that
+    only a rare full garbage collection frees: the Audit asked 19 times and the 16th waited out the pool (1 Dec 2026)."""
+    return Session(_engine(path))
 
 
 def _drop(local: Session, keys: list[tuple[str, str]]) -> None:

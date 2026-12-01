@@ -1,5 +1,6 @@
 """The jobs' local copy of `player_games` fetches only changed games and drops removed ones (Neon sends 5 GB a month)."""
 
+import gc
 from datetime import UTC, datetime
 
 from sqlalchemy import bindparam, create_engine, text
@@ -96,3 +97,24 @@ def test_an_unchanged_table_costs_one_hash_not_a_print_per_player(tmp_path, monk
 def test_the_total_hash_covers_the_same_columns_as_the_player_prints():
     spelled = str(games_mirror._TOTAL_PRINT)
     assert str(games_mirror._PLAYER_PRINTS).removeprefix("SELECT ") in spelled
+
+
+def test_asking_for_the_copy_many_times_reuses_one_local_connection(tmp_path, monkeypatch):
+    # 1 Dec 2026: the Audit asked for the copy 19 times in one score check; each call opened a session on the copy and never
+    # closed it, so the 16th waited 30 s for the pool (5 + 10 overflow) and the job failed with QueuePool limit reached.
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("PLAYER_GAMES_MIRROR", str(tmp_path / "copy.sqlite"))
+    monkeypatch.setattr(games_mirror, "sync", lambda db, local: local.execute(text("SELECT 1")).all())
+    neon = SimpleNamespace(get_bind=lambda: SimpleNamespace(dialect=SimpleNamespace(name="postgresql")))
+    local = Session(games_mirror._engine(str(tmp_path / "copy.sqlite")))
+    local.add(game("a", "g1", 50))
+    local.commit()
+    kept = []  # the Audit keeps each week's loaded rows while it reads the next week
+    gc.disable()  # an unused session sits in a reference cycle: in a big job only a rare full collection frees it
+    try:
+        for _ in range(30):
+            kept.extend(games_mirror.view(neon).query(PlayerGame).all())
+    finally:
+        gc.enable()
+    assert len(kept) == 30

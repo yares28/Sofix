@@ -108,3 +108,9 @@ refresh button's status while a GitHub run is going (its live step). No page vie
 **player_sheets in pieces (26 Oct).** At 2.3 MB the sheets were over Next's 2 MB cache limit, so every player page downloaded
 them again; they are now read as a head and four groups of players, each cached under the block's version (`lib/playerGames.ts`).
 The last production database addresses in local files (`frontend/.env.local.fdr`, `.env.local.sofix`, the Codex worktree) are removed.
+
+**All five projects out again (30 Nov).** ~27 GB in November. The ledger's last day on Sofix D: Check player scores 384 MB
+(44 runs, 8.7 MB each, 232 MB of it `player_games`), the refresh 252 MB (8 runs), League history 96 MB, web 46 MB. Every
+`games_mirror.view` call re-read one print per player (5,393 players, ~0.3 MB) and a job calls it about a dozen times, so even an
+idle score check sent ≥4.5 MB. The copy now asks first for one 32-byte hash of the whole table and reads the per-player prints
+only when it moved. Next biggest in score checks: `missions_day` blocks, ~1.1 MB a run.

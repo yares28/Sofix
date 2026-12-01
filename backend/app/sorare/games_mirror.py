@@ -26,9 +26,11 @@ _COLUMNS = [c.name for c in _TABLE.columns]
 # counts only to the day: every refresh stamps each re-read game with its time, which re-fetched ~1,700 players' rows a
 # run for nothing (plans/multi-competition-review.md L1). Neon keeps the exact time; the copy's is at most a day behind.
 _ROW = "row(" + ", ".join("date_trunc('day', t.read_at)" if c == "read_at" else f"t.{c}" for c in _COLUMNS) + ")::text"
-_PLAYER_PRINTS = text(
-    f"SELECT player, md5(string_agg({_ROW}, '|' ORDER BY game_id)) FROM player_games AS t GROUP BY player"
-)
+_PRINTS = f"SELECT player, md5(string_agg({_ROW}, '|' ORDER BY game_id)) AS h FROM player_games AS t GROUP BY player"
+_PLAYER_PRINTS = text(_PRINTS)
+# One hash of every player's print: 32 bytes from Neon where the per-player prints are ~0.3 MB (5,393 players, 1 Dec 2026),
+# and a job asks for the copy a dozen times. Only when it moved are the per-player prints read.
+_TOTAL_PRINT = text(f"SELECT md5(string_agg(s.player || '=' || s.h, ',' ORDER BY s.player)) FROM ({_PRINTS}) AS s")
 _GAME_PRINTS = text(f"SELECT player, game_id, md5({_ROW}) FROM player_games AS t WHERE player IN :players").bindparams(
     bindparam("players", expanding=True)
 )
@@ -43,6 +45,7 @@ def _engine(path: str) -> Engine:
         _TABLE.create(engine, checkfirst=True)
         with engine.begin() as conn:
             conn.execute(text("CREATE TABLE IF NOT EXISTS fingerprints (player TEXT PRIMARY KEY, hash TEXT NOT NULL)"))
+            conn.execute(text("CREATE TABLE IF NOT EXISTS total_print (hash TEXT NOT NULL)"))
             conn.execute(
                 text(
                     "CREATE TABLE IF NOT EXISTS game_prints"
@@ -83,6 +86,9 @@ def _drop(local: Session, keys: list[tuple[str, str]]) -> None:
 
 def sync(db: Session, local: Session) -> int:
     """Bring the copy level with Neon; returns how many games were fetched again."""
+    total = db.execute(_TOTAL_PRINT).scalar()
+    if total is not None and total == local.execute(text("SELECT hash FROM total_print")).scalar():
+        return 0
     remote = dict(db.execute(_PLAYER_PRINTS).tuples().all())
     kept = dict(local.execute(text("SELECT player, hash FROM fingerprints")).tuples().all())
     changed = [p for p, h in remote.items() if kept.get(p) != h]
@@ -123,7 +129,11 @@ def sync(db: Session, local: Session) -> int:
             text("INSERT INTO fingerprints (player, hash) VALUES (:player, :hash)"),
             [{"player": p, "hash": h} for p, h in remote.items()],
         )
-        local.commit()
+    # Taken before the per-player prints: a write in between leaves an old total, so the next sync looks again.
+    local.execute(text("DELETE FROM total_print"))
+    if total is not None:
+        local.execute(text("INSERT INTO total_print (hash) VALUES (:hash)"), {"hash": total})
+    local.commit()
     logger.info(
         "games mirror: %d players changed, %d games fetched, %d players removed", len(changed), fetched, len(gone)
     )

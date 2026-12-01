@@ -172,7 +172,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Rule:** choose the latest-written answering project, not a fixed project name. Quota refusal is an expected unavailable candidate. At the configured 4 GiB threshold, the scheduled move chooses an answering spare with known usage below the limit and the least sent bytes. Unknown usage is not zero evidence: a failed usage API can leave the refresh running while preventing a move. The status note must remain visible.
 
-**Boundary:** copy_all requires matching Alembic versions before copying tables. Migrate every production project through the owner process; never alter spare settings, reset a project or call the copy/move command manually without authorization. Preserve neon_live, neon_status and neon_merged. Availability and latest-write selection do not prove historical completeness: a live project refused for quota before the move strands its rows (19–25 Oct 2026 on Sofix C, merged by hand 2 Nov 2026). So the refresh's `--move` run also calls `merge_stranded`: each answering project written since its last merge (neon_merged, kept in the live project) has its newer read models (newest write wins, write time kept), refresh runs and player games merged into the live one, and the merged blocks go to R2. A project seen for the first time, or the one just moved away from, is only recorded. Tables every refresh replaces are not merged.
+**Boundary:** copy_all requires matching Alembic versions before copying tables. Migrate every production project through the owner process; never alter spare settings, reset a project or call the copy/move command manually without authorization. Preserve neon_live, neon_status and neon_merged. Availability and latest-write selection do not prove historical completeness: a live project refused for quota before the move strands its rows (19–25 Oct 2026 on Sofix C, merged by hand 2 Nov 2026). So the refresh's `--move` run also calls `merge_stranded`: each answering project written since its last merge (neon_merged, kept in the live project) has its newer read models (newest write wins, write time kept), refresh runs and player games merged into the live one, and the merged blocks go to R2. A project seen for the first time, or the one just moved away from, is only recorded. Tables every refresh replaces are not merged. The merged player games go in one batch: one INSERT per game from GitHub's US runner ran 11 minutes for 20,757 rows and failed at COMMIT, every refresh (1 Dec 2026).
 
 **Diagnosis:** missing neon_status on R2 establishes only that this status read returned nothing. It does not by itself prove a missing API key, exhausted quota, broken database or failed refresh. Inspect existing job/status publication evidence before attributing the cause. Do not print connection strings or query every project as a speculative repair.
 
@@ -1480,11 +1480,11 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "database-selection-001",
       "status": "implemented",
       "review": {
-        "date": "2026-11-14",
-        "note": "14 Nov 2026: to_merge skips projects last written before the live project's neon_live copy time (re-merging the copy's source timed out every refresh); selection and move rules unchanged; unit test added, live effect seen only on the next refresh",
+        "date": "2026-12-01",
+        "note": "Re-read neon_switch after merge_from moved player_games inserts to one executemany batch; selection, move threshold and merge rules unchanged; new fake-connection test checks the batch, no production merge drill",
         "files": {
-          "backend/app/jobs/neon_switch.py": "4ed5bf6b8ece99806f6f35fccefb2e8cd45cc4ca566cfb6e1cacb441320d70ad",
-          "backend/tests/test_neon_switch.py": "d37c52eba9c6a97b504e82db0717bdad91bdd6aa544f05a9f7d21eb05aac82df"
+          "backend/app/jobs/neon_switch.py": "01a41474d18cc2f4ff7651d744c5bbb032009f2bfe8ade105306af78f5c9e0e6",
+          "backend/tests/test_neon_switch.py": "18bc06e384b7e20bb65b94d4b795cbebc6c4f2c0f8a0b86ede6d75256bc60b36"
         }
       }
     },

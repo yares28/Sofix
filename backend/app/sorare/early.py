@@ -17,7 +17,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import ReadModel
+from app.services import kept_blocks
 from app.sorare import ff_use, projection, publish
 
 PER_RUN = 8  # rounds planned in one run: about half a minute
@@ -65,7 +65,7 @@ def choose(
     # "The next few" are the next by date: a postponed game keeps its old round number but is played later, and by number it
     # would take one of the near slots away from a round that is a week off.
     for index, round_ in enumerate(sorted(rounds, key=lambda r: (r.first, r.number))):
-        row = db.get(ReadModel, f"{publish.AHEAD_PREFIX}{round_.number}")
+        row = kept_blocks.read(db, f"{publish.AHEAD_PREFIX}{round_.number}")  # R2: no Neon payload
         if row is None or not isinstance(row.payload, dict) or not planned_for(row.payload, round_):
             missing.append(round_)
             continue

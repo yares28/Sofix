@@ -27,7 +27,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import ReadModel
+from app.services import kept_blocks
 from app.services.publish import put
 
 KEY = "ff_chances"
@@ -87,7 +87,7 @@ def compact(page: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _load(db: Session) -> dict[str, Any]:
-    row = db.get(ReadModel, KEY)
+    row = kept_blocks.read(db, KEY)  # R2 or the job's cache: Neon sends only the write time
     payload = copy.deepcopy(dict(row.payload)) if row and isinstance(row.payload, dict) else {}
     payload.setdefault("version", VERSION)
     payload.setdefault("matches", {})

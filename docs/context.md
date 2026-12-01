@@ -142,7 +142,7 @@ Use player slug for forecasts, card slug for ownership/allocation, game ID for p
 
 **Scope/status:** publication dependencies of Play pages; required and implemented. **Requires:** none.
 
-**Rule:** Python computes/persists read models in Neon and copies web blocks to private R2. Production pages read R2, keyed by block version/ETag; they do not fall back to Neon on a page view. Local development reads copied blocks, with the mock API used in its applicable test/fallback path. Server writes still use the server-only database connection; each Neon call gives up after 20 s (`neonFetch`, lib/db.ts). Do not generalize the web read rule to jobs: `kept_blocks` has a different mirror/R2/database path.
+**Rule:** Python computes/persists read models in Neon and copies web blocks to private R2. Production pages read R2, keyed by block version/ETag; they do not fall back to Neon on a page view. Local development reads copied blocks, with the mock API used in its applicable test/fallback path. Server writes still use the server-only database connection; each Neon call gives up after 20 s (`neonFetch`, lib/db.ts). Do not generalize the web read rule to jobs: `kept_blocks` has a different mirror/R2/database path. Jobs read the blocks they re-read every run through it (Neon sends only write times, 1 Dec 2026): `audit` in `publish_football`, `ff_chances`, `sorare_ahead:*` in early plans, and the score checks' `sorare`, `audit_game_checks` and score records; without R2 the score checks keep their trimmed Neon SQL.
 
 **State transitions:** computed → database committed → uploaded to R2 → version discovered → rendered. `put` leaves unchanged payloads/write times alone and commits a changed database row before upload. `publish_to_r2` can log/catch partial failure; `notify_app` then revalidates. No single transaction spans database, bucket and page caches. A successful job is insufficient evidence that every intended block is visible.
 
@@ -1378,10 +1378,10 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-26",
-        "note": "r2.py change is the R2-only prefix list only; page read rule unchanged (the Pro page reads pro_watch_beat from R2).",
+        "date": "2026-12-01",
+        "note": "Re-read services/publish.py after publish_football's audit read moved to kept_blocks.read (same payload and write time, R2 or job cache); web read rule and put/publish_to_r2 unchanged; no live publish drill",
         "files": {
-          "backend/app/services/publish.py": "ad9fd1e73e97612ac993e50ef8989d26e6670f3950c0ed160db04fe3ec662f4c",
+          "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
           "backend/app/services/r2.py": "d24e7c91eb893da36656a0958873c8cdee863b48b54308210bacab94da168728",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "b99963c46ba2fb504326f015a6e3f1b966364706b56008934b0717d85289b0e5",

@@ -15,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import ReadModel
+from app.services import kept_blocks, r2
 from app.services.publish import put
 from app.services.timeutil import as_utc
 from app.sorare import player_games, versus
@@ -42,8 +43,8 @@ def moment(value: Any) -> datetime | None:
 
 
 def kept(db: Session) -> dict[str, Any]:
-    row = db.get(ReadModel, KEY)
-    return deepcopy(row.payload.get("games") or {}) if row else {}
+    row = kept_blocks.read(db, KEY)  # from R2 or the job's cache: Neon sends only its write time
+    return deepcopy(row.payload.get("games") or {}) if row and isinstance(row.payload, dict) else {}
 
 
 _PAGE_SQL = text(
@@ -59,11 +60,12 @@ _PAGE_SQL = text(
 
 def _page(db: Session) -> dict[str, Any]:
     """The Sorare page's parts `catalog` reads: on Postgres only those (~0.4 of its 2 MB), elsewhere all of it."""
-    if db.get_bind().dialect.name == "postgresql":
+    if db.get_bind().dialect.name == "postgresql" and not r2.configured():
         found = db.execute(_PAGE_SQL).scalar()
         return found if isinstance(found, dict) else {}
-    row = db.get(ReadModel, "sorare")
-    return row.payload if row else {}
+    # With R2 the whole block costs Neon nothing: R2 sends it when it changed, the job's cache otherwise (1 Dec 2026).
+    row = kept_blocks.read(db, "sorare")
+    return row.payload if row and isinstance(row.payload, dict) else {}
 
 
 # Each score record with only the players `catalog` keeps (owned, or among the cards), in their order.
@@ -78,7 +80,7 @@ _RECORDS_SQL = text(
 
 def _records(db: Session, cards: dict[str, Any]) -> list[dict[str, Any]]:
     """The score records as `catalog` uses them: on Postgres without the other players (~0.1 of their 0.8 MB)."""
-    if db.get_bind().dialect.name == "postgresql":
+    if db.get_bind().dialect.name == "postgresql" and not r2.configured():
         found = db.execute(_RECORDS_SQL, {"cards": list(cards)}).scalars()
         return [r for r in found if isinstance(r, dict)]
     return [r for _, r in versus.records(db)]

@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import ReadModel
+from app.services import kept_blocks
 from app.services.publish import put
 
 KEY = "ff_chances"
@@ -97,7 +97,7 @@ def record(readings: list[Reading], current: dict[str, dict[str, Any]], now: dat
 
 
 def load(db: Session) -> list[Reading]:
-    row = db.get(ReadModel, KEY)
+    row = kept_blocks.read(db, KEY)
     items = row.payload.get("readings") if row and isinstance(row.payload, dict) else None
     out: list[Reading] = []
     for item in items if isinstance(items, list) else []:
@@ -116,7 +116,7 @@ def save(db: Session, readings: list[Reading], now: datetime) -> bool:
     if readings == load(db):
         return False
     # The same read model holds the start chances frozen at each lock and kickoff (`ff_chances.save`): keep them, change only the readings.
-    row = db.get(ReadModel, KEY)
+    row = kept_blocks.read(db, KEY)
     kept = dict(row.payload) if row and isinstance(row.payload, dict) else {}
     put(db, KEY, {**kept, "readings": [{"at": r.at.isoformat(), "chances": r.chances} for r in readings]}, now)
     return True

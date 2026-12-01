@@ -119,7 +119,9 @@ def publish_system(db: Session, now: datetime | None = None) -> dict[str, Any]:
 def publish_all(db: Session) -> dict[str, Any]:
     now = datetime.now(UTC)
     # Football results remain publishable even when the Sorare read fails.
-    audit = db.get(ReadModel, "audit")
+    from app.services import kept_blocks  # imports app.sorare, which imports this module
+
+    audit = kept_blocks.read(db, "audit")
     if audit is not None:
         put(db, "audit", {**audit.payload, "matches": match_audit(db, now)}, audit.updated_at)
     data_health.publish(db, now)

@@ -1,8 +1,8 @@
 # Plan · Score timelines: every player's score through the game (6 Dec 2026)
 
 Sorare's public API now gives each player's score at checkpoints through a game (`scoreTimeline`). This plan keeps all of it
-and builds five things on it: the live chance with the minutes left, minutes in xS, game script in xS, points per minute on
-Stats, and a team-dynamics view on the Team page. The research, the owner's words and the examples are below; a session works
+and builds on it: the live chance with the minutes left, minutes, game script, role and goal share in xS, points per minute,
+cap gems and comebacks on Stats, and a team-dynamics view on the Team page. The research, the owner's words and the examples are below; a session works
 through the steps in §9's order and writes each result under "Results".
 
 ## 1. What the owner asked for (the contract)
@@ -24,7 +24,15 @@ From the 6 Dec 2026 conversation, his words in quotes:
 - **E · Team dynamics on the Team page** (new ideas 2, 3 and 5 together): "match the sub times and see how the team scores with X
   in the team or out of the team at all times"; penalty and set-piece order ("YES, add it to feature 2, we can have a better team
   page view of the team dynamic"); the coach sheet ("add it with feature 2 and 3").
-- **Dropped by him:** the gameweek replay ("barely used"), Sofix for every Sorare league ("not interested"). Same-club stacking
+- **F · xS by role** (6 Dec, second round): "an xScore for each position that player plays on top of that player's best position",
+  "if it recognizes 5 or 3 at the back (and other positions) then I like".
+- **G · Decisive chance from his part in his team's goals:** "if it actually helps I like" (judged like B and C).
+- **H · Cap gems:** "if it actually finds gems then I am all in. We need to see where I will be able to see this info." His
+  warning: a substitute's rate does not simply carry over (Ferran Torres, "crazy good" as Lewandowski's substitute, did not
+  replicate it as a starter), but some do (Costa, Villarreal's defender, now ~80 a game as a starter with no decisive).
+- **I · Comeback desk:** "if it's reliable then yes". His warning: Isco came back from a long absence "a fraction of the player he
+  is now: buying when he came back would have lost us money", and returning players play fewer minutes.
+- **Dropped by him:** sell or keep ("we can visually see who is carried by goals"), the gameweek replay ("barely used"), Sofix for every Sorare league ("not interested"). Same-club stacking
   is already built (`backend/app/sorare/links.py`), so it is not part of this plan.
 
 The standing rules hold: no made-up numbers (no timeline is "no data", never zero), plain words on screen, every player as his
@@ -183,14 +191,97 @@ One new section on `/team/[code]`, designed on a canvas first (one hero; real ca
 **Done when:** the Team page shows the three for every LaLiga club from stored games, with "too few games" where a split has under
 the agreed minutes, and a player's absence moves a teammate's xS only after the Audit check.
 
+## 8b. Feature F · xS by role (back three, back five and every other role)
+
+**The source:** Sorare's cards have four positions only (Goalkeeper, Defender, Midfielder, Forward). Each game gives the starting
+eleven as lines in formation order (`homeFormation` / `awayFormation.startingLineup: [[Player]]`, keeper line first) and each
+player's `formationPlace`. Celta v Villarreal, 29 Nov 2026: [Radu] [Álvaro Núñez, Cáceres, Marcos Alonso] [Javi Rueda, Moriba,
+Antañón, Galán] [Hugo Álvarez, Jutglà, Swedberg]: a 3-4-3, Galán (a Defender card, usually left-back) at left wing-back, Alonso the
+left centre-back of a three. The order within a line reads right to left (Rueda right, Galán left); step F1 confirms it on 50 games
+with known full-backs before anything is named by side.
+
+**Roles named from the lines:** keeper; centre-back of a three, four or five; full-back (the ends of a back four); wing-back (the
+ends of a back five, or of a four- or five-man midfield behind a back three); holding midfielder (the deeper of two midfield lines);
+central and attacking midfielder; winger (the ends of a front three or of an attacking-midfield line); striker. The formation
+itself (back three, four or five; 4-3-3, 4-2-3-1, 3-4-3, 5-3-2 …) is recognised from the line sizes, so a back five is never read
+as a five-man midfield: a test covers each formation seen in the stored games. A substitute has no slot in Sorare's data: his role
+after coming on is unknown ("came on"), never guessed.
+
+**xS by role:** each player's all-around points per 90 in every role he has started in (pulled towards the role's norm while he
+has few starts there), beside his best role. For the next game his role comes from Futbol Fantasy's predicted eleven, which Sofix
+already reads (`ff_positions`, the line each player is drawn in); with no predicted eleven, his most frequent role. Judged like B
+and C before it changes xS. **Where:** the player page (his roles and his number in each) and the role under the card in Play and
+Lineups ("LWB"). Feeds the Team page's coach sheet (Feature E: which shape the coach plays) and the buy desk.
+
+## 8c. Feature G · Decisive chance from his part in his team's goals
+
+**Today:** the chance of a goal or assist when he starts is fitted per position (`backend/app/sorare/outfield.py`) from his side's
+expected goals (the same push for every player in that position) and his own record: how often his starts reached 60, whatever
+took him there.
+
+**After:** his share of his team's goals while he is on the pitch (goals and assists, from the timelines) × his team's expected
+goals in that game × the share of the game he is expected to play (Feature C), pulled towards his position's share while his team
+has scored few goals with him on. Example (Celta, 10 games):
+
+| | Today: his record | His share of Celta's goals while on | at Espanyol (1.09 expected) | v Deportivo at home (1.64) |
+|---|---|---|---|---|
+| Jutglà (FWD, ~72 min) | 21% | 3 of 6 (50%) | 36% | 48% |
+| Moriba (MID, ~84 min) | 16% | 1 of 9 (11%) | 11% | 16% |
+
+Moriba's 16% today leans on a 66.8 in a 0-0 with Levante, a start that reached 60 without a Celta goal. The raw shares rest on 6 and
+9 goals; the pull towards the norm decides how much they count. **Ships only if** the replay shows a better decisive chance (and xS)
+than v3 on held-out starts.
+
+## 8d. Feature H · Cap gems
+
+**The idea:** Room lineups are capped by the sum of Sorare averages, and some competitions pay a bonus for a low total
+(`rules.py`: `sumOfAverageScores`, `average_bonus`). A player's average counts every game he played, cameos included, so a regular
+substitute who would score well as a starter is cheap in cap points and in price. A gem is a player whose level as a starter will
+be well above his average.
+
+**Made reliable (the owner's Ferran/Costa warning):** a substitute's rate per minute is never carried over to 90 minutes. Instead:
+- **Learned from every case since 2023:** every LaLiga player in the kept games (since July 2023) who went from mostly coming on to
+  mostly starting: his level as a starter against his rate as a substitute, by position.
+- **The kind of points:** points that pile up with time on the pitch (passes, duels, clearances, recoveries) against points from a
+  few big moments against tired legs (shots, dribbles, late goals). The first kind should carry over (Costa), the second should not
+  (Ferran). The store splits his points by kind and by minute.
+- **The same minutes compared:** his output in minutes 60-90 against the starters' in those same minutes of the same games.
+- **The gate:** a player is called a gem only if the rule, replayed on the past three seasons, picks the Costa-type cases and leaves
+  out the Ferran-type ones (named cases and the hit rate in the Results). Until it passes, no gem is shown.
+
+**Where:** Stats becomes the scouting page: a "Gems" view (each player as his card: expected level as a starter, his average, the
+gap, his price, his start chance trend), and a small gem mark on his card in the builders of capped competitions (Play, Pick
+teams). Agreed on a canvas first.
+
+## 8e. Feature I · Comeback desk
+
+**The idea:** injured or returning players whose price and average fell while out, shown at the moment they are worth buying or
+picking, never at the return itself.
+
+**Made reliable (the owner's Isco warning, and fewer minutes on return):**
+- **The comeback curve,** from every return since 2023 by length of absence and age: minutes in his 1st, 2nd and 3rd starts back
+  and his level per minute against his level before.
+- **When it shows him:** only once he is back to full minutes and his level per minute has held near his old level for a few
+  starts (the number of starts set by the curve), while his price and average still carry the short games. Isco would have read
+  "not yet" until his level actually came back.
+- **The same curve gives a returning player's expected minutes** to Feature C, so his short first games are expected in xS.
+- **Limit:** injury reasons exist only since Sofix reads Futbol Fantasy's news (`player_absences`); before, an absence is a run of
+  games he did not play, which cannot tell an injury from being dropped. Cases where the reason is unknown are kept apart.
+- **The gate:** replayed on 2023-2026, buying at the desk's moment must beat buying at the return on his next ten starts' level.
+
+**Where:** a "Comebacks" view on Stats beside Gems, and one line on the player page ("back 3 starts, 78% of his old level").
+
 ## 9. Order (depth-first, each shipped before the next)
 
-1. **Step 0, the store**, at once: September's games are expiring.
+1. **Step 0, the store**, at once: September's games are expiring. It also keeps each game's formation lines (Feature F).
 2. **D, part 1** (points per 90, per €, decisive share): needs only kept data; a quick win on Stats.
 3. **A, live chance**: needs the store's rates.
-4. **E, team dynamics** (coach sheet first, then with/without, then set pieces): the evidence C and the "out" forecasts need.
-5. **C, minutes in xS**, then **B, game script in xS**: judged on the replay as the stored games grow.
-6. **D, part 2** (team goals he is part of).
+4. **F, roles** (naming the roles and formations, then xS by role).
+5. **E, team dynamics** (coach sheet first, then with/without, then set pieces): the evidence C and the "out" forecasts need.
+6. **C, minutes in xS**, then **G, decisive chance from goal share**, then **B, game script in xS**: each judged on the replay as
+   the stored games grow.
+7. **H, cap gems** and **I, comeback desk**: their replays on 2023-2026 first, the views only if they pass.
+8. **D, part 2** (team goals he is part of).
 
 ## Results
 

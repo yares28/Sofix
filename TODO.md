@@ -29,7 +29,10 @@ coach sheet, "a better team page view of the team dynamic". Second round: "an xS
 "if it recognizes 5 or 3 at the back"; decisive chance from his share of the team's goals "if it actually helps"; cap gems "if it
 actually finds gems then I am all in. We need to see where I will be able to see this info" (Ferran Torres as a substitute did not
 carry over as a starter, Costa at Villarreal did); comeback desk "if it's reliable" (Isco came back a fraction of his level; returning
-players play fewer minutes). Not wanted: the gameweek replay, other leagues, sell or keep. Research, examples and
+players play fewer minutes). Third round: the player page's "how he scores", "YES! This is good, match with other ideas too. Add
+if it's a gem, very good buy, good buy, maybe, sell, sell now"; a Sorare points lens by role on Difficulty ("it can be nice"); the
+Audit's causes of misses ("if it helps the app later on"); fixture previews only with "great styling and visuals"; role and minutes
+chips in the overlay "very basic". Not wanted: the gameweek replay, other leagues, sell or keep as its own feature. Research, examples and
 order: [plans/score-timelines.md](plans/score-timelines.md). *Planned 6 Dec 2026, not started; the store is urgent (September's
 games are expiring).*
 

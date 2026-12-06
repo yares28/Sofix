@@ -2,7 +2,8 @@
 
 Sorare's public API now gives each player's score at checkpoints through a game (`scoreTimeline`). This plan keeps all of it
 and builds on it: the live chance with the minutes left, minutes, game script, role and goal share in xS, points per minute,
-cap gems and comebacks on Stats, and a team-dynamics view on the Team page. The research, the owner's words and the examples are below; a session works
+cap gems and comebacks on Stats, a team-dynamics view on the Team page, the player page's "how he scores" with a buy/sell
+verdict, a Sorare points lens on the difficulty board and the Audit's causes of misses. The research, the owner's words and the examples are below; a session works
 through the steps in §9's order and writes each result under "Results".
 
 ## 1. What the owner asked for (the contract)
@@ -32,7 +33,12 @@ From the 6 Dec 2026 conversation, his words in quotes:
   replicate it as a starter), but some do (Costa, Villarreal's defender, now ~80 a game as a starter with no decisive).
 - **I · Comeback desk:** "if it's reliable then yes". His warning: Isco came back from a long absence "a fraction of the player he
   is now: buying when he came back would have lost us money", and returning players play fewer minutes.
-- **Dropped by him:** sell or keep ("we can visually see who is carried by goals"), the gameweek replay ("barely used"), Sofix for every Sorare league ("not interested"). Same-club stacking
+- **J · Player page, how he scores** (6 Dec, third round): "YES! This is good, match with other ideas too. Add if it's a gem, very
+  good buy, good buy, maybe, sell, sell now… things like this."
+- **K · Difficulty, Sorare points by role:** "it can be nice". **L · Audit, why xS missed:** "if it helps the app later on".
+  **M · Fixtures, what each game will look like:** "more info but I don't think it adds a lot, it would need great styling and
+  visuals". **Role and minutes chips in the overlay:** "the feature is very basic" (folded into F and C, not a feature of its own).
+- **Dropped by him:** sell or keep as a separate Cards feature ("we can visually see who is carried by goals"), the gameweek replay ("barely used"), Sofix for every Sorare league ("not interested"). Same-club stacking
   is already built (`backend/app/sorare/links.py`), so it is not part of this plan.
 
 The standing rules hold: no made-up numbers (no timeline is "no data", never zero), plain words on screen, every player as his
@@ -271,17 +277,70 @@ picking, never at the return itself.
 
 **Where:** a "Comebacks" view on Stats beside Gems, and one line on the player page ("back 3 starts, 78% of his old level").
 
+## 8f. Feature J · Player page: how he scores, and a verdict
+
+One section on the player page (`frontend/app/players/[slug]`) that gathers everything this plan learns about a player, for any
+player (not only yours), drawn as his card, designed on a canvas first:
+
+- **The verdict, at the top:** one of **Gem · Very good buy · Good buy · Maybe · Sell · Sell now**, with one line saying why
+  ("starting now, level 64 as a starter, average 41").
+- **Below it:** his roles and his xS in each (F); when in the game his points come and the minutes his coach gives him (C, E); ahead,
+  level and behind (B); with and without key teammates (E); set-piece and penalty duty (E); his share of his team's goals (G); his
+  gem or comeback status (H, I). Each part appears as its feature ships; a part with too few games says so.
+
+**How the verdict is decided:** his expected points over the next ten gameweeks (xS with minutes, role, game script, goal share and
+the board's fixtures; the comeback curve for a returning player) against what the market charges for the same expected points (his
+position, Limited, in-season), and the price direction learned from past sales:
+- **Gem:** a cap gem (H) that is also cheap for his expected points.
+- **Very good buy / Good buy / Maybe:** how far his expected points per € sit above the market's, in bands set by the replay.
+- **Sell:** priced above his expected points. **Sell now:** his expected level is about to drop (minutes falling, a role change, a
+  hard run of fixtures, a rival back from injury) while his price still carries the old level.
+
+**Price history:** Sorare's API lists every sale of a player's cards with its date and price (`Player.tokenPrices(rarity, season,
+since)`; read-only probe 6 Dec 2026: Oyarzabal's Limited sales go back to at least 1 Jan 2024). Sales mix card seasons (€16.49 and
+€3.04 the same day), so prices are kept per card season. Step J1 keeps them with the store (weekly, Limited, the seven competitions).
+
+**The gate:** replayed on 2024-2026 sales, "Very good buy" must beat "Maybe" on points per € over the next ten gameweeks and on the
+price 30 and 60 days later, and "Sell now" must be followed by a fall more often than not. Each label's hit rate goes in the
+Results; a label that fails is not shown. **Where else:** the label on the Stats scouting views (Gems, Comebacks) and on your own
+cards on Cards (the sell side).
+
+## 8g. Feature K · Difficulty: a Sorare points lens by role
+
+A new lens on the difficulty board beside Overall, Attack and Defence: the all-around points each opponent gives away to each role
+(strikers, wingers, wing-backs, full-backs, centre-backs, holding midfielders), measured from the stored games with roles (F), pulled
+towards the league's norm while there are few games. A role picker on the lens; tiles keep the board's bands and colours (no bucket
+numbers). It answers "will my player score points" where the other lenses answer "will my team win". Complements fdr-tuning.md,
+which tunes the football lenses.
+
+## 8h. Feature L · Audit: why xS missed
+
+Every start where xS was off by more than 10 gets its cause, from his timeline and the game: subbed off early (minutes), the game
+went against the expected flow (game script), played another role (F), a goal or assist not expected or expected and not made
+(decisive), came on instead of starting. Each gameweek totals which cause costs Sofix the most, per xS version, so each version shows
+whether it removed the cause it was built for (C should shrink "subbed off early", B "game flow"). On the Audit page, in its existing
+sections.
+
+## 8i. Feature M · Fixtures: what each game will look like (later, only with great visuals)
+
+A preview on each fixture: how long each side is expected to be ahead, level and behind; the three players per side the game suits;
+the penalty taker; regulars likely to come off early. Built only after B, C and E ship and only with a canvas the owner approves:
+his bar is "great styling and visuals", otherwise it is not worth it.
+
 ## 9. Order (depth-first, each shipped before the next)
 
 1. **Step 0, the store**, at once: September's games are expiring. It also keeps each game's formation lines (Feature F).
 2. **D, part 1** (points per 90, per €, decisive share): needs only kept data; a quick win on Stats.
 3. **A, live chance**: needs the store's rates.
-4. **F, roles** (naming the roles and formations, then xS by role).
-5. **E, team dynamics** (coach sheet first, then with/without, then set pieces): the evidence C and the "out" forecasts need.
-6. **C, minutes in xS**, then **G, decisive chance from goal share**, then **B, game script in xS**: each judged on the replay as
-   the stored games grow.
-7. **H, cap gems** and **I, comeback desk**: their replays on 2023-2026 first, the views only if they pass.
-8. **D, part 2** (team goals he is part of).
+4. **F, roles** (naming the roles and formations, then xS by role), with the player page's first section (J) to show them.
+5. **L, why xS missed**: the yardstick every xS change after it is judged with.
+6. **E, team dynamics** (coach sheet first, then with/without, then set pieces): the evidence C and the "out" forecasts need.
+7. **C, minutes in xS**, then **G, decisive chance from goal share**, then **B, game script in xS**: each judged on the replay as
+   the stored games grow; each adds its part to the player page.
+8. **K, Sorare points by role** on the difficulty board.
+9. **H, cap gems** and **I, comeback desk**: their replays on 2023-2026 first, the views only if they pass.
+10. **J, the verdict**: price history kept from step 4 on, the 2024-2026 replay, then the labels.
+11. **D, part 2** (team goals he is part of), then **M** if its canvas is approved.
 
 ## Results
 

@@ -1,0 +1,74 @@
+name: Keep score timelines
+
+# Every player's score through the game in the seven competitions Sofix models (app/jobs/timelines.py, plans/score-timelines.md
+# Step 0). Sorare deletes a timeline three months after its game, so the first run reads every game since 7 Sep, oldest first;
+# after that a run reads the games that became final and 26 hours old. Kept in GitHub's cache between runs and on R2
+# (timelines/<competition>/<yyyy-mm>.jsonl.gz); nothing is read from or written to Neon.
+on:
+  # Daily after the games export, which the outside clock starts (clock/timetable.json); and once when this job changes.
+  workflow_run:
+    workflows: ["Keep every LaLiga game"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - backend/app/jobs/timelines.py
+      - .github/workflows/timelines.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: score-timelines
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SORARE_API_KEY: ${{ secrets.SORARE_API_KEY }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          activate-environment: true
+          enable-cache: true
+          cache-dependency-glob: backend/requirements.lock
+      - name: Install locked dependencies
+        run: uv pip sync requirements.lock
+
+      - name: Restore the timelines kept so far
+        uses: actions/cache/restore@v4
+        with:
+          path: backend/.cache/timelines
+          key: score-timelines-${{ github.run_id }}
+          restore-keys: score-timelines-
+
+      # Exit 1 is Sorare still refusing after its waits: what was read is kept and the next run goes on from there.
+      - name: Read the games not kept yet
+        run: |
+          set +e
+          python -m app.jobs.timelines --dir .cache/timelines --seconds 1500
+          code=$?
+          if [ "$code" -eq 1 ]; then
+            echo "::notice::Sorare refused for now; the next run goes on from here."
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Keep them
+        if: always() && hashFiles('backend/.cache/timelines/**') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: backend/.cache/timelines
+          key: score-timelines-${{ github.run_id }}-${{ github.run_attempt }}

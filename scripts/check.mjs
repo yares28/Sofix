@@ -217,6 +217,7 @@ async function live() {
   }
 
   refreshTimes();
+  storedTimelines();
   await neonProjects();
   await vercelUsage();
 
@@ -250,6 +251,22 @@ function refreshTimes() {
   console.log(`      refresh times (newest first, min): ${runs.map((run) => minutes(run).toFixed(1)).join(", ")}; latest was ${kind}, slowest steps ${slow.map(([name, step]) => `${name} ${Math.round(step.seconds ?? 0)} s`).join(", ")}`);
   const puts = Object.entries(details.sorare?.result?.parts?.puts ?? {}).slice(0, 3);
   if (puts.length) console.log(`      slowest writes: ${puts.map(([family, [asked, written, seconds]]) => `${family} ${seconds} s (${written} of ${asked} written)`).join(", ")}`);
+}
+
+/** The score-timeline store (backend/app/jobs/timelines.py): games kept and the newest one, from its `timelines_index` block. */
+function storedTimelines() {
+  const frontend = dirname(fromMainFolder("frontend/package.json"));
+  const read = spawnSync("node --experimental-strip-types --no-warnings scripts/blocks.mjs --get timelines_index", { cwd: frontend, shell: true, encoding: "utf8" });
+  let block = null;
+  try {
+    block = JSON.parse(read.stdout);
+  } catch {
+    return console.log("      score timelines: not readable from R2");
+  }
+  const kept = block?.payload;
+  if (!kept?.games) return console.log("      score timelines: none kept yet");
+  const each = Object.entries(kept.competitions).map(([slug, c]) => `${slug.replace(/^uefa-/, "")} ${c.games}`).join(", ");
+  console.log(`      score timelines: ${kept.games} games kept, newest ${kept.newest.slice(0, 10)}, run ${ago(block.updatedAt)} (${each})`);
 }
 
 // The free Neon projects that take turns (AGENTS.md "Neon projects").

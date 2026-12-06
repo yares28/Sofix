@@ -157,7 +157,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Scope/status:** normal job publication reconciliation; implemented. **Requires:** PUBLICATION-R2-001, LOCAL-ISOLATION-001.
 
-**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) and the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) have their own publishers; a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
+**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) have their own publishers; a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
 
 **Boundary:** R2 timestamps have whole-second precision. A database rewrite within the one-second tolerance is deliberately considered current; if its immediate upload failed, sync may leave the old block until another write. This is a known recovery limitation, not proof of immediate convergence. Without R2 configuration, zero counters mean no work attempted, not successful publication.
 
@@ -842,6 +842,7 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | document (check authority) | `plans/review-fixes.md` | [open](../plans/review-fixes.md) |
 | document (check authority) | `plans/roadmap.md` | [open](../plans/roadmap.md) |
 | document (check authority) | `plans/score-engine.md` | [open](../plans/score-engine.md) |
+| document (check authority) | `plans/score-timelines.md` | [open](../plans/score-timelines.md) |
 | document (check authority) | `plans/set.md` | [open](../plans/set.md) |
 | document (check authority) | `plans/single-play-plan.md` | [open](../plans/single-play-plan.md) |
 | document (check authority) | `plans/sofix-v1.md` | [open](../plans/sofix-v1.md) |
@@ -1378,11 +1379,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-01",
-        "note": "Re-read services/publish.py after publish_football's audit read moved to kept_blocks.read (same payload and write time, R2 or job cache); web read rule and put/publish_to_r2 unchanged; no live publish drill",
+        "date": "2026-12-06",
+        "note": "r2.py: only the R2_ONLY tuple and its comment changed (timelines_index); request/put/get unchanged",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "d24e7c91eb893da36656a0958873c8cdee863b48b54308210bacab94da168728",
+          "backend/app/services/r2.py": "d8f7c7f695b8a4a3a49980a325bed37efaa58c9ff6a52165f7b7d7c188a58f97",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "b99963c46ba2fb504326f015a6e3f1b966364706b56008934b0717d85289b0e5",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1425,10 +1426,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-11-26",
-        "note": "pro_watch_beat added to R2_ONLY so sync keeps the clock's heartbeat; no other sync behavior changed.",
+        "date": "2026-12-06",
+        "note": "r2.py: timelines_index added to R2_ONLY so sync keeps the timeline store's count; read sync and list_blocks (blocks/ prefix only, so timelines/ objects are never listed or deleted)",
         "files": {
-          "backend/app/services/r2.py": "d24e7c91eb893da36656a0958873c8cdee863b48b54308210bacab94da168728",
+          "backend/app/services/r2.py": "d8f7c7f695b8a4a3a49980a325bed37efaa58c9ff6a52165f7b7d7c188a58f97",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }

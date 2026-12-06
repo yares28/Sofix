@@ -470,4 +470,10 @@ Stats scouting views. Prices are read only for the player being looked at or ran
 
 ## Results
 
-*(none yet)*
+- **Step 0, the store (6 Dec 2026):** `backend/app/jobs/timelines.py`, run by `.github/workflows/timelines.yml` daily after the games
+  export (and once when the job changes), with the key. 651 played games in the seven competitions from 7 Sep to 6 Dec (LaLiga 110,
+  Premier League 110, Bundesliga 90, Ligue 1 89, Champions League 90, Europa League 90, Conference League 72). A game is read once
+  final and 26 hours old, again at 7 days only if a score changed; oldest first. Kept per player: side, position, start, minutes,
+  final score, scoring version and every checkpoint as Sorare gives it (an empty timeline stays `[]`), plus both elevens line by line
+  (Feature F). R2 `timelines/<competition>/<yyyy-mm>.jsonl.gz`; the count in block `timelines_index` (R2 only), shown by
+  `check.mjs --live` ("score timelines: … games kept, newest …"). Tests: `tests/test_timelines.py` (Bellingham, 6 Dec).

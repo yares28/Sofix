@@ -32,7 +32,7 @@ carry over as a starter, Costa at Villarreal did); comeback desk "if it's reliab
 players play fewer minutes). Third round: the player page's "how he scores", "YES! This is good, match with other ideas too. Add
 if it's a gem, very good buy, good buy, maybe, sell, sell now"; a Sorare points lens by role on Difficulty ("it can be nice"); the
 Audit's causes of misses ("if it helps the app later on"); fixture previews only with "great styling and visuals"; role and minutes
-chips in the overlay "very basic". Not wanted: the gameweek replay, other leagues, sell or keep as its own feature. Research, examples and
+chips in the overlay "very basic". Fourth round: points per minute after his team scores or concedes, by team, position and player, "save this info now and in the future in the teams page to see how it does before and after conceding or scoring. The more data we have the more it helps"; the live insurance call ("I need examples"); matchups "research if it actually makes a difference"; the depth chart and bad-luck dips "okay"; tired legs "Amazing"; the card position: "in the profile page I need to see this, something like 'He would score better as midfielder' but a better styling", and the best card of a player to buy (Llorente's defender and midfielder cards). Not wanted: the gameweek replay, other leagues, sell or keep as its own feature. Research, examples and
 order: [plans/score-timelines.md](plans/score-timelines.md). *Planned 6 Dec 2026, not started; the store is urgent (September's
 games are expiring).*
 

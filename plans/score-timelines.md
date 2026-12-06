@@ -3,7 +3,10 @@
 Sorare's public API now gives each player's score at checkpoints through a game (`scoreTimeline`). This plan keeps all of it
 and builds on it: the live chance with the minutes left, minutes, game script, role and goal share in xS, points per minute,
 cap gems and comebacks on Stats, a team-dynamics view on the Team page, the player page's "how he scores" with a buy/sell
-verdict, a Sorare points lens on the difficulty board and the Audit's causes of misses. The research, the owner's words and the examples are below; a session works
+verdict, a Sorare points lens on the difficulty board and the Audit's causes of misses; then the after-goal numbers on the Team
+page, the live insurance call in Arcade, matchups (research first), the depth chart, bad-luck dips, tired legs and the card
+position (where he scores more, and which of his cards to buy). The research, the owner's words and the examples are below
+(scripts in `plans/evidence/score-timelines/`: `probe.py`, `download_laliga.py`, `after_goal.py`); a session works
 through the steps in §9's order and writes each result under "Results".
 
 ## 1. What the owner asked for (the contract)
@@ -38,6 +41,17 @@ From the 6 Dec 2026 conversation, his words in quotes:
 - **K · Difficulty, Sorare points by role:** "it can be nice". **L · Audit, why xS missed:** "if it helps the app later on".
   **M · Fixtures, what each game will look like:** "more info but I don't think it adds a lot, it would need great styling and
   visuals". **Role and minutes chips in the overlay:** "the feature is very basic" (folded into F and C, not a feature of its own).
+- **N · After a goal, on the Team page** (6 Dec, fourth round, his own idea): points per minute after the team scores or concedes,
+  for the team, each position and each player, to see who "gives up" and who fights back. "Maybe 21 games wasn't enough, save this
+  info now and in the future in the teams page … the more data we have the more it helps in the future."
+- **O · Live insurance call in Arcade:** "I need examples" (given in §8k). **P · Matchups:** "okay but unreliable sometimes,
+  research if it actually makes a difference". **Q · Depth chart:** "okay". **R · Bad-luck dips:** "okay". **S · Tired legs:**
+  "Amazing".
+- **T · Card position:** "if Sorare changes the player's card position we can see where he scores more and his card would be a
+  better deal than the old. In the profile page I need to see this, something like 'He would score better as midfielder' but a
+  better styling." And: "taking into account a player's position change to tell me the best card I can buy of that player, for
+  example Llorente has a defender and a midfielder card, one of them is out of season, so maybe owning the midfielder card is better
+  than the defender card. Plan everything."
 - **Dropped by him:** sell or keep as a separate Cards feature ("we can visually see who is carried by goals"), the gameweek replay ("barely used"), Sofix for every Sorare league ("not interested"). Same-club stacking
   is already built (`backend/app/sorare/links.py`), so it is not part of this plan.
 
@@ -327,20 +341,132 @@ A preview on each fixture: how long each side is expected to be ahead, level and
 the penalty taker; regulars likely to come off early. Built only after B, C and E ship and only with a canvas the owner approves:
 his bar is "great styling and visuals", otherwise it is not worth it.
 
+## 8j. Feature N · After a goal, on the Team page
+
+**What it measures:** all-around points per 90 in the 15 minutes after a team scores and after it concedes, against the normal rate
+at the same stage of the game, for the team, each position and each player; and how often the team replies or concedes again within
+20 minutes.
+
+**First reading (6 Dec, 21 LaLiga games, 72 goals, every player's timeline, keyless):**
+
+| | after his team scores | after his team concedes |
+|---|---|---|
+| Keepers | −2.0 per 90 (band −11.9 to +7.3) | +8.0 (band +2.9 to +15.6) |
+| Defenders | −1.4 | +0.5 (defensive actions +2.9) |
+| Midfielders | −5.1 (band −10.4 to +0.3) | +0.3 |
+| Forwards | −2.7 | −2.8 (attacking actions −1.4, band −2.9 to −0.3) |
+
+Normal rate ~21 per 90. Teams replied within 20 minutes 18 times in 56 (0.32, any 20 minutes 0.36) and conceded again 17 in 56
+(0.30). Too few games to judge a team or a player: the store makes it grow on its own.
+
+**How:** from the store, every game kept from Step 0 on (and every new one), the goal minutes (scorers' `goals`, `own_goals`;
+keepers' `goals_conceded` to cross-check against the result) and each player's checkpoints cut at the goal minute. Recomputed after
+each refresh; the method is the one in `plans/evidence/score-timelines/` (to be moved into the job).
+
+**Where:** a block in the Team page's team dynamics (E): the team's line before and after scoring and conceding, each position's,
+and its regulars', each beside the league's, with its band. Until a number's band is narrow enough to tell it from the league's it
+reads "too few goals yet" (never a made-up number); it fills in as the season goes. It also feeds game script (B) once the store
+shows an effect.
+
+## 8k. Feature O · Live insurance call in Arcade
+
+**The rule it uses:** lineups entered on the same step are insurance; when one clears, Sorare cancels the others (plans/arcade-rework.md,
+21 Oct). A lineup settles 5 minutes after its last game, so a later window can kick off while an earlier lineup is still being played.
+
+**Today:** the climb decides before kick-off, from each lineup's chance then. **After:** when a window is about to kick off while
+your lineup on the same step is still live, the climb re-decides with the live chance (A): what that lineup has, the minutes its
+cards have left and their rates.
+
+**Example (numbers made up to show the call):** step 4 needs 300. Lineup A is on the 18:30 games; the 20:00 window kicks off at
+85' of A's games, before A settles.
+- A has 296 with two cards still on: live chance 97%. Insurance on the 20:00 games would almost surely be cancelled, and if A
+  somehow misses and the insurance misses too, it costs a second life. The call: no insurance; keep the cards for step 5 at 21:00.
+- A has 240 with one card left at 85': live chance 6%. The 20:00 window is now your real shot at step 4. The call: enter the best
+  lineup the 20:00 games allow, as insurance, even with cards the pre-game plan kept for later.
+
+Before-kick-off advice stays as it is; the live call shows in the dock and the Arcade page's move only while such a window is
+open. Depends on A and on the loophole check "does a cancelled insurance lineup cost anything" (`arcade_loopholes.py`).
+
+## 8l. Feature P · Matchups (research first)
+
+**The question:** does a winger score more against a full-back who loses many duels and is often dribbled past, and a defender
+less against a dangerous winger, beyond what the team-level difficulty already says?
+
+**The research:** on every LaLiga game kept since July 2023 (the games export keeps each side's starting lines, `_formation` in
+`export_games.py`, and every player's stats), name the direct opponents from the lines (right winger against left-back and so on, F),
+build each defender's record from his previous games only, and test whether adding it improves the held-out xS for wingers, strikers,
+full-backs and wing-backs against the current model. Runs as a GitHub job, where the kept games live. **Ships only if** the held-out
+gain is real (bootstrap band above zero) for at least one role; otherwise the finding is written here and nothing changes. If it
+passes: each player's xS moves with his expected direct opponent (Futbol Fantasy's predicted elevens), and the player page shows
+"faces Kounde: duels lost 3.1 a game".
+
+## 8m. Feature Q · Depth chart: who replaces whom
+
+For each club and role (F), from the stored and kept games: who started in the role when the regular was out, and who came on for
+him. When a starter is out, the depth chart names his replacement and gives that player's start %, also where Futbol Fantasy has no
+number (European games, clubs outside LaLiga). On the Team page with the coach sheet (E); feeds start % and cap gems (H: the player
+about to inherit minutes). Judged on the Audit's start rates before it changes any start %.
+
+## 8n. Feature R · Bad-luck dips
+
+Players whose price fell after a low score that was not their doing: taken off early for tactical reasons, a teammate sent off, a
+10-man side. The timeline and the kept games give the cause of each low score (minutes, red cards, sub minute), and past sales
+(`tokenPrices`, J) show the dip. **Ships only if**, replayed on 2024-2026 sales, buying those dips beat buying at the normal price
+on the next 30 and 60 days. Feeds the player page's verdict ("Very good buy: price dip after a 30-minute substitution").
+
+## 8o. Feature S · Tired legs
+
+For each player and position: his points per minute after a full 90 three or four days earlier against his rested rate, and in which
+half the drop comes. Whole-game figures from every LaLiga game kept since 2023 (minutes and dates), the half split from the store.
+Feeds C's minutes and xS, above all in European weeks (their own competitions): it shows which starters fade and which do not.
+Judged on the replay like C; on the player page as one line ("after a midweek 90: −6 in the second half").
+
+## 8p. Feature T · Card position: where he scores more, and the best card to buy
+
+**The source (checked 6 Dec 2026, read-only):** each card has its own position per season (`Card.positionTyped`, `anyPositions`,
+`seasonYear`, `inSeasonEligible`), and Sorare scores any game for any position you ask for:
+`Game.playerGameScore(playerSlug, position)`. So no model is needed: Sorare's own numbers give his score as each position.
+
+**Example, Marcos Llorente:** his Limited cards are Midfielder for 2021-2025 and Defender for 2026 (the in-season one). His last 8
+games of 45+ minutes, scored by Sorare as each:
+
+| Game | as Defender | as Midfielder |
+|---|---|---|
+| Getafe v Atlético, 22 Nov | 82.7 | 62.9 |
+| Levante v Atlético, 31 Oct | 75.6 | 62.1 |
+| Atlético v Viking, 25 Nov | 74.0 | 57.8 |
+| Atlético v Barcelona, 8 Nov | 49.0 | 49.1 |
+| **Average of 8** | **62.5** | **55.2** |
+
+His Defender card scores 7.3 more a game: here the new card is the better one, the reverse of the owner's guess, which is why it
+should be measured, never assumed. (Check T1: confirm with one card of each season in a real lineup that a card scores as its own
+position.)
+
+**On the player page:** one strong visual, not a sentence: his positions side by side as his cards, each with its average over his
+last games ("Defender 62.5 · Midfielder 55.2"), the better one marked, and when Sorare's next season moves him, "his new card scores
++7.3". Agreed on a canvas.
+
+**The best card to buy:** for each player, every card he has on the market (season, position, in-season or not, Limited first) with
+what it would have scored in his recent games as its own position, the competitions it can enter (in-season ones only for in-season
+cards), its cheapest price, and its points per €. The best buy is marked, and the verdict (J) uses it. On the player page and in the
+Stats scouting views. Prices are read only for the player being looked at or ranked (one aliased request), within Sorare's limits.
+
 ## 9. Order (depth-first, each shipped before the next)
 
 1. **Step 0, the store**, at once: September's games are expiring. It also keeps each game's formation lines (Feature F).
 2. **D, part 1** (points per 90, per €, decisive share): needs only kept data; a quick win on Stats.
-3. **A, live chance**: needs the store's rates.
-4. **F, roles** (naming the roles and formations, then xS by role), with the player page's first section (J) to show them.
+3. **A, live chance**, then **O, the live insurance call in Arcade** on top of it.
+4. **F, roles** (naming the roles and formations, then xS by role), with the player page's first section (J) to show them, and
+   **T, card position** on the same page (Sorare's own per-position scores; the best card to buy).
 5. **L, why xS missed**: the yardstick every xS change after it is judged with.
-6. **E, team dynamics** (coach sheet first, then with/without, then set pieces): the evidence C and the "out" forecasts need.
-7. **C, minutes in xS**, then **G, decisive chance from goal share**, then **B, game script in xS**: each judged on the replay as
-   the stored games grow; each adds its part to the player page.
-8. **K, Sorare points by role** on the difficulty board.
-9. **H, cap gems** and **I, comeback desk**: their replays on 2023-2026 first, the views only if they pass.
-10. **J, the verdict**: price history kept from step 4 on, the 2024-2026 replay, then the labels.
-11. **D, part 2** (team goals he is part of), then **M** if its canvas is approved.
+6. **E, team dynamics** (coach sheet first, then with/without, then set pieces), with **N, after a goal**, and **Q, the depth chart**.
+7. **C, minutes in xS** (with **S, tired legs**), then **G, decisive chance from goal share**, then **B, game script in xS**: each
+   judged on the replay as the stored games grow; each adds its part to the player page.
+8. **P, matchups**: the research job on 2023-2026 first; built only if it passes.
+9. **K, Sorare points by role** on the difficulty board.
+10. **H, cap gems** and **I, comeback desk**: their replays on 2023-2026 first, the views only if they pass.
+11. **J, the verdict**, with **R, bad-luck dips** in it: price history kept from step 4 on, the 2024-2026 replay, then the labels.
+12. **D, part 2** (team goals he is part of), then **M** if its canvas is approved.
 
 ## Results
 

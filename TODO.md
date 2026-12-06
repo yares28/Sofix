@@ -25,7 +25,11 @@ script in xS: "if it helps xScore then I am all in". Minutes in xS: "does this t
 it know if a player is supposed to be taken out?" Stats: points per minute and per minute per price with at least X starts, to find
 "an Ángel Fortuño type player that had good AA that needed decisives", as Oyarzabal at 50 points with a team that scores. Team page:
 "match the sub times and see how the team scores with X in the team or out of the team", plus penalty and set-piece order and the
-coach sheet, "a better team page view of the team dynamic". Not wanted: the gameweek replay, other leagues. Research, examples and
+coach sheet, "a better team page view of the team dynamic". Second round: "an xScore for each position that player plays",
+"if it recognizes 5 or 3 at the back"; decisive chance from his share of the team's goals "if it actually helps"; cap gems "if it
+actually finds gems then I am all in. We need to see where I will be able to see this info" (Ferran Torres as a substitute did not
+carry over as a starter, Costa at Villarreal did); comeback desk "if it's reliable" (Isco came back a fraction of his level; returning
+players play fewer minutes). Not wanted: the gameweek replay, other leagues, sell or keep. Research, examples and
 order: [plans/score-timelines.md](plans/score-timelines.md). *Planned 6 Dec 2026, not started; the store is urgent (September's
 games are expiring).*
 

@@ -14,6 +14,10 @@ and a check, so a session can work through it alone and stop only where you have
 
 ## Next up (the one queue: read this first, update it in the same commit when an item ships)
 
+6 Dec, first: **score timelines** ([score-timelines.md](score-timelines.md), TODO.md "Score timelines"), in its §9 order: the
+store at once (Sorare keeps 3 months; September's games are expiring), then points per 90 on Stats, the live chance with the minutes
+left, the Team page's team dynamics, minutes and game script in xS (each judged against v3 on the replay), team goals on Stats.
+
 20 Nov, first: **Arcade you can trust** ([plans/arcade-trust.md](arcade-trust.md), TODO.md "Arcade audit: every tab against the main
 app"), in its §11 order: 1 every source ranked by accuracy with fallbacks (*built 20 Nov 2026, not pushed: the extension's dock needs
 `configure.mjs` with it*), 2 Date TBC (*built 20 Nov 2026*), 3 finished games (*built 20 Nov 2026*),

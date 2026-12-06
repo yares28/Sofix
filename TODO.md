@@ -16,6 +16,19 @@ item, what you said and why; the order, the steps and the results live in the ro
 
 ---
 
+## Score timelines: every player's score through the game (you, 6 Dec 2026)
+
+Sorare's API gives each player's score every 15 minutes and at each decisive action and substitution (`scoreTimeline`), kept for
+3 months only. Your words: store it "for all players and not just my players … to maybe later have something that could help me
+decide what player is the best to buy" (only the leagues you play). Live chance with the minutes left: "I love this idea". Game
+script in xS: "if it helps xScore then I am all in". Minutes in xS: "does this take into account his latest average time? How does
+it know if a player is supposed to be taken out?" Stats: points per minute and per minute per price with at least X starts, to find
+"an Ángel Fortuño type player that had good AA that needed decisives", as Oyarzabal at 50 points with a team that scores. Team page:
+"match the sub times and see how the team scores with X in the team or out of the team", plus penalty and set-piece order and the
+coach sheet, "a better team page view of the team dynamic". Not wanted: the gameweek replay, other leagues. Research, examples and
+order: [plans/score-timelines.md](plans/score-timelines.md). *Planned 6 Dec 2026, not started; the store is urgent (September's
+games are expiring).*
+
 ## Squads: what a team that always plays costs (you, 24 Nov 2026)
 
 "Start of season/now team buying prices. A page where I can enter and see how much it would cost to buy a team (from all available

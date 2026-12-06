@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldAverage, leaders, statGroups, statLabel, statPlayers, statValue } from "./statLeaders";
+import { fieldAverage, leaders, statGroups, statLabel, statPlayers, statShown, statValue } from "./statLeaders";
 import type { Sheet, Sheets } from "./playerSheet";
 import type { MarketPlayer } from "./play";
 
@@ -49,4 +49,43 @@ describe("stat leaders", () => {
   it("prints two decimals under ten and one above", () => {
     expect([statValue(0.915), statValue(84.53)]).toEqual(["0.92", "84.5"]);
   });
+  it("adds points per 90 from his timed starts, per euro only with a price, and his share from decisive actions", () => {
+    const timed: Sheets = {
+      asOf: "2026-11-30",
+      players: {
+        // 10 starts, 800 minutes: score 600, all-around 300, decisive level above 35: 60
+        oya: { ...sheet(10, { goals: [0.5, 10] }), p90: { n: 10, mins: 800, score: 600, aa: 300, dec: 60 } },
+        free: { ...sheet(10, {}), p90: { n: 10, mins: 900, score: 400, aa: 100, dec: 0 } },
+        old: sheet(10, {}), // a sheet published before minutes were kept
+      },
+    };
+    const ranked = statPlayers(timed, [{ ...market("oya"), eur: 12.5 }, market("free"), market("old")]);
+    const oya = ranked.find((p) => p.slug === "oya")!;
+    expect(oya.stats.aa90).toBeCloseTo(33.75);
+    expect(oya.stats.score90).toBeCloseTo(67.5);
+    expect(oya.stats.aa90eur).toBeCloseTo(2.7);
+    expect(oya.stats.decShare).toBeCloseTo(0.1);
+    expect(oya.mins).toBe(80);
+    expect(oya.eur).toBe(12.5);
+    expect(ranked.find((p) => p.slug === "free")!.stats.aa90eur).toBeUndefined(); // no price: left out, never free
+    expect(ranked.find((p) => p.slug === "old")!.stats.aa90).toBeUndefined();
+    expect(leaders(ranked, "aa90eur", 10).map((p) => p.slug)).toEqual(["oya"]);
+    expect(fieldAverage(ranked, "aa90", 10)).toEqual({ players: 2, mean: (33.75 + 10) / 2 }); // "old" is not counted as nought
+    expect(statGroups(ranked)[0]).toEqual({
+      name: "Points",
+      stats: [
+        { key: "aa90", label: "All-around points per 90" },
+        { key: "score90", label: "Score per 90" },
+        { key: "aa90eur", label: "All-around per 90 per €" },
+        { key: "decShare", label: "Share from decisive actions" },
+      ],
+    });
+  });
+  it("prints each points number in its own unit", () => {
+    expect(statShown("aa90", 6.234)).toBe("6.2");
+    expect(statShown("aa90eur", 2.7)).toBe("2.70");
+    expect(statShown("decShare", 0.334)).toBe("33%");
+    expect(statShown("goals", 0.92)).toBe("0.92");
+  });
 });
+

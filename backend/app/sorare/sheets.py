@@ -20,6 +20,7 @@ from app.services.timeutil import as_utc
 LAST = 10  # starts the "last ten" window holds
 MIN_STARTS = 3  # fewer starts and there is no sheet worth drawing
 DECISIVE = 60.0
+BASE_LEVEL = 35.0  # the decisive level every start begins at
 MISSION_ACTIONS = (
     "interception_won",
     "goal_assist",
@@ -83,6 +84,7 @@ def kept_games(db: Session) -> list[dict[str, Any]]:
                         "started": True,
                         "score": row.score,
                         "level": context["level"],
+                        "mins": row.mins,
                         "stats": stats,
                     }
                 },
@@ -110,6 +112,19 @@ def _average(starts: Sequence[dict[str, Any]]) -> dict[str, list[float]]:
             total[key][1] += points
     n = len(starts) or 1
     return {key: [round(v[0] / n, 2), round(v[1] / n, 2)] for key, v in sorted(total.items()) if abs(v[0]) / n >= KEEP}
+
+
+def _per90(starts: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Totals over the starts whose minutes are known, for points per 90 on Stats (plans/score-timelines.md Feature D): his
+    score, its all-around part (score minus the decisive level) and its decisive part (the level above the 35 every start has)."""
+    timed = [s for s in starts if s.get("mins") and s.get("level") is not None]
+    return {
+        "n": len(timed),
+        "mins": sum(int(s["mins"]) for s in timed),
+        "score": round(sum(float(s["score"]) for s in timed), 1),
+        "aa": round(sum(float(s["score"]) - float(s["level"]) for s in timed), 1),
+        "dec": round(sum(float(s["level"]) - BASE_LEVEL for s in timed), 1),
+    }
 
 
 def starts_by_player(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -146,6 +161,7 @@ def sheets_from_games(games: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "starts": len(starts),
             "season": _average(season),
             "seasonStarts": len(season),
+            "p90": _per90(season),
             "l10": _average(last),
             "last": [
                 [

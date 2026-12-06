@@ -154,7 +154,7 @@ test("the xS switch top right shows every card in the picked version, keeps it a
 });
 
 test("Stats ranks LaLiga players by their mean per start: the first five on a staircase, 1st on the left, the next five as big cards, then a wall", async ({ page }) => {
-  await page.goto("/stats");
+  await page.goto("/stats?stat=goals");
   await expect(page.getByRole("link", { name: "Stats", exact: true })).toBeVisible();
   const podium = page.locator(".sx-podium li");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Goals per start");
@@ -202,6 +202,34 @@ test("Stats ranks LaLiga players by their mean per start: the first five on a st
 
   await podium.first().getByRole("link").first().click();
   await expect(page).toHaveURL(/\/players\/[a-z0-9-]+$/, { timeout: 30_000 });
+});
+
+test("Stats opens on points per 90, and per € and the decisive share say what they count", async ({ page }) => {
+  await page.goto("/stats");
+  const podium = page.locator(".sx-podium li");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most All-around points per 90");
+  await expect(podium).toHaveCount(5);
+  await expect(podium.first().locator(".sx-unit")).toHaveText("per 90");
+  await expect(podium.first().locator(".sx-who small")).toHaveText(/^\d+ starts · \d+ min a start$/);
+  await expect(async () => {
+    const values = (await page.locator(".sx-podium .sx-value").allInnerTexts()).map(Number);
+    expect(values.every((v) => /^-?\d+\.\d$/.test(String(v.toFixed(1))))).toBe(true);
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+  }).toPass();
+
+  await page.getByRole("button", { name: "All-around points", exact: true }).click();
+  const palette = page.getByRole("dialog", { name: "Choose a stat" });
+  await expect(palette.getByRole("group", { name: "Points" }).getByRole("button")).toHaveText(["All-around points per 90", "Score per 90", "All-around per 90 per €", "Share from decisive actions"]);
+  await palette.getByRole("button", { name: "All-around per 90 per €" }).click();
+  await expect(page).toHaveURL(/stat=aa90eur/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most All-around points per 90, per €");
+  await expect(page.locator(".sx-field")).toContainText(/players with a price, average \d+\.\d\d/);
+  await expect(podium.first().locator(".sx-price")).toHaveText(/^€\d+\.\d\d$/);
+
+  await page.goto("/stats?stat=decShare");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most of his score from Decisive actions");
+  await expect(podium.first().locator(".sx-value")).toHaveText(/^-?\d+%$/);
+  await expect(podium.first().getByRole("img", { name: /of his score from decisive actions$/ })).toBeVisible();
 });
 
 test("Stats keeps the text floor and fits a phone", async ({ page }) => {

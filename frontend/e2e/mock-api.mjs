@@ -15,6 +15,13 @@ const recorded = JSON.parse(readFileSync(new URL("./fixtures/grid-response.json"
 const sorareFixture = JSON.parse(readFileSync(new URL("./fixtures/sorare-response.json", import.meta.url), "utf8"));
 // Recorded sheets stand in for the daily player_sheets read model; production never imports the manual export.
 const playerSheets = JSON.parse(readFileSync(new URL("../lib/data/stat_sheets.json", import.meta.url), "utf8"));
+// Minutes were not in the recording: each start is given 80, and his last ten scores split into the 35 base, his decisive rate and the rest.
+for (const s of Object.values(playerSheets.players ?? {})) {
+  if (s.p90 || !s.last?.length) continue;
+  const score = s.last.reduce((sum, row) => sum + row[0], 0) / s.last.length;
+  const dec = (s.decAll ?? 0) * 25;
+  s.p90 = { n: s.seasonStarts, mins: 80 * s.seasonStarts, score: score * s.seasonStarts, aa: (score - 35 - dec) * s.seasonStarts, dec: dec * s.seasonStarts };
+}
 const STEPS = ["sync", "odds", "predict", "sorare", "publish"]; // the steps the job really runs, in order
 const COOLDOWN_S = 600;
 

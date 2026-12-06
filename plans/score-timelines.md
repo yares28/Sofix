@@ -477,3 +477,8 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   final score, scoring version and every checkpoint as Sorare gives it (an empty timeline stays `[]`), plus both elevens line by line
   (Feature F). R2 `timelines/<competition>/<yyyy-mm>.jsonl.gz`; the count in block `timelines_index` (R2 only), shown by
   `check.mjs --live` ("score timelines: … games kept, newest …"). Tests: `tests/test_timelines.py` (Bellingham, 6 Dec).
+- **D part 1, points per 90 on Stats (6 Dec 2026):** a Points group opens the stat picker: all-around points per 90 (score minus
+  the decisive level above 35), score per 90, all-around per 90 per € (Limited in-season price; no price = left out) and the
+  share from decisive actions (level above 35 over the score, with a bar). Starts only, so a cameo cannot lift a rate.
+  `sheets.py` `_per90` publishes `p90` in `player_sheets`; `statLeaders.ts` ranks it. Tests: `test_sheets.py`,
+  `statLeaders.test.ts`, `cards.e2e.ts`. Real numbers show after the next league-history run republishes the sheets.

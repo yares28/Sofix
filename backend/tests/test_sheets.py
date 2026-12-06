@@ -10,7 +10,12 @@ from app.sorare import sheets
 
 
 def game(
-    date: str, saves: float, level: float = 35.0, conceded: float = 1.0, opp: str = "Real Betis"
+    date: str,
+    saves: float,
+    level: float = 35.0,
+    conceded: float = 1.0,
+    opp: str = "Real Betis",
+    mins: int | None = 90,
 ) -> dict[str, Any]:
     stats: dict[str, list[float]] = {"saves": [saves, saves * 2.0], "goals_conceded": [conceded, -5.0 * conceded]}
     if conceded == 0:
@@ -27,6 +32,7 @@ def game(
                 "started": True,
                 "score": 40.0 + saves,
                 "level": level,
+                "mins": mins,
                 "stats": stats,
             },
             "sub": {
@@ -108,3 +114,12 @@ def test_the_last_ten_carry_the_actions_the_missions_count_and_he_has_a_decisive
     soria = sheets.sheets_from_games(games)["players"]["soria"]
     assert soria["last"][-1][4:] == [3, 1, 0] and soria["last"][0][4:] == [0, 0, 0]
     assert soria["decAll"] == 0.25  # three of twelve
+
+
+def test_minutes_give_his_points_per_90_split_into_all_around_and_decisive() -> None:
+    games = season(4)  # levels 70, 35, 35, 35; scores 42, 43, 44, 42: all-around = score - level
+    games[1]["players"]["soria"]["mins"] = 45
+    games[2]["players"]["soria"]["mins"] = None  # minutes not read: left out of the per-90 sums, never zero minutes
+    soria = sheets.sheets_from_games(games)["players"]["soria"]
+    assert soria["seasonStarts"] == 4
+    assert soria["p90"] == {"n": 3, "mins": 225, "score": 127.0, "aa": -13.0, "dec": 35.0}

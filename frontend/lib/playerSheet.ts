@@ -25,6 +25,8 @@ export type Sheet = {
   decAll: number;
   cs: number;
   pens: number;
+  /** Totals over his starts with known minutes, for points per 90 (all-around = score minus the decisive level; dec = the level above 35). Absent in sheets published before 6 Dec 2026. */
+  p90?: { n: number; mins: number; score: number; aa: number; dec: number };
 };
 
 export type Sheets = { asOf: string; before?: string; players: Record<string, Sheet> };

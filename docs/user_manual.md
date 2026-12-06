@@ -814,6 +814,9 @@ lucky games do not lead a list), then how many players that is and their average
 five stand on a staircase, 1st on the left, each step as tall as his number against the leader's, with a dashed line across the steps at
 the average; ranks 6 to 10 follow as big cards ("Close behind") and 11 to 50 as a wall, each card with its number on it. A player you own
 shows your own card and a **Yours** mark. Each stat group has its colour; the choice stays in the address (`?stat=&min=&pos=`).
+The **Points** group, first in the palette, ranks points instead of actions, over starts only: **all-around points per 90** (his
+score without the decisive level, per 90 minutes played), **score per 90**, **all-around per 90 per €** (against his Limited card's
+price; a player with no price is left out) and **share from decisive actions** (how much of his score the decisive level gives).
 
 Below the leaders, four charts show who stands out among every player of LaLiga, the Premier League, Ligue 1, the Bundesliga and Serie A
 with five starts, over **Season / L5 / L10 / L40** (this season's starts, or his last 5, 10 or 40). **Scatter**: any two stats (the axis

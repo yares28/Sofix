@@ -28,6 +28,7 @@ def keep(db, games):
                         "played": True,
                         "started": True,
                         "score": player["score"],
+                        "mins": player["mins"],
                         "stats": [
                             {"stat": key, "statValue": value[0], "totalScore": value[1]}
                             for key, value in player["stats"].items()

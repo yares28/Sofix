@@ -1076,16 +1076,6 @@ describe("an Arcade lineup's chance to clear its step", () => {
     expect(live.p).toBe(1);
   });
 
-  it("says nothing without a target, a bonus, or an answer for a card still to score", () => {
-    expect(core.lineupChance(null, [ahead(60)])).toBeNull();
-    expect(core.lineupChance(300, [{ state: "to play", raw: null, multiplier: null, entry: e(60) }])).toBeNull();
-    expect(core.lineupChance(300, [{ state: "to play", raw: null, multiplier: 1, entry: null }])).toBeNull();
-  });
-});
-
-describe("Arcade Squad mode: what your own lineup must reach for the squad to clear its step", () => {
-  // Sorare's squad step of 16 Nov 2026: 700 to reach, the best three lineups count (totalScore 936.265 = 333.62 + 303.28 + 299.36).
-  const ranked = [
   // Score timelines step A (plans/score-timelines.md §4): a live card adds only what fits in the minutes left.
   const playing = (raw: number, minute: number, field = "ON_FIELD", entry: Record<string, unknown> = { x: 54, p: 0.9, pos: "MID" }) => ({ state: "live", raw, multiplier: 1.1, minute, field, entry });
   it("at 85' with 40 points the chance counts about five minutes, not a whole game", () => {
@@ -1112,6 +1102,16 @@ describe("Arcade Squad mode: what your own lineup must reach for the squad to cl
     expect(core.likelyAdd(30, 45)).toBe(0);
   });
 
+  it("says nothing without a target, a bonus, or an answer for a card still to score", () => {
+    expect(core.lineupChance(null, [ahead(60)])).toBeNull();
+    expect(core.lineupChance(300, [{ state: "to play", raw: null, multiplier: null, entry: e(60) }])).toBeNull();
+    expect(core.lineupChance(300, [{ state: "to play", raw: null, multiplier: 1, entry: null }])).toBeNull();
+  });
+});
+
+describe("Arcade Squad mode: what your own lineup must reach for the squad to clear its step", () => {
+  // Sorare's squad step of 16 Nov 2026: 700 to reach, the best three lineups count (totalScore 936.265 = 333.62 + 303.28 + 299.36).
+  const ranked = [
     { user: "ciccio-b", score: 333.62 }, { user: "mlf-flickball", score: 303.28 }, { user: "hugo4268", score: 299.36 },
     { user: "mlodziutkii", score: 290.82 }, { user: "yares", score: 244.78 },
   ];

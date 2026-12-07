@@ -1112,14 +1112,14 @@
     if (c.kind === "settled") return { label: "✓", detail: `Finished: contributed ${needOne(c.contribution)} toward ${goal}.`, tone: "settled" };
     if (c.kind === "unreachable") return { label: "Unreachable", detail: `Even 100 from every card still able to score adds ${needOne(result.room || 0)}, short of the ${needOne(result.remaining || 0)} still needed for ${goal}.`, tone: "unreachable" };
     const sofar = result.current ? ` (${needOne(result.current)} so far)` : "";
-    if (c.live && c.now !== undefined) {
-      const gap = c.raw - c.now; // playing: "-7" short of the score he should end on, "+3" past it (the owner, 3 Nov 2026)
-      return gap > NEED_EPS
     if (c.live && c.now !== undefined && c.add !== undefined) {
       // "60 ▲6": he has 60 and is likely to add 6; ▼ when that end falls short (owner, 7 Dec 2026)
       const end = `likely ${needOne(c.now + c.add)}${typeof c.left === "number" ? ` with ${Math.round(c.left)} minutes left` : ""}`;
       return { label: `${Math.round(c.now)} ${c.ok ? "▲" : "▼"}${Math.round(c.add)}`, detail: `${needOne(c.now)} so far, ${end}: ${c.ok ? "enough for" : "short of"} the ${needRoundUp(c.raw)} he should end on toward ${goal}${sofar}. ${bonus(c.multiplier)}`, tone: c.ok ? "ahead" : "live" };
     }
+    if (c.live && c.now !== undefined) {
+      const gap = c.raw - c.now; // playing: "-7" short of the score he should end on, "+3" past it (the owner, 3 Nov 2026)
+      return gap > NEED_EPS
         ? { label: `-${needRoundUp(gap)}`, detail: `${needOne(c.now)} so far: ${needRoundUp(gap)} short of the ${needRoundUp(c.raw)} he should end on, to contribute ${needOne(c.share)} toward ${goal}${sofar}. ${bonus(c.multiplier)}`, tone: "live" }
         : { label: `+${needRoundDown(-gap)}`, detail: `${needOne(c.now)} so far: ${needRoundDown(-gap)} past the ${needRoundUp(c.raw)} he should end on; the others need less. ${bonus(c.multiplier)}`, tone: "ahead" };
     }

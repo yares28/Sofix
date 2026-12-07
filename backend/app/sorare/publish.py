@@ -694,6 +694,16 @@ def lineups_possible(comp: Competition, cards: list[Card], forecasts: dict[str, 
 
 
 # --------------------------------------------------------------------------- payload
+def with_roles(forecasts: dict[str, Forecast], usual: Mapping[str, str]) -> dict[str, Forecast]:
+    """Each forecast with where he plays: Futbol Fantasy's predicted eleven for his first game, else his usual role (`player_roles`)."""
+    return {
+        slug: replace(f, role=role)
+        if (role := (f.per_game[0].info.get("ffRole") if f.per_game else None) or usual.get(slug))
+        else f
+        for slug, f in forecasts.items()
+    }
+
+
 def _start_of(forecast: Forecast) -> dict[str, Any]:
     """A card's chance of starting, whose number it is, and what the site says is wrong with him when it says anything."""
     if forecast.p_start is None or forecast.start_source is None:
@@ -728,6 +738,7 @@ def card_payload(
         "mult": round(comp.multiplier(card), 3),
         "p": round(forecast.p_play, 3),
         **_start_of(forecast),
+        **({"role": forecast.role} if forecast.role else {}),
         "mu": round(forecast.mu, 1),
         "x": round(forecast.p_play * forecast.mu, 1),
         "by": forecast.score_source,
@@ -1704,7 +1715,8 @@ def build_payload(
         projections=snapshot.get("projections"),
         seen=snapshot.get("sorareStarts"),
     )
-    plan_forecasts = build_forecasts(plan_weeks)
+    usual_roles = snapshot.get("usualRoles") or {}  # `player_roles`, read by the job (player_desk.py)
+    plan_forecasts = with_roles(build_forecasts(plan_weeks), usual_roles)
     # Every LaLiga player, not only yours (S5): the same start chance and xScore, from the squad index the job reads each run. Form
     # stands on the history the job reads for your players; anyone else's rests on Sorare's odds and projection, Futbol Fantasy
     # and his games, with the priors for the rest. Yours keep exactly the plan's numbers.
@@ -1731,7 +1743,7 @@ def build_payload(
         projections=snapshot.get("projections"),
         seen=snapshot.get("sorareStarts"),
     )
-    league_forecasts = build_forecasts(league_weeks)
+    league_forecasts = with_roles(build_forecasts(league_weeks), usual_roles)
     # The week after, for every league player too, so each card has its next game when the week planned holds none for him (an
     # Arcade common of the next round; plans/overlay-v2.md step 1). Planned like the cards' weeks ahead: Sorare's odds and projection
     # are for his next game only, so they are left out.
@@ -2569,6 +2581,7 @@ def market_out(
             week = {
                 "p": round(forecast.p_play, 3),
                 **_start_of(forecast),
+                **({"role": forecast.role} if forecast.role else {}),
                 "sources": forecast.by_source,
                 **{k: info[k] for k in ("ffMatch", "ffPlayer") if info.get(k) is not None},
                 "mu": round(forecast.mu, 1),

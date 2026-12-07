@@ -3,7 +3,8 @@ name: Keep score timelines
 # Every player's score through the game in the seven competitions Sofix models (app/jobs/timelines.py, plans/score-timelines.md
 # Step 0). Sorare deletes a timeline three months after its game, so the first run reads every game since 7 Sep, oldest first;
 # after that a run reads the games that became final and 26 hours old. Kept in GitHub's cache between runs and on R2
-# (timelines/<competition>/<yyyy-mm>.jsonl.gz); nothing is read from or written to Neon.
+# (timelines/<competition>/<yyyy-mm>.jsonl.gz); nothing is read from or written to Neon. Then the player desk: each player's
+# roles, profile and card positions (app/sorare/player_desk.py), as R2 blocks player_roles and player_desk:<letter>.
 on:
   # Daily after the games export, which the outside clock starts (clock/timetable.json); and once when this job changes.
   workflow_run:
@@ -13,6 +14,8 @@ on:
     branches: [main]
     paths:
       - backend/app/jobs/timelines.py
+      - backend/app/sorare/player_desk.py
+      - backend/app/sorare/roles.py
       - .github/workflows/timelines.yml
   workflow_dispatch:
 
@@ -26,7 +29,7 @@ concurrency:
 jobs:
   keep:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: backend

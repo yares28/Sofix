@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from app.services import team_registry
-from app.sorare import ff_link
+from app.sorare import ff_link, roles
 from app.sorare.ff_feed import Feed, Stored
 from app.sorare.forecast import GameStart
 from app.sorare.start_fixes import StartFixes
@@ -77,6 +77,15 @@ def corrected(told: GameStart, fixes: StartFixes | None) -> GameStart:
     )
 
 
+def _role(side: Any, person: ff_link.Person) -> str | None:
+    """Where the predicted eleven puts him ("RB"; roles.py), or None when he is not in it."""
+    from app.sorare.ff_lineups import pitch  # ff_lineups reads this module
+
+    if not person.ff_id:
+        return None
+    return roles.predicted(pitch(side.xi)[0]).get(person.ff_id)
+
+
 class Lineups:
     """What Futbol Fantasy says about each of the owner's players, game by game, at `now`."""
 
@@ -122,7 +131,8 @@ class Lineups:
             person = ff_link.find_person(side, link) if side.xi else None
             if person is None:
                 continue
-            told = self._told(game["id"], person, self._stored[match.match_id], side.club_id)
+            role = _role(side, person)
+            told = self._told(game["id"], person, self._stored[match.match_id], side.club_id, role)
             if told is not None:
                 out.append(corrected(told, self.fixes))
         return out
@@ -174,7 +184,9 @@ class Lineups:
         return [item.match for item in self.usable]
 
     @staticmethod
-    def _told(game: str, person: ff_link.Person, item: Stored, club_id: str | None) -> GameStart | None:
+    def _told(
+        game: str, person: ff_link.Person, item: Stored, club_id: str | None, role: str | None = None
+    ) -> GameStart | None:
         said = status(person)
         out = bool(said and said.get("kind") in _NOT_PLAYING)
         chance = person.player.chance if person.player else None
@@ -186,6 +198,8 @@ class Lineups:
         }
         if person.ff_id:
             info["ffPlayer"] = person.ff_id
+        if role:
+            info["ffRole"] = role
         if said:
             info["ffStatus"] = said
         changed = item.changed.get(club_id or "")

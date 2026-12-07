@@ -14,6 +14,8 @@ which side, his position, start, minutes and final score, and both elevens line 
 Kept as one JSON-lines file per competition and month (`<dir>/<competition>/<yyyy-mm>.jsonl`), in GitHub's Actions cache between runs
 and on R2 as `timelines/<competition>/<yyyy-mm>.jsonl.gz`; never in Neon. A cold cache is filled back from R2. The block
 `timelines_index` (R2 only) says how much is kept, for `node scripts/check.mjs --live`.
+
+Then the player desk (`app/sorare/player_desk.py`) publishes each player's roles, profile and card positions from the kept games.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from app.jobs.export_games import _formation, refresh_list
 from app.jobs.export_history import RateLimited, _Patient
 from app.logging_config import configure_logging
 from app.services import r2
+from app.sorare import player_desk
 from app.sorare.client import SorareClient, SorareError
 from app.sorare.model import SORARE_POSITION
 
@@ -283,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Keep every player's score timeline in the competitions Sofix models.")
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--seconds", type=float, default=None, help="stop between two games after this long")
+    parser.add_argument(
+        "--desk-seconds", type=float, default=600.0, help="time for the player desk's per-position scores"
+    )
     args = parser.parse_args(argv)
     now = datetime.now(UTC)
     if r2.configured() and not any(args.dir.glob("*/*.jsonl")):
@@ -298,7 +304,13 @@ def main(argv: list[str] | None = None) -> int:
             print("Sorare is refusing the list of games; try again later.", file=sys.stderr)
             return 1
         result = run(patient, games, args.dir, now, seconds=args.seconds)
-    rows = load(args.dir)
+        rows = load(args.dir)
+        if not result.get("stoppedAt"):
+            # the player page's first section and the role under each card (app/sorare/player_desk.py)
+            try:
+                result["desk"] = player_desk.run(patient, args.dir, rows, now, seconds=args.desk_seconds)
+            except RateLimited:
+                logger.warning("player desk: Sorare is still refusing; the blocks wait for the next run")
     summary = index(rows)
     if r2.configured():
         result["uploaded"] = upload(args.dir, result["months"])

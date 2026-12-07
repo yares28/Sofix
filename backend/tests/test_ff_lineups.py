@@ -147,6 +147,10 @@ def test_a_player_is_drawn_with_his_chance_his_place_and_what_the_page_says_of_h
     assert zubeldia["p"] == 0.5 and zubeldia["status"]["kind"] == "doubt"
     keeper = next(p for p in shown.values() if p.get("gk"))
     assert keeper["p"] is not None
+    # where the predicted 4-2-3-1 puts each one (roles.py): one keeper, a back four, the lone striker
+    named = [p["role"] for p in shown.values()]
+    assert oyarzabal["role"] == "ST" and keeper["role"] == "GK"
+    assert sorted(named).count("CB") == 2 and {"RB", "LB", "DM", "AM", "RW", "LW"} <= set(named)
 
 
 def test_the_alternatives_come_in_the_pages_order_with_their_chances(real: list[ffm.Match]) -> None:

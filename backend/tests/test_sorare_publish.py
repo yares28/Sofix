@@ -1290,3 +1290,15 @@ def test_a_club_sorare_draws_without_a_picture_gets_the_european_boards_crest() 
     sorare_job.fill_crests([snapshot.get(k) for k in ("cards", "market", "foreign")], crests)
     assert game["homeTeam"]["pictureUrl"] == uefa
     assert game["awayTeam"]["pictureUrl"] == "https://assets.sorare.com/team/lfc.png"  # Sorare's own crest stays
+
+
+def test_a_card_shows_where_the_predicted_eleven_puts_him_else_his_usual_role() -> None:
+    from app.sorare.model import Forecast, GameChance
+
+    told = Forecast(p_play=0.9, mu=50.0, per_game=(GameChance("g1", 0.9, 0.05, "futbolfantasy", {"ffRole": "CM"}),))
+    silent = Forecast(p_play=0.8, mu=45.0)
+    named = publish.with_roles(
+        {"llorente": told, "stanisic": silent, "nobody": silent}, {"llorente": "RB", "stanisic": "LB"}
+    )
+    assert named["llorente"].role == "CM"  # Futbol Fantasy's eleven for his next game wins over his usual role
+    assert named["stanisic"].role == "LB" and named["nobody"].role is None

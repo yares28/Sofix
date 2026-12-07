@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ReadModel
 from app.services.publish import put
-from app.sorare import ff_link, ff_use
+from app.sorare import ff_link, ff_use, roles
 from app.sorare.card_art import Art
 from app.sorare.ff_feed import Feed, Stored
 from app.sorare.model import POSITIONS, Card
@@ -167,10 +167,13 @@ def _player(
     *,
     eleven: bool,
     bench: Mapping[str, str] | None = None,
+    role: str | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {"id": player.ff_id, "name": player.name, "p": player.chance}
     if eleven:
         out["x"], out["y"] = player.x, player.y
+        if role:
+            out["role"] = role  # where the predicted eleven puts him ("RB"; roles.py)
         if player.goalkeeper:
             out["gk"] = True
         # who the page puts under him as able to come in for him, by the ids of the bench (one player can be under several slots)
@@ -216,11 +219,15 @@ def _side(
                 found_art[link.person.ff_id] = art.urls[slug]
                 found_art[f"so:{slug}"] = art.urls[slug]
     rows, formation = pitch(side.xi)
+    named = roles.predicted(rows)
     bench = {p.slug: p.ff_id for p in side.alternatives if p.slug}
     drawn = [
         {
             "line": line,
-            "players": [_player(p, by_id.get(p.ff_id), yours(p), line, eleven=True, bench=bench) for p in group],
+            "players": [
+                _player(p, by_id.get(p.ff_id), yours(p), line, eleven=True, bench=bench, role=named.get(p.ff_id))
+                for p in group
+            ],
         }
         for line, group in rows
     ]

@@ -74,6 +74,7 @@ def test_a_players_game_gets_the_chance_the_page_gave_him_with_where_and_when_it
         "url": "https://www.futbolfantasy.com/partidos/22502-real-sociedad-deportivo",
     }
     assert start.info["ffPlayer"] == "2675" and "ffStatus" not in start.info, "nothing is wrong with him"
+    assert start.info["ffRole"] == "ST", "the lone forward of the 4-2-3-1 the site predicts"
 
 
 def test_a_doubt_is_a_chance_with_the_reason_beside_it(real: list[ffm.Match]) -> None:

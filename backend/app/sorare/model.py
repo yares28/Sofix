@@ -135,6 +135,8 @@ class Forecast:
     # a game of his waits for a European board not checked in six hours: his number is Sorare's or his average (B7)
     waiting: bool = False
     sorare: float | None = None
+    # where he plays (`roles.py`: "RB", "DM"...): Futbol Fantasy's predicted eleven for his first game, else his usual role
+    role: str | None = None
     # his last ten games' minutes, for the overlay's "comes on" (forecast.bench_record); the planner never reads it
     bench_record: dict[str, Any] | None = None
     # The chance his score is each value from 0 to 100 or lower, if he plays, and that picture's own average. The plan draws from it

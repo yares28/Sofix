@@ -33,7 +33,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.logging_config import configure_logging
 from app.models import Fixture, Prediction, ReadModel, Team
-from app.services import board_checks, kept_blocks, team_registry
+from app.services import board_checks, kept_blocks, r2, team_registry
 from app.services.publish import notify_app, put, put_times
 from app.services.scoring import LABELS, difficulty_label, label_bucket
 from app.services.timeutil import Laps, as_utc
@@ -58,6 +58,7 @@ from app.sorare import (
     mission_pool,
     outfield,
     plan_inputs,
+    player_desk,
     player_games,
     pro_sheets,
     projection,
@@ -816,6 +817,9 @@ def run(
     early_weeks = made.weeks if made else []
     fresh_weeks = made.fresh if made else []
     heads = sorare_publish.projected_heads(early_weeks) if made else list(previous.get("projected") or [])
+    # where each player plays, for the role under his card when Futbol Fantasy has no eleven (player_desk.py, the timelines job)
+    roles_block = optional(db, failed, "usual roles", lambda: r2.read(player_desk.ROLES_KEY), None)
+    snapshot["usualRoles"] = (roles_block.get("usual") if isinstance(roles_block, dict) else None) or {}
     payload = sorare_publish.build_payload(
         snapshot,
         runs=runs,

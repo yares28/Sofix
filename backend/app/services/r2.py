@@ -117,6 +117,22 @@ def get_block(key: str, updated_at: datetime) -> dict[str, Any] | None:
     return None
 
 
+def read(key: str) -> Any:
+    """An R2-only block's payload (one Neon never holds, such as `player_roles`), or None when it is missing or unreadable."""
+    if not configured():
+        return None
+    try:
+        response = request("GET", block_name(key))
+        if response.status_code == 200:
+            block = response.json()
+            if isinstance(block, dict):
+                return block.get("payload")
+    except (httpx.HTTPError, ValueError):
+        pass
+    logger.warning("R2 read of %s unavailable", key)
+    return None
+
+
 def _unescape(text: str) -> str:
     return (
         text.replace("&quot;", '"')
@@ -161,8 +177,18 @@ def delete_block(key: str) -> bool:
 # Never copied: the ledger's own rows and the Neon switch's marker. Blocks only R2 holds (built from other tables by
 # app/services/player_blocks.py) are never deleted for missing from read_models.
 NOT_COPIED = ("neon_ledger:", "neon_live", "neon_merged")
-# Squads' nightly two-clubs and any-clubs job; when the clock last looked for Pro teamsheets (clock/src/watch.js); the timeline store's count (jobs/timelines.py)
-R2_ONLY = ("player_games:", "refresh_runs", "squads_pair", "squads_any", "pro_watch_beat", "timelines_index")
+# Squads' nightly two-clubs and any-clubs job; when the clock last looked for Pro teamsheets (clock/src/watch.js); the timeline store's count
+# (jobs/timelines.py) and the player desk it publishes (sorare/player_desk.py)
+R2_ONLY = (
+    "player_games:",
+    "refresh_runs",
+    "squads_pair",
+    "squads_any",
+    "pro_watch_beat",
+    "timelines_index",
+    "player_roles",
+    "player_desk:",
+)
 SAME_UPLOAD = timedelta(seconds=1)  # R2 lists whole seconds; an upload is never earlier than its Neon write
 
 

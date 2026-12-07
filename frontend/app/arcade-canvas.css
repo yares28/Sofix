@@ -411,31 +411,41 @@
 
 /* Live: the race to the target */
 .arc-races { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.arc-race { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: center; }
-.arc-race.is-dead { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--loss) 60%, transparent), var(--shadow-card); }
-.arc-race-hero { display: grid; gap: 4px; }
-.arc-race-hero small { color: var(--ink-2); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-.arc-race-hero b { font-size: 64px; line-height: 0.9; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
-.arc-race-hero b.is-dead { color: var(--loss); }
-.arc-race-hero span { font-size: var(--text-sm); font-weight: 600; }
-.arc-track { position: relative; height: 56px; border-radius: 12px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 40px), var(--hover); overflow: hidden; }
-@keyframes arc-run { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.arc-track-run { position: absolute; left: 0; top: 16px; height: 24px; border-radius: 0 12px 12px 0; background: repeating-linear-gradient(115deg, var(--win) 0 12px, color-mix(in srgb, var(--win) 80%, var(--surface)) 12px 24px); transform-origin: left; animation: arc-run 1.2s cubic-bezier(.16, 1, .3, 1) both; }
-.arc-track-fuel { position: absolute; top: 24px; height: 8px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--fdr3-bg) 0 10px, transparent 10px 16px); }
-.arc-track-gap { position: absolute; top: 12px; height: 32px; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--loss) 35%, transparent) 6px 8px); border-left: 2px solid var(--loss); }
-.arc-track-finish { position: absolute; top: 0; bottom: 0; width: 8px; background: repeating-linear-gradient(180deg, var(--ink) 0 7px, var(--surface) 7px 14px); opacity: 0.85; }
-.arc-track-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 6px; font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.arc-track-legend b { color: var(--ink); }
-.arc-race-cards { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.arc-race-cards li { display: grid; justify-items: center; gap: 3px; width: 72px; font-size: 11px; color: var(--ink-2); text-align: center; }
-.arc-race-cards li > span:first-child { position: relative; display: block; width: 72px; aspect-ratio: 120 / 194; border-radius: 8px; overflow: hidden; background: var(--hover); }
-.arc-race-cards img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.arc-race-cards li > span:first-child > b { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; background: var(--win); color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
-.arc-race-cards li[data-state="live"] > span:first-child > b { background: var(--accent); }
-.arc-race-cards li[data-state="to play"] > span:first-child > b { background: var(--ink); color: var(--on-ink); }
+/* Your lineup on Sorare, live (canvas, 7 Dec 2026): drawn as on Home's Sorare tab, its cards with their pills and score hexagons, the
+   lineup's xScore, points so far and xD, and the chance to reach the target as a ring. */
+.arc-race { display: grid; grid-template-columns: minmax(0, 1fr) auto 150px; gap: 36px; align-items: center; padding: 26px 32px; border-radius: 24px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .05); }
+.arc-race.is-dead { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--loss) 60%, transparent), 0 12px 32px rgb(0 0 0 / .05); }
+.arc-race-main { display: grid; gap: 18px; min-width: 0; }
+.arc-race-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.arc-race-head b { font-size: 17px; color: var(--ink); }
+.arc-live-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #e8f2fd; color: #0060c0; font-size: 12px; font-weight: 650; }
+.arc-live-chip i { width: 6px; height: 6px; border-radius: 50%; background: #0071e3; animation: arc-updating 1.2s ease-in-out infinite alternate; }
+.arc-race-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 96px)); gap: 14px; }
+.arc-race-cards li { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.arc-race-art { position: relative; display: block; width: 100%; aspect-ratio: 5 / 8; border-radius: 10px; box-shadow: 0 2px 4px rgb(0 0 0 / .16), 0 12px 24px rgb(16 24 40 / .14); }
+.arc-race-art img, .arc-race-art .arc-card-blank { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
+.arc-race-cap { position: absolute; top: -8px; right: -8px; z-index: 4; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--surface); font-size: 11px; box-shadow: 0 0 0 2px var(--surface); }
+.arc-race-hexes { display: flex; align-items: center; margin-top: -16px; position: relative; z-index: 2; }
+.arc-hex { display: grid; place-items: center; width: 44px; height: 38px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.arc-hex.is-small { width: 28px; height: 25px; margin-left: -6px; font-size: 11px; }
+.arc-race-when { font-size: 11px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .arc-race-cards li[data-state="played"].is-zero img { filter: grayscale(1) brightness(.75); }
-.arc-race-cards li[data-state="played"].is-zero > span:first-child > b { background: var(--loss); }
-.arc-race-cards .arc-card-name { max-width: 72px; }
+.arc-race-stats { display: flex; align-items: flex-end; gap: 28px; margin: 0; }
+.arc-race-stats div { display: flex; flex-direction: column-reverse; gap: 8px; }
+.arc-race-stats div:has(small) { flex-direction: column; }
+.arc-race-stats div:has(small) dt { order: 2; }
+.arc-race-stats div:has(small) dd { order: 1; }
+.arc-race-stats div:has(small) small { order: 3; }
+.arc-race-stats dt { font-size: 13px; color: var(--ink-2); }
+.arc-race-stats dd { margin: 0; font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.arc-race-stats .is-x dd { font-size: 40px; line-height: .9; letter-spacing: -0.04em; color: var(--ink-3); }
+.arc-race-stats .is-now dd { font-size: 56px; line-height: .9; letter-spacing: -0.045em; }
+.arc-race-stats small { font-size: 11px; color: var(--ink-2); }
+.arc-race-ring { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.arc-race-ring > span { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--ring) calc(var(--p) * 100%), var(--hover) 0); transition: background .6s; }
+.arc-race-ring b { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 28px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.arc-race.is-dead .arc-race-ring b { color: var(--loss); font-size: 22px; }
+.arc-race-ring figcaption { font-size: 13px; color: var(--ink-2); }
 
 /* The pack lab and the missions */
 .arc-lab { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 20px; }
@@ -479,7 +489,8 @@
   .arc-teams { grid-template-columns: minmax(0, 1fr); }
   .arc-teams-bar, .arc-game-picker, .arc-pitch-wrap { grid-column: 1; grid-row: auto; }
   .arc-pitch-wrap, .arc-lab { grid-template-columns: 1fr; }
-  .arc-race { grid-template-columns: 1fr; }
+  .arc-race { grid-template-columns: minmax(0, 1fr) 132px; }
+  .arc-race-main { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .arc-tickets { max-height: 520px; }
@@ -494,14 +505,24 @@
   .arc-pitch li > span { font-size: 11px; }
   .arc-pitch-head b { font-size: 44px; }
   .arc-scale-chances { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .arc-race-hero b { font-size: 48px; }
+  .arc-race { grid-template-columns: 1fr; gap: 20px; padding: 20px 16px; }
+  .arc-race-cards { gap: 8px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .arc-hex { width: 34px; height: 30px; font-size: 13px; }
+  .arc-hex.is-small { width: 24px; height: 21px; font-size: 10px; }
+  .arc-race-when { font-size: 10px; }
+  .arc-race-stats { gap: 18px; justify-content: space-between; }
+  .arc-race-stats .is-now dd { font-size: 44px; }
+  .arc-race-stats .is-x dd { font-size: 30px; }
+  .arc-race-ring { grid-template-columns: auto 1fr; align-items: center; justify-items: start; }
+  .arc-race-ring > span { width: 84px; height: 84px; }
+  .arc-race-ring b { width: 68px; height: 68px; font-size: 22px; }
   .arc-open { grid-template-columns: 1fr; }
   .arc-packs-list li { grid-template-columns: minmax(0, 1fr) 48px; }
   .arc-packs-list .arc-packbar { grid-column: 1 / -1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arc-ticket, .arc-lineup li, .arc-pitch li, .arc-stamp,
-  .arc-race, .arc-track-run, .arc-lab > *, .arc-pack, .arc-packbar span, .arc-ringlist li, .arc-picks li { animation: none !important; }
+  .arc-race, .arc-lab > *, .arc-pack, .arc-packbar span, .arc-ringlist li, .arc-picks li { animation: none !important; }
   .arc-ticket, .arc-fan img { transition: none; }
 }
 .arc-open .arc-small { margin-top: 12px; }
@@ -636,3 +657,82 @@
 /* The shield that stands in for a crest neither Sorare nor the boards have: a club colour, never initials (step 13). */
 .arc-shield { display: inline-block; width: 16px; height: 19px; border-radius: 4px 4px 8px 8px; vertical-align: middle; }
 .arc-crest.arc-shield { width: 26px; height: 30px; margin: 1px 3px; border-radius: 6px 6px 13px 13px; }
+
+/* The header (canvas, 7 Dec 2026): the set and its end, the step as the page's one big number, lives as dots, the wallet in plain
+   figures and one round refresh button. */
+.arc-main .arc-hero { margin: 0 0 4px; }
+.arc-main .arc-hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 40px; margin: 20px 0 0; padding: 0 8px; }
+.arc-hero-title { display: grid; gap: 12px; }
+.arc-main .arc-hero .arc-ends { margin: 0; font-size: 13px; color: var(--ink-2); }
+.arc-main .arc-hero h1 { margin: 0; font-size: clamp(40px, 5vw, 64px); line-height: .95; font-weight: 700; letter-spacing: -0.045em; }
+.arc-main .arc-hero h1 span { color: var(--ink-3); font-weight: 600; }
+.arc-hero-side { display: flex; align-items: flex-end; gap: 32px; }
+.arc-main .arc-wallet { display: flex; gap: 28px; margin: 0; }
+.arc-main .arc-wallet div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 0; min-width: 0; background: none; box-shadow: none; border-radius: 0; }
+.arc-main .arc-wallet dt { font-size: 13px; color: var(--ink-2); }
+.arc-main .arc-wallet dd { margin: 0; font-size: 24px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.arc-main .arc-lives-dots { display: flex; align-items: center; gap: 5px; height: 28px; }
+.arc-lives-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.arc-lives-dots i.is-on { background: var(--ink); }
+.arc-main .arc-hero .arc-actions { margin: 0; align-items: center; }
+.arc-main .arc-action.arc-refresh { width: 44px; height: 44px; flex-basis: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.arc-main .arc-hero .arc-read-info { border: 0; border-radius: 50%; background: none; color: var(--ink-2); }
+.arc-main .arc-views { margin: 32px 0 24px; }
+@media (max-width: 760px) {
+  .arc-main .arc-hero-top { margin-top: 8px; padding: 0; }
+  .arc-hero-side { width: 100%; justify-content: space-between; align-items: center; gap: 8px; }
+  .arc-main .arc-wallet { flex-wrap: nowrap; gap: 14px; }
+  .arc-main .arc-wallet dd { font-size: 18px; line-height: 24px; }
+  .arc-main .arc-lives-dots { height: 24px; gap: 4px; }
+  .arc-lives-dots i { width: 8px; height: 8px; }
+  .arc-main .arc-wallet dt { font-size: 11px; }
+  .arc-main .arc-views { margin: 20px 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .arc-live-chip i, .arc-race-ring > span { animation: none; transition: none; } }
+.arc-main .arc-refresh.is-reading svg { animation: arc-spin 0.9s linear infinite; }
+@keyframes arc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .arc-main .arc-refresh.is-reading svg { animation: arc-reading 1s ease-in-out infinite; } }
+
+/* Your move, dark (canvas, 7 Dec 2026): the one dark block on the page, so the advice reads first. Its own tokens flip every card
+   and control inside it together. */
+.arc-main .arc-move:not(.arc-move-wait) {
+  color-scheme: dark;
+  --surface: #1d1d1f; --ink: #f2f2f4; --ink-2: #a1a1a6; --ink-3: #6b6b71; --line: #2c2c31; --hover: #2a2a2e; --on-ink: #18181b; --win: #46c05a; --loss: #e0605b;
+  grid-template-columns: minmax(0, 1fr) 300px; gap: 44px; padding: 32px 36px; border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 18px 40px rgb(0 0 0 / .18);
+}
+.arc-main .arc-move:not(.arc-move-wait)::before { display: none; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-move-main { gap: 20px; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-move-kicker { font-weight: 500; color: var(--ink-2); }
+.arc-main .arc-move:not(.arc-move-wait) .arc-move-prize { padding: 0; background: none; color: var(--ink-2); }
+.arc-main .arc-move:not(.arc-move-wait) .arc-move-verdict { margin-top: -8px; font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -0.035em; }
+.arc-main .arc-move .arc-split > div { min-height: 58px; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-split > div > span { background: var(--hover); color: var(--ink-2); }
+.arc-main .arc-move:not(.arc-move-wait) .arc-split > div > span.is-pick { background: #46c05a; color: #0c2f16; }
+.arc-main .arc-move:not(.arc-move-wait).is-wait .arc-split > div > span.is-pick { background: #e6b91e; color: #332600; }
+.arc-main .arc-move:not(.arc-move-wait).is-spend .arc-split > div > span.is-pick { background: #ef8a3c; color: #3a1e05; }
+.arc-main .arc-move .arc-split b { font-size: 24px; letter-spacing: -0.03em; }
+.arc-main .arc-move .arc-modes { align-self: flex-start; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--hover); }
+.arc-main .arc-move .arc-modes button { border: 0; padding: 8px 16px; border-radius: 999px; background: none; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.arc-main .arc-move .arc-modes button[aria-pressed="true"] { background: #f2f2f4; color: #18181b; font-weight: 650; }
+.arc-main .arc-move .arc-move-entry { background: none; padding: 0; box-shadow: none; }
+.arc-move-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.arc-move-act .arc-move-live { margin-right: auto; }
+.arc-move-act .arc-move-live b { font-size: 30px; letter-spacing: -0.035em; }
+.arc-move-act a, .arc-move-act button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 650; text-decoration: none; cursor: pointer; }
+.arc-move-act .is-primary { background: #fff; color: #1d1d1f; font-weight: 700; }
+.arc-move-act .is-secondary { background: var(--hover); color: var(--ink); }
+.arc-move-act :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-ladder { align-self: center; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-ladder li { background: transparent; }
+.arc-main .arc-move:not(.arc-move-wait) .arc-ladder li.is-current { background: var(--hover); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.arc-main .arc-move:not(.arc-move-wait) .arc-ladder li.is-current small { color: var(--ink-2); }
+.arc-main .arc-move:not(.arc-move-wait) .arc-ladder li.is-done { box-shadow: none; opacity: .62; }
+@media (max-width: 1100px) { .arc-main .arc-move:not(.arc-move-wait) { grid-template-columns: 1fr; gap: 28px; padding: 24px 20px; } }
+/* The opponent's crest beside his name (owner, canvas comment 7 Dec 2026: "Don't forget the opponent crest"). */
+.arc-club-vs { display: inline-flex; align-items: center; gap: 5px; }
+.arc-club-vs .arc-crest { width: 18px; height: 18px; }
+/* Pick teams' cards bigger (owner, canvas comment 7 Dec 2026: "The player cards here make them bigger"). */
+@media (min-width: 601px) {
+  .arc-main .arc-pitch { min-height: 820px; }
+  .arc-main .arc-pitch li img, .arc-main .arc-pitch li .arc-card-blank, .arc-main .arc-slot-empty { width: 140px; }
+}

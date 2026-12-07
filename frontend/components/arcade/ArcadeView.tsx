@@ -11,7 +11,7 @@ import type { ArcadeAudit as AuditData, ChanceCheck } from "../../lib/arcadeLog"
 import ArcadeAudit from "./ArcadeAudit";
 import type { Outlook } from "../../lib/arcadePlan";
 import { matchFixture, settleKickoffs, withClubs, type Club, type FdrFixture } from "../../lib/arcadeFdr";
-import ArcadeLive from "./ArcadeLive";
+import ArcadeLive, { SCORES_EVENT } from "./ArcadeLive";
 import ArcadeCards from "./ArcadeCards";
 import ArcadeAction from "./ArcadeAction";
 import { FdrContext } from "./Fdr";
@@ -87,7 +87,6 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
   const boards = useMemo(() => new Map((arcade.games ?? []).flatMap((g) => { const f = matchFixture(g, fdr); return f ? [[g.id, f] as const] : []; })), [arcade.games, fdr]);
   // The same step as the plan everywhere on the page (header, captain bonus, start % read), never Sorare's raw step.
   const current = arcade.board?.current == null ? null : climbStep(arcade);
-  const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [showRead, setShowRead] = useState(false);
   const [chances, setChances] = useState<ArcadeChances | null>(null);
   const [walking, setWalking] = useState(false);
@@ -115,7 +114,12 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
     setAudit((was) => audited ?? (was === "reading" ? null : was));
     setBench(read);
   }, [gameIds, players, benchStep, arcade.set.end, arcade.set.slug, arcade.games, arcade.cards]);
-  useEffect(() => { void refresh(); }, [refresh]); // once per read; never on a timer
+  // Once per read, never on a timer; after the refresh button, past the saved copies too.
+  const forced = useRef(false);
+  useEffect(() => { void refresh(forced.current); forced.current = false; }, [refresh]);
+  // One round button (canvas, 7 Dec 2026): the board and cards, then start % and confirmed elevens, and your lineups' scores.
+  const benchRead = !!bench && bench !== "reading" && bench.state === "ok";
+  const refreshAll = () => { forced.current = true; onReload(); window.dispatchEvent(new Event(SCORES_EVENT)); };
   const [extras, setExtras] = useState<ArcadeExtras | null | "reading">("reading");
   useEffect(() => { void readArcadeExtras(arcade).then(setExtras); }, [arcade]); // once per read
   // Saved data of ended sets and stale reads leave this browser once per set (9 Nov 2026: localStorage was full).
@@ -156,20 +160,29 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
     <FdrContext.Provider value={boards}>
       <header className="arc-hero">
         <div className="arc-hero-top">
-          <h1>{current === null ? "No step started" : `Step ${current}`}{arcade.board ? ` of ${arcade.board.steps.length}` : ""}{step && current !== null ? <span> · {step.target.toLocaleString("en-GB")} pts</span> : null}</h1>
-          <dl className="arc-wallet">
-            {/* The set's end leads the row, as large as the wallet (owner, 10 Nov 2026: the end date is important). */}
-            <div className="arc-ends"><dt>{arcade.set.name} {setEnded(arcade) ? "ended" : "ends"}</dt><dd>{madrid(arcade.set.end)}</dd></div>
-            <div><dt>Gems</dt><dd>{count(arcade.gems)}</dd></div>
-            <div><dt>Essence</dt><dd>{count(arcade.essence)}</dd></div>
-            <div><dt>{arcade.set.name} commons</dt><dd>{arcade.cards.length.toLocaleString("en-GB")}{arcade.cardsCut ? "+" : ""}</dd></div>
-          </dl>
-        </div>
-        <div className="arc-actions" role="group" aria-label="Refresh Arcade data">
-          <ArcadeAction label="Refresh board and cards" kind="board" onClick={onReload} busy={busy} />
-          <ArcadeAction label={bench && bench !== "reading" && bench.state === "ok" ? "Refresh start percentages" : "Read Arcade's start % (opens Sorare's page)"} kind="start" busy={walking || bench === "reading"} disabled={!benchStep} onClick={() => { setShowRead(true); if (bench && bench !== "reading" && bench.state === "ok") void refresh(true); else void read(); }} />
-          <div ref={setActions} className="arc-score-action">{!ready ? <ArcadeAction label="Refresh scores" kind="scores" disabled title="Waiting for card projections" /> : null}</div>
-          <button type="button" className="arc-action arc-read-info" aria-label="Start percentage read details" title="Start percentage read details" aria-expanded={showRead} aria-controls="arc-start-details" onClick={() => setShowRead(!showRead)}>i</button>
+          <div className="arc-hero-title">
+            {/* The set's end leads (owner, 10 Nov 2026: the end date is important). */}
+            <p className="arc-ends">{arcade.set.name} · {setEnded(arcade) ? "ended" : "ends"} {madrid(arcade.set.end)}</p>
+            <h1>{current === null ? "No step started" : `Step ${current}`}{step && current !== null ? <span> · {step.target.toLocaleString("en-GB")}</span> : null}</h1>
+          </div>
+          <div className="arc-hero-side">
+            <dl className="arc-wallet">
+              {step?.lineups && current !== null ? (
+                <div><dt>Lives</dt><dd className="arc-lives-dots" aria-label={`${step.lineups.remaining} of ${step.lineups.max}`}>{Array.from({ length: step.lineups.max }, (_, i) => <i key={i} className={i < step.lineups!.remaining ? "is-on" : undefined} />)}</dd></div>
+              ) : null}
+              <div><dt>Gems</dt><dd>{count(arcade.gems)}</dd></div>
+              <div><dt>Essence</dt><dd>{count(arcade.essence)}</dd></div>
+              <div><dt title={`${arcade.set.name} commons`}>Commons</dt><dd>{arcade.cards.length.toLocaleString("en-GB")}{arcade.cardsCut ? "+" : ""}</dd></div>
+            </dl>
+            <div className="arc-actions" role="group" aria-label="Refresh Arcade data">
+              {/* Start % never read here yet: reading them opens Sorare's page, so that stays its own button. */}
+              {benchRead || !benchStep ? null : <ArcadeAction label="Read Arcade's start % (opens Sorare's page)" kind="start" busy={walking || bench === "reading"} onClick={() => void read()} />}
+              <button type="button" className="arc-action arc-read-info" aria-label="Start percentage read details" title="Start percentage read details" aria-expanded={showRead} aria-controls="arc-start-details" onClick={() => setShowRead(!showRead)}>i</button>
+              <button type="button" className={`arc-action arc-refresh${busy || bench === "reading" ? " is-reading" : ""}`} aria-label="Refresh board, cards, start % and scores" title="Refresh board, cards, start % and scores" aria-busy={busy || bench === "reading"} onClick={refreshAll}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>
+              </button>
+            </div>
+          </div>
         </div>
         {/* The tower in the plan shows the steps once predictions are read; until then, the plain ladder. */}
         {arcade.board ? (ready ? null : 
@@ -210,7 +223,7 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
       <div className="arc-views"><SegmentedControl<View> label="Arcade view" size="lg" value={view} onChange={pick} options={VIEWS} /></div>
       {/* Every view stays mounted (hidden, not removed), so a switch keeps its reads, picks and page. */}
       <div className="arc-view" hidden={view !== "play"}>
-        {ready ? <ArcadeLive arcade={arcade} outlooks={outlooks} captainBonus={captainBonus} actions={actions} fresh={fresh} onRead={setLiveEntered} /> : null}
+        {ready ? <ArcadeLive arcade={arcade} outlooks={outlooks} captainBonus={captainBonus} fresh={fresh} onRead={setLiveEntered} /> : null}
         {ready && planOutlooks ? <ArcadePlanner key={`${arcade.set.slug}:${arcade.board?.id}`} arcade={arcade} entered={liveEntered} outlooks={planOutlooks} captainBonus={captainBonus} status={ready.status ?? {}} check={check} lastLineup={audit && audit !== "reading" ? audit.postMortem ?? null : null} />
           : arcade.board && extras !== null ? <ClimbWaiting stage={ready ? 1 : 0} steps={arcade.board.steps.length} /> : null}
       </div>

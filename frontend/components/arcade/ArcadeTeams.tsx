@@ -46,7 +46,7 @@ export default function ArcadeTeams({ arcade, outlooks, status, chosen, onToggle
             <article key={`${p.game.id}-${p.club}`} className={`arc-club${on ? " is-on" : ""}`} style={{ "--i": i } as CSSProperties}>
               <div className="arc-club-head">
                 <Crest team={home ? p.game.home : p.game.away} crests={crests} />
-                <span className="arc-club-name"><b>{p.name}</b><small>{home ? "v" : "at"} {other?.name ?? "?"} · {madridTime(p.game.kickoff)}</small></span>
+                <span className="arc-club-name"><b>{p.name}</b><small className="arc-club-vs">{home ? "v" : "at"} <span aria-hidden="true"><Crest team={other ?? null} crests={crests} /></span> {other?.name ?? "?"} · {madridTime(p.game.kickoff)}</small></span>
                 <FdrChip game={p.game.id} home={home} />
               </div>
               <div className="arc-club-value"><b>{pts(p.value)}</b><small>{p.likely === 1 ? "1 likely starter" : `${Math.min(3, p.likely)} best likely starters`}{p.out ? ` · ${p.out} out` : ""}</small></div>

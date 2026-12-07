@@ -1869,14 +1869,14 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-07",
-        "note": "Compared climbWindows' pending branch (hold to settle, insure before it) and climbStart's runningChances with the new tests; prize comparison and long-shot rule unchanged; not seen on a live gameweek yet",
+        "note": "Arcade restyle part 1: header refresh button, live lineup card, dark Your move with Build on Sorare, opponent crests, bigger Pick teams cards; climb behaviour unchanged",
         "files": {
           "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
           "frontend/lib/arcadePlan.ts": "dc41f7d8843f163e256d2280b785d43e2a64e018ea0ab1b95be032332837d983",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
-          "frontend/components/arcade/ArcadePlanner.tsx": "4089d79a5be661d2a6d095a255e97995221cf6cb760fdc8c6ee09f827b186d04",
+          "frontend/components/arcade/ArcadePlanner.tsx": "3dda3177811b4c8169a6dc7e9b13a4278090d5f112b79c73464f4ff5037659a9",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
-          "frontend/app/arcade-canvas.css": "680a724223a93eb25d4b06c40ef2f3b27302421e968943d42c9a34c5ad2b24e4",
+          "frontend/app/arcade-canvas.css": "7781afcc6153777612168d89173d3c7ae8fba4f71bac95a3fab0eb937a442ef2",
           "frontend/lib/arcadeTeams.ts": "a6ee5032672dd5b7fe2187295d99ac40655ca51832f40e4a87d268165848c9c7",
           "frontend/lib/arcadeBatch.ts": "046a10f84bff389094572f03f2dbadb0449e26e2a1a7b6727f5af0b80a4257cb",
           "frontend/components/arcade/ArcadeBatch.tsx": "c803d7e6c70754b39e8cab482b55041662a1d0ef797fede65dfb452065728bc0",
@@ -1900,7 +1900,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "frontend/lib/arcadePlan.test.ts": "f7a5f5cfca532393a8b27c0d5ce2a8fd75bdc1f33f34e5c70dba73557b96bc4f",
           "frontend/lib/arcadeTeams.test.ts": "100dae1da4a23b695e2dd9b0c3a415c6fa5527b100fd0b31b33bcf1733169e3e",
           "frontend/lib/arcadeBatch.test.ts": "57fd49ca2a454f68c16cd0e313858aefaaa42a522ea560141e97c23d183cde7b",
-          "frontend/e2e/arcade.e2e.ts": "6dcf495c0ab7f84c36aedb533ef76ccd0c168b641c68cfd343fd315c00153bc1"
+          "frontend/e2e/arcade.e2e.ts": "f331703bc894d5966e2bd1f6f4f0ebd536fca1aa99797b2675591b288c8e72f4"
         }
       }
     },

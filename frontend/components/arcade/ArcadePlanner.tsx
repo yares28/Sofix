@@ -298,8 +298,8 @@ export { climbStart, climbStep, stepInfos } from "../../lib/arcadeBoard";
 
 
 /** Your move: play, wait or spend your lives, why, and the lineup to enter. */
-const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, lives, captainBonus, now, onBuild, waitingNote, updating, surestStep, onPickStep, check, lastLineup, pending = null }: {
-  pending?: ClimbStart["pending"]; plan: ClimbPlan; steps: StepInfo[]; boardSteps: ArcadeStep[]; current: number; lives: number; captainBonus: number; now: number; onBuild: (move: Move, lineup: Lineup | null) => void; waitingNote: string | null; updating: boolean;
+const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, lives, captainBonus, now, onBuild, waitingNote, updating, surestStep, onPickStep, check, lastLineup, pending = null, config = null }: {
+  pending?: ClimbStart["pending"]; config?: string | null; plan: ClimbPlan; steps: StepInfo[]; boardSteps: ArcadeStep[]; current: number; lives: number; captainBonus: number; now: number; onBuild: (move: Move, lineup: Lineup | null) => void; waitingNote: string | null; updating: boolean;
   surestStep: number | null; onPickStep: (step: number) => void; check: ChanceCheck | null; lastLineup: ArcadeAudit["postMortem"];
 }) {
   const move = plan.path[0] ?? null;
@@ -326,6 +326,8 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
   const close = split && !split.tie && Math.abs(split.play - split.hold) < 0.05;
   const sharePct = (x: number) => (close ? `${(x * 100).toFixed(1)}%` : pct(x));
   // Your lineups still playing on this step (step O): their live chance alone, and with this move's insurance when it goes in before they settle.
+  // Sorare's own compose page for the move's step, where the dock fills and enters it.
+  const sorareStep = move ? boardSteps.find((s) => s.number === move.step)?.id ?? null : null;
   const insures = !!(pending && move && move.step === current && kickOf(move) < pending.settles);
   const withMove = insures && v.live !== null ? 1 - (1 - v.live) * (1 - (lineup && move!.play === 1 ? chanceOf(lineup.totals, target(move!.step)) : move!.clear)) : null;
   const lineupsOf = (m: Move | null) => (m ? `${m.play} lineup${m.play === 1 ? "" : "s"}` : "");
@@ -341,7 +343,7 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
       <div className="arc-move-main">
         {updating ? <p className="arc-move-updating" role="status">Updating with the latest start %…</p> : null}
         <p className="arc-move-kicker">
-          <span>Step {current} · {step?.target ?? ""} pts</span>
+          <span className="visually-hidden">Step {current} · {step?.target ?? ""} pts</span>
           {/* Words, not four dots: dots beside "Step 4" read as steps (owner, 10 Nov 2026). */}
           <span className="arc-lives" aria-label={`${lives} of 4 lives`}>{lives} {lives === 1 ? "life" : "lives"} left</span>
           {step?.rewards.length ? <span className="arc-move-prize">{step.rewards.join(" + ")}</span> : null}
@@ -360,16 +362,10 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
             </div>
           </figure>
         ) : null}
-        {v.live !== null ? (
-          <p className="arc-move-live" aria-label={`Still playing on step ${current}: ${pct(v.live)} to clear it alone${withMove === null ? "" : `, ${pct(withMove)} with ${move!.play === 1 ? "this insurance lineup" : `these ${move!.play} insurance lineups`}`}`}>
-            <small>Live alone</small><b>{pct(v.live)}</b>{withMove === null ? null : <><span aria-hidden="true">→</span><b className="is-with">{pct(withMove)}</b><small>with insurance</small></>}
-          </p>
-        ) : null}
         {move ? (
           <div className="arc-move-entry">
             <div className="arc-move-entry-head">
               {playsNow && move.play === 1 ? null : <span className="arc-move-chance"><b>{pct(lineup ? chanceOf(lineup.totals, target(move.step)) : move.clear)}</b><small>{playsNow ? "this lineup clears it" : `ready for ${when(kickOf(move), now)}`}</small></span>}
-              <button type="button" className="arc-small" onClick={() => onBuild(move, lineup)} disabled={!lineup}>Edit in Pick teams</button>
             </div>
             {lineups.length > 1 ? (
               <div className="arc-modes" role="group" aria-label="Lineup">
@@ -380,6 +376,18 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
             {noStart ? <p className="arc-sub">{noStart}</p> : null}
             {/* How lineups given the same chance have fared, from your own settled lineups (plans/arcade-trust.md step 9). */}
             {checked ? <p className="arc-sub arc-check">{checked}</p> : null}
+          </div>
+        ) : null}
+        {/* What to do with it (canvas, 7 Dec 2026): your running lineups' live chance alone and with this one, then build it. */}
+        {move || v.live !== null ? (
+          <div className="arc-move-act">
+            {v.live !== null ? (
+              <p className="arc-move-live" aria-label={`Still playing on step ${current}: ${pct(v.live)} to clear it alone${withMove === null ? "" : `, ${pct(withMove)} with ${move!.play === 1 ? "this insurance lineup" : `these ${move!.play} insurance lineups`}`}`}>
+                <small>Live alone</small><b>{pct(v.live)}</b>{withMove === null ? null : <><span aria-hidden="true">→</span><b className="is-with">{pct(withMove)}</b><small>with insurance</small></>}
+              </p>
+            ) : null}
+            {move && config && sorareStep ? <a className="is-primary" href={`https://sorare.com/football/play/boards/pro/${config}/${sorareStep}/compose-team`} target="_blank" rel="noreferrer">Build on Sorare</a> : null}
+            {move ? <button type="button" className="is-secondary" onClick={() => onBuild(move, lineup)} disabled={!lineup}>Edit in Pick teams</button> : null}
           </div>
         ) : null}
       </div>
@@ -636,7 +644,7 @@ export default function ArcadePlanner({ arcade: loaded, entered: read = null, ou
   if (!plan) return <ClimbWaiting stage={2} steps={arcade.board?.steps.length ?? 0} />;
   return (
     <>
-      <YourMove pending={start.pending} plan={plan} steps={steps} boardSteps={arcade.board?.steps ?? []} current={current} lives={lives} captainBonus={captainBonus} now={now} onBuild={build} waitingNote={waitingNote} updating={updating} surestStep={surestStep} onPickStep={pickSurest} check={check} lastLineup={lastLineup} />
+      <YourMove pending={start.pending} config={arcade.board?.config ?? null} plan={plan} steps={steps} boardSteps={arcade.board?.steps ?? []} current={current} lives={lives} captainBonus={captainBonus} now={now} onBuild={build} waitingNote={waitingNote} updating={updating} surestStep={surestStep} onPickStep={pickSurest} check={check} lastLineup={lastLineup} />
       <Chain plan={plan} steps={steps} current={current} captainBonus={captainBonus} now={now} onBuild={build} surestStep={surestStep} setSurestStep={setSurestStep} />
       <ArcadeTeams arcade={arcade} outlooks={outlooks} status={status} chosen={chosen} onToggle={(id) => { const next = new Set(chosen); if (next.has(id)) next.delete(id); else next.add(id); setChosen(next); }} now={now} />
       <section className="arc-plan" aria-labelledby="arc-teams-title">

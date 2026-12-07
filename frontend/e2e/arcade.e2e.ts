@@ -197,14 +197,14 @@ test("Batch covers all games, bounds and remembers the team count, and never dra
 test("Arcade shows the step you are on, its target, reward and lineups left, your gems, essence and set cards", async ({ page }) => {
   await withExtension(page);
   await page.goto("/arcade");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Step 2 of 2 · 300 pts");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Step 2 · 300");
   const step = page.locator(".arc-ladder li.is-current"); // the board beside Your move, once predictions are read
   await expect(step).toContainText("300");
   await expect(step).toContainText("10 gems");
   await expect(page.locator(".arc-move .arc-lives")).toHaveAttribute("aria-label", "3 of 4 lives");
   await expect(page.locator(".arc-move .arc-lives")).toHaveText("3 lives left"); // words: four dots beside "Step 4" read as steps
   // The set's end leads the wallet row; a read that worked says nothing (owner, 10 Nov 2026).
-  await expect(page.locator(".arc-wallet .arc-ends dt")).toContainText("ends");
+  await expect(page.locator(".arc-hero .arc-ends")).toContainText("ends");
   await expect(page.locator(".arc-main")).not.toContainText("Your board as read");
   await expect(page.locator(".arc-wallet")).toContainText("3,200");
   await show(page, "Players");
@@ -228,9 +228,8 @@ test("collection cards keep their evidence compact and all reads in the hero too
   await withExtension(page, { ...ANSWERS, "arcade-past": { players: SQUAD.map(([, player], i) => ({ slug: player, gameplayTier: i === 0 ? "GOAT" : i === 1 ? "STAR_PLUS" : "IMPACT", playingStatus: "STARTER", activeInjuries: [], l5: i === 0 ? 62 : i === 1 ? 39.6 : null, l10: 55, l40: 41, playerGameScores: [50, 60, 70].map((score) => ({ score, anyPlayerGameStats: { minsPlayed: 90 } })) })) } }, "0.4.17");
   await page.goto("/arcade");
   const toolbar = page.getByRole("group", { name: "Refresh Arcade data" });
-  await expect(toolbar.getByRole("button", { name: "Refresh scores", exact: true })).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: "Refresh board and cards" })).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: "Refresh start percentages" })).toBeVisible();
+  // One round button reads the board and cards, start % and your lineups' scores (canvas, 7 Dec 2026).
+  await expect(toolbar.getByRole("button", { name: "Refresh board, cards, start % and scores" })).toBeVisible();
   await show(page, "Players");
   await page.getByRole("searchbox", { name: "Search player or club" }).fill("player one");
   const card = page.locator(".arc-grid .arc-card");
@@ -333,9 +332,8 @@ test("the hero read icons refresh their own data and report refusal without losi
       (reply as (a: unknown) => void)(m.type === "ping" ? { ok: true, version: "0.4.17" } : { ok: false, state: "failed", error: "refused" });
     };
   });
-  await page.getByRole("button", { name: "Refresh scores", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(page.getByText("Sorare did not answer; scores could not be refreshed.")).toBeVisible();
-  await page.getByRole("button", { name: "Refresh board and cards" }).click();
   await expect(page.getByText(/Showing the last successful read/)).toBeVisible();
   await expect(page.locator(".arc-grid .arc-card")).toHaveCount(6);
 });
@@ -343,10 +341,10 @@ test("the hero read icons refresh their own data and report refusal without losi
 test("the next visit shows the last read board at once, and says when Sorare cannot be read now", async ({ page, context }) => {
   await withExtension(page);
   await page.goto("/arcade");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Step 2 of 2 · 300 pts");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Step 2 · 300");
   const later = await context.newPage(); // same browser, no extension this time
   await later.goto("/arcade");
-  await expect(later.getByRole("heading", { level: 1 })).toHaveText("Step 2 of 2 · 300 pts");
+  await expect(later.getByRole("heading", { level: 1 })).toHaveText("Step 2 · 300");
   await expect(later.locator(".arc-grid .arc-card").first()).toHaveAttribute("aria-label", "Defender Three");
   await expect(later.getByText(/Your board as read .*can't reach the Sofix extension/)).toBeVisible();
 });
@@ -734,7 +732,7 @@ test("the club row flanks all teams with arrows while the bigger pitch, compact 
   await expect(picker.locator(".arc-pitch li").filter({ hasText: "FWD" }).locator(".arc-card-blank")).toHaveText("Raphinha");
   await page.unroute("**/api/arcade/chances");
   await page.route("**/api/arcade/chances", (route) => route.fulfill({ json: { records: recordsFor(route), chances: { "Game:picker-1": { "single-0": [0, Math.floor(Date.now() / 1000)] } } } }));
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(picker.locator(".arc-ticket[aria-pressed=true]")).toHaveCount(2);
   await expect(picker.locator(".arc-pitch")).not.toContainText("Raphinha");
   await show(page, "Players");
@@ -774,7 +772,7 @@ test("Today filters the game matrix by Madrid midnight without losing selected l
   await picker.getByRole("button", { name: "All games", exact: true }).click();
   await expect(tickets.locator(".arc-ticket[aria-pressed=true]")).toHaveCount(2);
   await page.evaluate((game) => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { "arcade-games": { currentUser: { setBoard: { pickableGames: { nodes: [{ game }], pageInfo: { hasNextPage: false } } } } } }; }, games[1]);
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await picker.getByRole("button", { name: "Today", exact: true }).click();
   await expect(picker).toContainText("No games left today.");
   await picker.getByRole("button", { name: "All games", exact: true }).click();
@@ -797,7 +795,7 @@ test("saved team choices discard expired games and cleared targets, and another 
   const board = structuredClone(ANSWERS.arcade) as { currentUser: { setBoard: { id: string } } };
   board.currentUser.setBoard.id = "another-board";
   await page.evaluate((board) => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { arcade: board }; }, board);
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(picker).toContainText("Pick at least one game."); // the new board has no picks of yours
   await expect(picker.locator(".arc-ticket[aria-pressed=true]")).toHaveCount(0);
 });
@@ -851,7 +849,7 @@ test("Gems and packs compares editable mixed options without rereading odds", as
   // A newly offered pack has no saved odds: the whole option stays unknown rather than counting its other packs only.
   board.currentUser.setBoard.steps.find(s => s.level === 2)!.cardPacks!.push(pack("unread", "New pack", 20));
   await page.evaluate(board => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { arcade: board }; }, board);
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await b.getByRole("button", { name: "Add pack", exact: true }).click();
   await b.getByLabel("Pack 2", { exact: true }).selectOption("unread");
   await expect(b.getByTestId("option-goal")).toContainText("Odds unavailable");
@@ -861,7 +859,7 @@ test("Gems and packs compares editable mixed options without rereading odds", as
   const partial = structuredClone(ANSWERS["arcade-cards"]) as { currentUser: { cards: { pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
   partial.currentUser.cards.pageInfo = { hasNextPage: true, endCursor: null };
   await page.evaluate(partial => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { "arcade-cards": partial }; }, partial);
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(a.getByTestId("option-goal")).toContainText("Up to");
   await expect(a.getByTestId("option-goal")).toContainText("Collection incomplete");
   await expect(a.getByText("Higher chance", { exact: true })).toHaveCount(0);
@@ -952,7 +950,7 @@ test("Gems and packs refreshes explicitly, retains odds after a failure and isol
   const board = structuredClone(ANSWERS.arcade) as { currentUser: { setBoard: { id: string } } };
   board.currentUser.setBoard.id = "another-board";
   await page.evaluate(board => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { arcade: board }; }, board);
-  await page.getByRole("button", { name: "Refresh board and cards", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(gems.getByRole("button", { name: "Read odds", exact: true })).toBeVisible();
   await expect(gems.getByText(/Saved/)).toHaveCount(0);
 });
@@ -974,8 +972,9 @@ test("a lineup on Sorare that cannot reach its target says it is dead, and cut l
   await page.goto("/arcade");
   const live = page.locator(".arc-race");
   await expect(live).toContainText("Dead");
-  await expect(live).toContainText("Even at their best its cards cannot reach 300");
-  await expect(live).toContainText("10 scored");
+  await expect(live.getByRole("img", { name: "Dead: even at their best its cards cannot reach 300" })).toBeVisible();
+  await expect(live.getByLabel("Keeper Two: 10 scored")).toBeVisible();
+  await expect(live.locator(".arc-race-stats .is-now dd")).toHaveText("10");
   await expect(live).toContainText("Cut losses");
   await expect(page.locator(".arc-move")).toContainText("Your free cards cannot fill a lineup"); // his cards in that lineup are not planned again
 });
@@ -1005,7 +1004,7 @@ test("with extension 0.4.15 Sorare's start % come from the open Sorare tab, ever
   await page.goto("/arcade");
   await page.getByRole("button", { name: "Start percentage read details" }).click();
   await expect(page.locator(".arc-read")).toContainText("Read from your Sorare tab");
-  await expect(page.getByRole("button", { name: "Refresh start percentages" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Refresh board, cards, start % and scores" })).toBeVisible();
   await show(page, "Players");
   await page.getByRole("searchbox", { name: "Search player or club" }).fill("player one");
   await expect(page.locator(".arc-grid .arc-card-start")).toHaveText("85%");
@@ -1025,7 +1024,7 @@ test("% refresh replaces a cached forecast with the exact game's announced eleve
   await page.getByRole("searchbox", { name: "Search player or club" }).fill("player one");
   await expect(page.locator(".arc-grid .arc-card-start")).toHaveText("85%");
   await page.evaluate((data) => { (window as unknown as { __answers: Record<string, unknown> }).__answers = { "arcade-elevens": data }; }, official);
-  await page.getByRole("button", { name: "Refresh start percentages" }).click();
+  await page.getByRole("button", { name: "Refresh board, cards, start % and scores" }).click();
   await expect(page.locator(".arc-grid .arc-card-start")).toHaveText("100%");
   await expect(page.locator(".arc-grid .arc-card-start")).toHaveAttribute("title", /announced eleven/i);
   await expect(page.locator(".arc-read")).toContainText("Confirmed lineups for 1 game");

@@ -910,7 +910,7 @@ The editor shows card images, years and copy numbers where recorded. Your picks 
 
 ## 10b. Arcade — Sorare's free common-card board
 
-**Arcade** in the top bar (and the phone's bottom bar) climbs Sorare's free board with your current set's commons. One switch under the hero picks **Play now** (your move, the chain, teams to build around, Pick teams, your lineups on Sorare), **Missions & packs** or **Players** (your cards); the last one chosen is remembered in this browser. On localhost, a browser without the extension (the integrated browser) shows the last reads Arcade made in your Chrome, with their time (9 Nov 2026); mission picks' history and Read start % still need the extension. The set's end date leads the row of gems and essence at the top right; a notice shows only when something went wrong (a read that failed, a part not read), as a line led by an amber dot, never a yellow box (10 Nov 2026). Everything is
+**Arcade** in the top bar (and the phone's bottom bar) climbs Sorare's free board with your current set's commons. The header (7 Dec 2026) gives the set and its end, the step and its target as the page's big number, your lives as dots, gems, essence and commons, and one round button that reads the board and cards, start % and your lineups' scores again (Read Arcade's start % stays its own button until they have been read once, since it opens Sorare's page). Your move is the page's one dark block, ending on **Build on Sorare** (the step's compose page) and **Edit in Pick teams**; Teams to build around show the opponent's crest, and Pick teams draws bigger cards. One switch under the hero picks **Play now** (your move, the chain, teams to build around, Pick teams, your lineups on Sorare), **Missions & packs** or **Players** (your cards); the last one chosen is remembered in this browser. On localhost, a browser without the extension (the integrated browser) shows the last reads Arcade made in your Chrome, with their time (9 Nov 2026); mission picks' history and Read start % still need the extension. The set's end date leads the row of gems and essence at the top right; a notice shows only when something went wrong (a read that failed, a part not read), as a line led by an amber dot, never a yellow box (10 Nov 2026). Everything is
 read in your browser from your signed-in Sorare tab (extension 0.4.15 or later, 0.4.18 for tiers, Sorare's starter word and collection missions, 0.4.20 for L5, L10 and L40; no page opens); nothing is entered or cancelled on Sorare.
 
 - **How Sorare's board runs** (read 29 Oct 2026; Sorare now calls the mode Series): a lineup goes on the step you are on and settles
@@ -954,8 +954,10 @@ read in your browser from your signed-in Sorare tab (extension 0.4.15 or later, 
   It starts empty: nothing is picked for you (9 Nov 2026: the plan's 25 games, picked out of sight, kept your taps from changing the
   team). **Picked (n)** lists every game in the team on one page; a tap that leaves the five as they were says so; **Easiest games**
   takes the first day that has any.
-- **Your lineups on Sorare**: each lineup you entered, as a race to the target: points so far, what its cards still to play add at
-  their best, **Dead** when that cannot reach the target, and **Cut losses** when cancelling it (a life, as a miss) helps the next lineup more.
+- **Your lineups on Sorare** (redrawn 7 Dec 2026 as on Home's Sorare tab): each lineup you entered, its cards with their points-needed
+  pills ("60 ▲6" while one plays), score and xS hexagons and the captain, then its xScore, points so far (with the most its cards could
+  still reach) and xD, and a ring with its chance to reach the target; **Dead** when its cards cannot reach it even at their best, and
+  **Cut losses** when cancelling it (a life, as a miss) helps the next lineup more.
 - **Points needed** (2 Nov 2026, [plans/points-needed.md](../plans/points-needed.md)): only on lineups you entered and that are still in
   play, on Sorare's lineup pages (extension 0.4.29: the Pro lineups page and every Pro and Arcade step's lineups page; read afresh each time you open one, then every 10 minutes, every 2 while a game is live) and
   on Play's entered Pro lineups. Since extension 0.5.13 (17 Nov 2026) also in Arcade Squad mode (sorare.com/football/series/squad, its

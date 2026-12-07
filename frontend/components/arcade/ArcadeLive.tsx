@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
 import { readArcadeLineups, type Arcade, type ArcadeLineup } from "../../lib/arcade";
-import { bigReward, chanceOf, cutLosses, liveLineup, madridDate, planDay, simulate, whenLabel, type Outlook } from "../../lib/arcadePlan";
+import { baseScore, bigReward, chanceOf, cutLosses, liveLineup, madridDate, planDay, simulate, v3Number, whenLabel, type LiveCard, type Outlook } from "../../lib/arcadePlan";
 import { logBatch, sendArcadeLog } from "../../lib/arcadeLog";
 import { climbStep, pct, pts } from "./ArcadePlanner";
-import ArcadeAction from "./ArcadeAction";
+import NeedPill from "../NeedPill";
+import { scoreColour } from "../../lib/cards";
+import { needBadge, pointsNeeded } from "../../lib/pointsNeeded";
 
 
+/** The page's refresh button asks for your lineups' scores with this event (ArcadeView). */
+export const SCORES_EVENT = "sofix-arcade-scores";
+/** The ring's colour by chance, as the ladder's odds: green from 50%, yellow from 20%, orange under. */
+const chanceColour = (p: number) => (p >= 0.5 ? "#46c05a" : p >= 0.2 ? "#e6b91e" : "#ef8a3c");
 const LIVE_EVERY_MS = 2 * 60_000; // only while a game of yours is live and the page is in front: Sorare, through your tab, never Neon
 
 /**
@@ -16,7 +21,7 @@ const LIVE_EVERY_MS = 2 * 60_000; // only while a game of yours is live and the 
  * "cut losses" (cancel on Sorare, which costs the life a miss would) only when the cards still to play add more to the next planned
  * lineup than this one has left. Shown here only; nothing is entered or cancelled from Sofix.
  */
-export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fresh, onRead }: { arcade: Arcade; outlooks: Map<string, Outlook[]>; captainBonus: number; actions: HTMLElement | null; fresh: boolean; onRead?: (read: { at: number; steps: Map<string, ArcadeLineup[]> }) => void }) {
+export default function ArcadeLive({ arcade, outlooks, captainBonus, fresh, onRead }: { arcade: Arcade; outlooks: Map<string, Outlook[]>; captainBonus: number; fresh: boolean; onRead?: (read: { at: number; steps: Map<string, ArcadeLineup[]> }) => void }) {
   const [entered, setEntered] = useState(() => new Map((arcade.board?.steps ?? []).map((s) => [s.id, s.entered])));
   const [now, setNow] = useState(() => Date.now());
   const [state, setState] = useState<"idle" | "reading" | "failed">("idle");
@@ -64,15 +69,19 @@ export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fr
   const busy = useMemo(() => new Set(open.flatMap(({ lineup }) => lineup.cards.flatMap((c) => (c.slug ? [c.slug] : [])))), [open]);
   const infos = useMemo(() => steps.map((s) => ({ number: s.number, target: s.target, lives: s.lineups?.remaining ?? 4, big: bigReward(s.rewards) })), [steps]);
 
-  const action = actions ? createPortal(<ArcadeAction label="Refresh scores" kind="scores" onClick={() => void refresh()} busy={state === "reading"} />, actions) : null;
-  if (!open.length) return <>{action}{state === "failed" ? <p className="arc-note is-warn" role="status">Sorare did not answer; scores could not be refreshed.</p> : null}</>;
+  // The page's one refresh button reads your lineups' scores too (canvas, 7 Dec 2026).
+  useEffect(() => {
+    const again = () => void refresh();
+    window.addEventListener(SCORES_EVENT, again);
+    return () => window.removeEventListener(SCORES_EVENT, again);
+  }, [refresh]);
+
+  const failed = state === "failed" ? <p className="arc-note is-warn" role="status">{open.length ? "Sorare did not answer; the scores below are from the last read." : "Sorare did not answer; scores could not be refreshed."}</p> : null;
+  if (!open.length) return failed;
   return (
-    <>{action}
-    <section className="arc-live" aria-labelledby="arc-live-title">
-      <div className="arc-plan-head">
-        <h2 id="arc-live-title">Your lineups on Sorare</h2>
-      </div>
-      {state === "failed" ? <p className="arc-note is-warn" role="status">Sorare did not answer; the scores below are from the last read.</p> : null}
+    <section className="arc-live" aria-labelledby="arc-live-title" aria-busy={state === "reading"}>
+      <h2 id="arc-live-title" className="visually-hidden">Your lineups on Sorare</h2>
+      {failed}
       <ul className="arc-races">
         {open.map(({ step, lineup }, index) => {
           const verdict = liveLineup(lineup.cards, step.target, find(lineup), now);
@@ -89,39 +98,47 @@ export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fr
             gain = Math.max(0, withCards - without);
           }
           const cut = cutLosses(verdict, gain, lineup.forfeitable);
-          // The race: points so far, what the cards still able to score add at their best, and the target as the finish line.
-          const reach = Number.isFinite(verdict.ceiling) ? verdict.ceiling : verdict.now + Math.max(0, step.target - verdict.now);
-          const scale = Math.max(step.target, reach, verdict.now) * 1.12;
-          const at = (v: number) => `${Math.min(100, (v / scale) * 100)}%`;
+          // Each card's pill, as on Home's Sorare tab: what he still needs, or "60 ▲6" while he plays (score timelines step A).
+          const needs = pointsNeeded(step.target, verdict.cards.map((c) => ({
+            multiplier: c.bonus, state: c.state === "played" ? "finished" as const : c.state, raw: c.state === "to play" ? null : c.points / (c.bonus || 1),
+            add: c.add, left: c.left,
+          })));
+          const xsOf = (c: LiveCard) => (c.outlook ? v3Number(c.outlook) ?? baseScore(c.outlook) : null);
+          const xs = verdict.cards.map(xsOf);
+          // The lineup's xScore: each card's xS with its bonus, before kick-off; a card with none leaves it unknown, never a guess.
+          const xScore = xs.every((x) => x !== null) ? xs.reduce((sum, x, i) => sum + x! * verdict.cards[i]!.bonus, 0) : null;
+          const xds = verdict.cards.map((c) => c.outlook?.xd ?? null);
+          const xd = xds.every((x) => x !== null) ? xds.reduce((sum, x) => sum + x!, 0) : null;
+          const minute = Math.max(-1, ...lineup.cards.flatMap((c) => (typeof c.minute === "number" ? [c.minute] : [])));
+          const ring = verdict.dead ? 0 : verdict.chance;
           return (
             <li key={lineup.id} className={`arc-race${verdict.dead ? " is-dead" : ""}`} style={{ "--i": index } as CSSProperties}>
-              <div className="arc-race-hero">
-                <small>Step {step.number} · {step.target} pts</small>
-                {verdict.dead ? <b className="is-dead">Dead</b> : <b>{pct(verdict.chance)}</b>}
-                <span>{verdict.dead ? `Even at their best its cards cannot reach ${step.target}.` : `chance left · ${pts(verdict.now)} of ${step.target}${Number.isFinite(verdict.ceiling) ? `, at most ${pts(verdict.ceiling)}` : ""}`}</span>
-              </div>
-              <div>
-                <div className="arc-track" role="img" aria-label={`${pts(verdict.now)} scored of ${step.target}${Number.isFinite(verdict.ceiling) ? `, at most ${pts(verdict.ceiling)}` : ""}`}>
-                  <span className="arc-track-run" style={{ width: at(verdict.now) }} />
-                  {Number.isFinite(verdict.ceiling) ? <span className="arc-track-fuel" style={{ left: at(verdict.now), width: `calc(${at(verdict.ceiling)} - ${at(verdict.now)})` }} /> : null}
-                  {verdict.dead ? <span className="arc-track-gap" style={{ left: at(verdict.ceiling), width: `calc(${at(step.target)} - ${at(verdict.ceiling)})` }} /> : null}
-                  <span className="arc-track-finish" style={{ left: at(step.target) }} />
-                </div>
-                <p className="arc-track-legend"><span><b>{pts(verdict.now)}</b> scored</span>{Number.isFinite(verdict.ceiling) ? <span><b>+{pts(verdict.ceiling - verdict.now)}</b> at their best</span> : <span>some cards have no past scores yet</span>}<span>finish <b>{step.target}</b></span></p>
+              <div className="arc-race-main">
+                <p className="arc-race-head">
+                  <b>On Sorare</b><span>Step {step.number} · {step.target}</span>
+                  {lineup.live ? <span className="arc-live-chip"><i aria-hidden="true" />Live{minute >= 0 ? ` ${minute}'` : ""}</span> : null}
+                </p>
                 <ol className="arc-race-cards">
                   {verdict.cards.map((c, i) => {
                     const picture = c.outlook?.card.picture ?? pictures.get(c.slug ?? "") ?? null;
+                    const raw = c.state === "to play" ? null : c.points / (c.bonus || 1);
+                    const hex = scoreColour(raw), small = scoreColour(xs[i] ?? null);
+                    const captain = lineup.cards.find((a) => a.slug === c.slug)?.captain;
                     return (
                       <li key={c.slug ?? i} data-state={c.state} className={c.state === "played" && c.points === 0 ? "is-zero" : undefined}>
-                        <span>
+                        <span className="arc-race-art">
                           {picture
                             // eslint-disable-next-line @next/next/no-img-element -- Sorare's card art, as on the other pages
-                            ? <img src={picture} alt={c.name} width={72} height={116} loading="lazy" />
-                            : null}
-                          <b>{c.state === "to play" ? "–" : pts(c.points)}</b>
+                            ? <img src={picture} alt={c.name} width={96} height={154} loading="lazy" />
+                            : <span className="arc-card-blank" role="img" aria-label={c.name}>{c.name}</span>}
+                          <NeedPill badge={needBadge(needs, i, step.target, !!captain)} />
                         </span>
-                        <span className="arc-card-name">{c.name}</span>
-                        <span>{c.state === "to play" ? (c.outlook ? `plays ${whenLabel(Date.parse(c.outlook.game.kickoff), Date.now())}` : "to play") : c.state === "live" ? "live" : c.points === 0 ? "did not score" : "played"}</span>
+                        {captain ? <b className="arc-race-cap" title="Captain">C</b> : null}
+                        <span className="arc-race-hexes">
+                          <span className="arc-hex" style={{ background: hex.fill, color: hex.ink }} aria-label={raw === null ? `${c.name} plays ${c.outlook ? whenLabel(Date.parse(c.outlook.game.kickoff), now) : "later"}` : `${c.name}: ${pts(raw)} ${c.state === "live" ? "so far" : "scored"}`}>{raw === null ? "–" : Math.round(raw)}</span>
+                          <span className="arc-hex is-small" style={{ background: small.fill, color: small.ink }} aria-label={xs[i] == null ? "xS unavailable" : `xS ${Math.round(xs[i]!)}`}>{xs[i] == null ? "—" : Math.round(xs[i]!)}</span>
+                        </span>
+                        <small className="arc-race-when">{c.state === "to play" ? (c.outlook ? whenLabel(Date.parse(c.outlook.game.kickoff), now) : "to play") : c.state === "live" ? (c.left !== null ? `${Math.round(c.left)}' left` : "live") : c.points === 0 ? "did not score" : "played"}</small>
                       </li>
                     );
                   })}
@@ -129,10 +146,21 @@ export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fr
                 {cut ? <p className="arc-advice"><b>Cut losses: cancel it on Sorare</b> (costs a life, as a miss would). Its cards still to play raise the next lineup&apos;s chance by {pct(gain)}, more than the {pct(verdict.chance)} this one has left.</p> : null}
                 {verdict.dead && !lineup.forfeitable ? <p className="arc-sub">Sorare no longer lets it be cancelled.</p> : null}
               </div>
+              <dl className="arc-race-stats">
+                <div className="is-x"><dt>xScore</dt><dd>{xScore === null ? "—" : pts(xScore)}</dd></div>
+                <div className="is-now"><dt>So far</dt><dd>{pts(verdict.now)}</dd>{Number.isFinite(verdict.ceiling) ? <small>at most {pts(verdict.ceiling)}</small> : null}</div>
+                <div><dt>xD</dt><dd>{xd === null ? "—" : xd.toFixed(1)}</dd></div>
+              </dl>
+              <figure className="arc-race-ring">
+                <span role="img" aria-label={verdict.dead ? `Dead: even at their best its cards cannot reach ${step.target}` : `${pct(verdict.chance)} chance to reach ${step.target}`} style={{ "--p": ring, "--ring": verdict.dead ? "#c0433f" : chanceColour(ring) } as CSSProperties}>
+                  <b>{verdict.dead ? "Dead" : pct(verdict.chance)}</b>
+                </span>
+                <figcaption>to reach {step.target}</figcaption>
+              </figure>
             </li>
           );
         })}
       </ul>
-    </section></>
+    </section>
   );
 }

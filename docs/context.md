@@ -1694,9 +1694,9 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-07",
-        "note": "Compared the arcade-watch alarm's new live condition (model.live.until) with watchDue and its test; dock line is read-only; no new operation",
+        "note": "Arcade watch also works the dock's plan out ahead while a sorare.com tab is in front and the plan is over ten minutes old; no new Sorare action, Sofix's numbers still cached ARCADE_APP_MS",
         "files": {
-          "extension/background.js": "e4c994bc3ead9b8da1f7f9b4f144427dabe8684f55d5a62d828cb68496eec38c",
+          "extension/background.js": "2b639881b20447427a7380ba21dd1b189a9235cf1a41afde4a99c7ce871ab818",
           "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
           "extension/manifest.template.json": "910b5c3c3b72462d7743a45e66cb6b75070abea6b23c94042d32be1bddfdff46",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",

@@ -166,6 +166,15 @@ describe("the dock's model", () => {
     expect(watchDue(m, 0, Date.parse(KICK) + 1)).toBe(false);
   });
 
+  it("works the plan out ahead while a sorare.com tab is in front and the last one is over ten minutes old (7 Dec 2026)", () => {
+    const m = { kickoffs: [], at: NOW };
+    expect(watchDue(m, NOW, NOW + 11 * 60_000, true)).toBe(true);
+    expect(watchDue(m, NOW, NOW + 9 * 60_000, true)).toBe(false); // fresh enough
+    expect(watchDue(m, NOW, NOW + 11 * 60_000, false)).toBe(false); // Sorare open only behind other tabs: never on its own
+    expect(watchDue(null, 0, NOW, true)).toBe(true); // nothing worked out yet
+    expect(watchDue(m, NOW + 9 * 60_000, NOW + 11 * 60_000, true)).toBe(false); // a run started under five minutes ago
+  });
+
   it("keeps watching while a lineup of yours still plays on the step, until it settles (score timelines step O)", () => {
     const m = { kickoffs: [], live: { alone: 0.2, with: null, until: Date.parse(KICK) + 2 * 3_600_000 } };
     expect(watchDue(m, 0, Date.parse(KICK) + 60 * 60_000)).toBe(true);

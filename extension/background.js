@@ -1075,6 +1075,7 @@ const ENGINE_PAGE = "arcade.html";
 const ARCADE_APP_MS = 10 * 60_000; // Sofix's numbers for the dock: asked at most this often (Vercel CPU rule in AGENTS.md)
 const WATCH_BEFORE_MS = 75 * 60_000; // lib/arcadeDock.ts: from this long before a kick-off, the elevens are read again
 const WATCH_EVERY_MS = 5 * 60_000;
+const ARCADE_FRESH_MS = 10 * 60_000; // extension/dock.js: a plan older than this is worked out again (7 Dec 2026: now ahead of the dock's opening)
 const ENGINE_MISSING = "The calculation engine is missing: run node extension/scripts/configure.mjs, then Sofix reloads itself.";
 
 const fromEngine = (sender) => sender.id === chrome.runtime.id && sender.url === chrome.runtime.getURL(ENGINE_PAGE);
@@ -1202,7 +1203,9 @@ chrome.runtime.onMessageExternal.addListener((message, sender) => {
 });
 
 // The watch: near a kick-off of the plan or of an entered lineup, while a sorare.com tab is open, read again every five minutes so
-// announced elevens reach the plan (and a benched card in an entered lineup the tag) without opening the dock.
+// announced elevens reach the plan (and a benched card in an entered lineup the tag) without opening the dock. And while a sorare.com tab
+// is in front, a plan older than ARCADE_FRESH_MS is worked out ahead, so the dock has it ready when a team is entered (owner, 7 Dec 2026:
+// "it either needs to be preloaded or ready when I want to enter a team"). Sofix's numbers are asked at most every ARCADE_APP_MS.
 chrome.alarms.create("arcade-watch", { periodInMinutes: 5 });
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== "arcade-watch") return;
@@ -1210,7 +1213,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   const now = Date.now();
   // ...and while a lineup of yours still plays on the step, so the live insurance call stays current (score timelines step O).
   const near = (state.model?.kickoffs ?? []).some((t) => t > now && t - now <= WATCH_BEFORE_MS) || Boolean(state.model?.live && now < state.model.live.until);
-  if (!near || now - (state.lastRun ?? 0) < WATCH_EVERY_MS - 30_000) return;
-  if (!(await sorareTabs()).length) return;
+  const stale = !state.model || now - (state.model.at ?? 0) > ARCADE_FRESH_MS;
+  if (!(near || stale) || now - (state.lastRun ?? 0) < WATCH_EVERY_MS - 30_000) return;
+  const tabs = await sorareTabs();
+  if (!tabs.length || (!near && !tabs.some((tab) => tab.active))) return;
   arcadeRun(false);
 });

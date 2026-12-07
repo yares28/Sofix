@@ -232,8 +232,17 @@ export function liveOdds(pending: { settles: number } | null, alone: number | nu
   return { alone, with: insures ? 1 - (1 - alone) * (1 - next.p) : null, until: pending.settles };
 }
 
-/** Whether the watch should read elevens now: a kick-off of the plan or of an entered lineup is within WATCH_BEFORE_MS. */
-export function watchDue(model: Pick<ArcadeDockModel, "kickoffs" | "live"> | null, lastRun: number, now: number): boolean {
-  if (!model || now - lastRun < WATCH_EVERY_MS - 30_000) return false;
-  return model.kickoffs.some((t) => t > now && t - now <= WATCH_BEFORE_MS) || (!!model.live && now < model.live.until);
+/** A plan older than this is worked out again: when the dock opens, and ahead of it while a sorare.com tab is in front. */
+export const ARCADE_FRESH_MS = 10 * 60_000;
+
+/**
+ * Whether the watch should run now (extension/background.js does the same): a kick-off of the plan or of an entered lineup is within
+ * WATCH_BEFORE_MS, a lineup of yours still plays, or, with a sorare.com tab in front (`front`), the plan is older than ARCADE_FRESH_MS so
+ * the dock has it ready when a team is entered (owner, 7 Dec 2026).
+ */
+export function watchDue(model: Pick<ArcadeDockModel, "kickoffs" | "live"> & { at?: number } | null, lastRun: number, now: number, front = false): boolean {
+  if (now - lastRun < WATCH_EVERY_MS - 30_000) return false;
+  const stale = !model || now - (model.at ?? 0) > ARCADE_FRESH_MS;
+  const near = !!model && (model.kickoffs.some((t) => t > now && t - now <= WATCH_BEFORE_MS) || (!!model.live && now < model.live.until));
+  return near || (front && stale);
 }

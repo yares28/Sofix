@@ -1313,7 +1313,7 @@ Pressed, it opens a 316 px panel with three tabs; Escape closes it.
   page's own code, out of sight, so sorare.com never freezes; a line says where it is ("Reading forecasts · 2 of 4"), when it was
   planned, which games' lineups are out, not out yet or could not be read (and when it tries again), and when it ran on Sorare's numbers
   only or gave a rough lineup. A failed or stopped run keeps the last plan, greyed with its time, with **Retry**. From 75 minutes before
-  a kick-off it reads again every five minutes while a sorare.com tab is open; a changed plan says why in one line, and an entered
+  a kick-off it reads again every five minutes while a sorare.com tab is open, and (7 Dec 2026) while a sorare.com tab is in front it works the plan out ahead whenever the last one is over ten minutes old, so the dock has it ready when you enter a team; a changed plan says why in one line, and an entered
   lineup with a card not starting turns the closed tag red. The popup lists the last ten errors.
 
 Gone (13 Nov 2026): Guide me and its ring on Sorare's cards, the starter alarm and its Swap, mission swaps, the plan's total, Load

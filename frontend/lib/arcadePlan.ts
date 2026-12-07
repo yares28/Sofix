@@ -434,31 +434,71 @@ export function rankPacks(packs: Omit<PackPick, "fresh" | "affordable">[], odds:
 
 /** A game lasts about 115 minutes: after that its card has played (Sorare counts the score 5 minutes later). */
 const GAME_MS = 115 * 60_000;
-export type LiveCard = { slug: string | null; name: string; state: "played" | "live" | "to play"; points: number; best: number | null; outlook: Outlook | null; bonus: number };
+/** Sorare's decisive level 0: every starter's score begins here, the rest of his game's points come with the minutes. */
+export const BASE_SCORE = 35;
+
+/**
+ * The minutes a live game has left out of 90 (score timelines step A; extension/core.js `minutesLeft` is the same): from Sorare's
+ * `minute` and `periodType`, else from the kick-off with a 15-minute half-time. Null with neither. Added time counts as none left.
+ */
+export function minutesLeft(game: { minute?: number | null; period?: string | null; kickoff?: string | null }, now: number): number | null {
+  if (game.period === "FULL_TIME") return 0;
+  let minute = game.period === "HALF_TIME" ? 45 : typeof game.minute === "number" && Number.isFinite(game.minute) ? game.minute : null;
+  if (minute === null) {
+    const at = game.kickoff ? Date.parse(game.kickoff) : NaN;
+    if (!Number.isFinite(at)) return null;
+    const gone = (now - at) / 60_000;
+    minute = gone <= 45 ? gone : gone <= 60 ? 45 : gone - 15;
+  }
+  return Math.max(0, Math.min(90, 90 - minute));
+}
+
+/** What a starter on the pitch is likely to add in `left` minutes: his game's points past the base, at his game's pace. */
+export const likelyAdd = (score: number, left: number) => Math.max(0, score - BASE_SCORE) * (left / 90);
+
+export type LiveCard = { slug: string | null; name: string; state: "played" | "live" | "to play"; points: number; best: number | null; outlook: Outlook | null; bonus: number;
+  /** Live and on the pitch: the raw points he is likely to add in the minutes left, and those minutes. */
+  add: number | null; left: number | null; field: string | null };
 export type LiveVerdict = { cards: LiveCard[]; now: number; ceiling: number; dead: boolean; chance: number };
+type LiveInput = { slug: string | null; name: string | null; score: number | null; kickoff: string | null; bonus: number | null; minute?: number | null; period?: string | null; field?: string | null };
 
 /**
  * An entered lineup while it plays. Points so far = each played or live card's score as Sorare gives it (its bonus included). Its ceiling adds, for
  * every card still able to score, his best score of his last games he played (his own record, never a guess); with no record the
  * ceiling stays open. Dead when even the ceiling misses the target. Chance left: the cards still to play simulated as for a plan
- * (start % and past games), the live ones counted as they stand.
+ * (start % and past games); a live card on the pitch adds his game's pace over the minutes left (score timelines step A), one taken
+ * off has played, one on the bench adds only if he comes on.
  */
-export function liveLineup(cards: { slug: string | null; name: string | null; score: number | null; kickoff: string | null; bonus: number | null }[], target: number, outlookOf: (slug: string | null) => Outlook | null, now: number): LiveVerdict {
+export function liveLineup(cards: LiveInput[], target: number, outlookOf: (slug: string | null) => Outlook | null, now: number): LiveVerdict {
   const live: LiveCard[] = cards.map((c) => {
     const start = c.kickoff ? Date.parse(c.kickoff) : NaN;
-    const state = !Number.isFinite(start) || now < start ? "to play" : now < start + GAME_MS ? "live" : "played";
+    const clock = !Number.isFinite(start) || now < start ? "to play" : now < start + GAME_MS ? "live" : "played";
+    const left = clock === "live" ? minutesLeft(c, now) : null;
+    const state = clock === "live" && (c.field === "SUBSTITUTED" || left === 0) ? "played" : clock;
     const bonus = c.bonus ?? 1;
     const outlook = outlookOf(c.slug);
     const past = outlook?.past ?? [];
+    const pitch = state === "live" && left !== null && c.field !== "ON_BENCH" && c.field !== "NOT_ON_GAME_SHEET";
     // Sorare's card score already holds the card's bonus (a lineup's five add up to its score): never multiply it again.
-    return { slug: c.slug, name: c.name ?? "?", state, points: state === "to play" ? 0 : c.score ?? 0, best: past.length ? Math.max(...past) * bonus : null, outlook, bonus };
+    const points = state === "to play" ? 0 : c.score ?? 0;
+    return { slug: c.slug, name: c.name ?? "?", state, points, best: past.length ? Math.max(...past) * bonus : null, outlook, bonus,
+      add: pitch && outlook?.score != null ? likelyAdd(outlook.score, left!) : null, left: state === "live" ? left : null, field: c.field ?? null };
   });
   const sum = live.reduce((total, c) => total + c.points, 0);
   const open = live.some((c) => c.state !== "played" && c.best === null);
   const ceiling = open ? Infinity : sum + live.reduce((total, c) => total + (c.state === "played" ? 0 : Math.max(0, c.best! - c.points)), 0);
   const dead = ceiling < target;
-  const toPlay = live.filter((c) => c.state === "to play" && c.outlook);
-  const totals = toPlay.length ? simulate(toPlay.map((c) => ({ outlook: { ...c.outlook!, bonus: c.bonus - 1 }, captain: false })), 0) : [0];
+  const draw = simulation(0);
+  // Still to play: as for a plan. Not on yet in a live game: only his chance to come on. On the pitch: his draws past the base, over the minutes left.
+  const toPlay = live.filter((c) => c.outlook && (c.state === "to play" || (c.state === "live" && c.add === null && c.field === "ON_BENCH")))
+    .map((c) => ({ outlook: { ...c.outlook!, bonus: c.bonus - 1, ...(c.state === "live" ? { start: 0 } : {}) }, captain: false }));
+  const totals = toPlay.length ? draw(toPlay) : new Array<number>(RUNS).fill(0);
+  for (const c of live) {
+    if (c.state !== "live" || c.add === null) continue;
+    const full = draw([{ outlook: { ...c.outlook!, start: 1, on: 0, bonus: 0 }, captain: false }]);
+    for (let r = 0; r < totals.length; r++) totals[r]! += Math.max(0, full[r]! - BASE_SCORE) * (c.left! / 90) * c.bonus;
+  }
+  totals.sort((a, b) => a - b);
   return { cards: live, now: sum, ceiling, dead, chance: dead ? 0 : chanceOf(totals, target - sum) };
 }
 

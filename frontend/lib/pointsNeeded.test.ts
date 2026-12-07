@@ -192,3 +192,36 @@ describe("the owner's example (2 Nov 2026)", () => {
     expect(needBadge(pointsNeeded(360, [...done, { multiplier: 1, state: "to play", raw: null }]), 0, 360).label).toBe("✓");
   });
 });
+
+describe("points needed while games are on, with each live card's likely end (owner, 7 Dec 2026)", () => {
+  // Two lineups' worth of the owner's complaint: a card scoring live left the others' numbers unchanged until his game ended.
+  const finished = plain(1, { state: "finished", raw: 50 });
+  it("the cards still to play need less as a live card scores, before his game ends", () => {
+    const early = pointsNeeded(300, [finished, plain(1, { state: "live", raw: 30, add: 20, left: 60 }), plain(), plain(), plain()]);
+    const later = pointsNeeded(300, [finished, plain(1, { state: "live", raw: 70, add: 4, left: 15 }), plain(), plain(), plain()]);
+    // 300 − 50 − (30 + 20) = 200 over three cards; then 300 − 50 − 74 = 176
+    expect(need(early, 2).raw).toBeCloseTo(200 / 3);
+    expect(need(later, 2).raw).toBeCloseTo(176 / 3);
+  });
+
+  it("a live card shows what he has and what he is likely to add: ▲ when enough, ▼ when short", () => {
+    const r = pointsNeeded(300, [finished, plain(1, { state: "live", raw: 60, add: 6, left: 20 }), plain(1, { state: "live", raw: 33, add: 3, left: 15 }), plain(), plain()]);
+    // With both open the level each needs is 62.5: 66 clears it, 36 does not.
+    expect(needBadge(r, 1, 300)).toMatchObject({ label: "60 ▲6", tone: "ahead" });
+    expect(needBadge(r, 2, 300)).toMatchObject({ label: "33 ▼3", tone: "live" });
+    // The two still to play share what the live cards' likely ends leave: 300 − 50 − 66 − 36 = 148
+    expect(need(r, 3).raw).toBeCloseTo(74);
+  });
+
+  it("a live card with no likely end (no minute, no forecast) keeps the old rule", () => {
+    const r = pointsNeeded(300, [finished, plain(1, { state: "live", raw: 30 }), plain(), plain(), plain()]);
+    expect(needBadge(r, 1, 300).label).toBe("-32.5");
+    expect(need(r, 2).raw).toBeCloseTo(62.5);
+  });
+
+  it("when the live cards' likely ends already reach the target, the others need nothing", () => {
+    const r = pointsNeeded(220, [plain(1, { state: "live", raw: 80, add: 10, left: 30 }), plain(1, { state: "live", raw: 90, add: 5, left: 30 }), plain(1, { state: "finished", raw: 40 }), plain(), plain()]);
+    expect(need(r, 3).raw).toBe(0);
+    expect(needBadge(r, 3, 220).label).toBe("0");
+  });
+});

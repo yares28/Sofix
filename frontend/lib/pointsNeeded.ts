@@ -18,12 +18,16 @@ export type NeedCard = {
   state: "to play" | "live" | "finished";
   /** His raw score so far (live or finished); null when unknown. Not read for a card still to play. */
   raw: number | null;
+  /** A live card: the raw points he is likely to add in the minutes left (score timelines step A); absent when unknown. */
+  add?: number | null;
+  /** The minutes his game has left, for the words. */
+  left?: number | null;
 };
 
 export type NeedCardResult =
   /** `raw`: the raw score this card should end on (a card already past it: the one it aimed at); `share`: what it brings, bonus-adjusted.
    * A live card also says what it has (`now`, raw). */
-  | { kind: "need"; raw: number; share: number; live: boolean; multiplier: number; now?: number }
+  | { kind: "need"; raw: number; share: number; live: boolean; multiplier: number; now?: number; add?: number; ok?: boolean; left?: number | null }
   | { kind: "settled"; contribution: number }
   | { kind: "reached"; contribution: number | null }
   | { kind: "unreachable" }
@@ -87,7 +91,18 @@ export function pointsNeeded(target: number | null | undefined, cards: NeedCard[
       ? { kind: "unknown", reason: o.c.unknown ?? "score bonus unknown" }
       : { kind: "need", raw: Math.min(high, contribution(o.c) + o.room) / o.c.multiplier, share: end(o, high), live: o.c.state === "live", multiplier: o.c.multiplier, ...(o.c.state === "live" ? { now: raw(o.c) } : {}) };
   }
-  return { state: "open", current, remaining, room, cards: out };
+  // While games are on (owner, 7 Dec 2026: the pills waited for a game to end): a live card with a likely end counts at it, so the
+  // cards still to play share what it leaves and need less as he scores; he keeps the level above to say whether that end is enough.
+  const projected = cards.map((c, i) => c.state === "live" && typeof c.add === "number" && Number.isFinite(c.add) && out[i]!.kind === "need");
+  if (!projected.some(Boolean)) return { state: "open", current, remaining, room, cards: out };
+  const after = pointsNeeded(target, cards.map((c, i) => (projected[i] ? { ...c, state: "finished" as const, raw: Math.min(MAX_RAW, c.raw! + c.add!), add: undefined } : c)), size);
+  return { state: "open", current, remaining, room, cards: cards.map((c, i) => {
+    const level = out[i]!;
+    if (level.kind !== "need") return level;
+    if (projected[i]) return { ...level, add: c.add!, ok: c.raw! + c.add! >= level.raw - EPS, left: c.left ?? null };
+    if (after.state === "reached") return { ...level, raw: 0, share: 0 };
+    return after.state === "open" ? after.cards[i]! : level;
+  }) };
 }
 
 /** Up to one decimal, rounded up so the badge never says less than needed; "50", not "50.0". */
@@ -108,6 +123,11 @@ export function needBadge(result: NeedResult, i: number, target: number | null |
   if (c.kind === "settled") return { label: "✓", detail: `Finished: contributed ${oneDecimal(c.contribution)} toward ${goal}.`, tone: "settled" };
   if (c.kind === "unreachable") return { label: "Unreachable", detail: `Even 100 from every card still able to score adds ${oneDecimal(result.room ?? 0)}, short of the ${oneDecimal(result.remaining ?? 0)} still needed for ${goal}.`, tone: "unreachable" };
   const sofar = result.current ? ` (${oneDecimal(result.current)} so far)` : "";
+  if (c.live && c.now !== undefined && c.add !== undefined) {
+    // Playing, with his likely end: "60 ▲6" (he has 60 and is likely to add 6), ▼ when that end falls short (owner, 7 Dec 2026).
+    const end = `likely ${oneDecimal(c.now + c.add)}${typeof c.left === "number" ? ` with ${Math.round(c.left)} minutes left` : ""}`;
+    return { label: `${Math.round(c.now)} ${c.ok ? "▲" : "▼"}${Math.round(c.add)}`, detail: `${oneDecimal(c.now)} so far, ${end}: ${c.ok ? "enough for" : "short of"} the ${roundUp(c.raw)} he should end on toward ${goal}${sofar}. ${bonusWords(c.multiplier, captain)}`, tone: c.ok ? "ahead" : "live" };
+  }
   if (c.live && c.now !== undefined) {
     // Playing: how far he is from the score he should end on, "-7" short of it, "+3" past it (the owner, 3 Nov 2026).
     const gap = c.raw - c.now;

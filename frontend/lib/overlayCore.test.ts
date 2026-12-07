@@ -57,7 +57,9 @@ type Core = {
   compareRows: (a: Record<string, unknown>, b: Record<string, unknown>) => { label: string; a: string; b: string; better: "a" | "b" | null; chip: string | null }[];
   SORT_KEYS: string[];
   squadTarget: (target: number | null, total: number | null, ranked: { user: string; score: number | null; open?: boolean }[], me: string) => number | null;
-  lineupChance: (target: number | null, cards: { state: string; raw: number | null; multiplier: number | null; entry?: Record<string, unknown> | null }[]) => { p: number; now: number; open: number; target: number } | null;
+  lineupChance: (target: number | null, cards: { state: string; raw: number | null; multiplier: number | null; minute?: number; period?: string; field?: string; kickoff?: string | null; entry?: Record<string, unknown> | null }[], nowMs?: number) => { p: number; now: number; open: number; target: number } | null;
+  minutesLeft: (game: { minute?: number | null; period?: string | null; kickoff?: string | null }, nowMs: number) => number | null;
+  likelyAdd: (mu: number, left: number) => number;
   FILTER_KEYS: string[];
   teamRings: (tiers: { need: number; label: string; p: number }[]) => Record<"below" | "at" | "above", { label: string; need: number | null; p: number } | null> | null;
   START_COLOURS: Record<string, [string, string]>;
@@ -1084,6 +1086,32 @@ describe("an Arcade lineup's chance to clear its step", () => {
 describe("Arcade Squad mode: what your own lineup must reach for the squad to clear its step", () => {
   // Sorare's squad step of 16 Nov 2026: 700 to reach, the best three lineups count (totalScore 936.265 = 333.62 + 303.28 + 299.36).
   const ranked = [
+  // Score timelines step A (plans/score-timelines.md §4): a live card adds only what fits in the minutes left.
+  const playing = (raw: number, minute: number, field = "ON_FIELD", entry: Record<string, unknown> = { x: 54, p: 0.9, pos: "MID" }) => ({ state: "live", raw, multiplier: 1.1, minute, field, entry });
+  it("at 85' with 40 points the chance counts about five minutes, not a whole game", () => {
+    // 4 × 55 = 220 banked; 275 needs 50 raw from a card on 40 with 5 minutes left (a full game would give him 60)
+    expect(core.lineupChance(275, [done(50), done(50), done(50), done(50), playing(40, 85)])!.p).toBeLessThan(0.05);
+    expect(core.lineupChance(275, [done(50), done(50), done(50), done(50), playing(40, 10)])!.p).toBeGreaterThan(0.6);
+  });
+  it("banks a card taken off, and a card on the bench of a live game adds only if he comes on", () => {
+    const off = core.lineupChance(275, [done(50), done(50), done(50), done(50), playing(40, 60, "SUBSTITUTED")])!;
+    expect(off.open).toBe(0);
+    expect(off.p).toBe(0);
+    const unused = core.lineupChance(275, [done(50), done(50), done(50), done(50), playing(0, 60, "ON_BENCH", { x: 54, p: 1, pStart: 1, pOn: 0, pos: "MID" })])!;
+    expect(unused.p).toBe(0);
+  });
+  it("counts the minutes left the same way as the app", () => {
+    const NOW = Date.parse("2026-10-24T18:00:00Z");
+    expect(core.minutesLeft({ minute: 85 }, NOW)).toBe(5);
+    expect(core.minutesLeft({ minute: 47, period: "HALF_TIME" }, NOW)).toBe(45);
+    expect(core.minutesLeft({ minute: 93, period: "FULL_TIME" }, NOW)).toBe(0);
+    expect(core.minutesLeft({ kickoff: "2026-10-24T17:30:00Z" }, NOW)).toBe(60);
+    expect(core.minutesLeft({ kickoff: "2026-10-24T16:50:00Z" }, NOW)).toBe(35);
+    expect(core.minutesLeft({ kickoff: null }, NOW)).toBeNull();
+    expect(core.likelyAdd(60, 5)).toBeCloseTo(25 * 5 / 90);
+    expect(core.likelyAdd(30, 45)).toBe(0);
+  });
+
     { user: "ciccio-b", score: 333.62 }, { user: "mlf-flickball", score: 303.28 }, { user: "hugo4268", score: 299.36 },
     { user: "mlodziutkii", score: 290.82 }, { user: "yares", score: 244.78 },
   ];

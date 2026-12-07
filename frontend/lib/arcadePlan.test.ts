@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AheadGame } from "./xsAheadGames";
 import { outlookOf, parseBonuses, parseForm, parsePackOdds, parsePast, parseProjections, ZERO_START_ON, type ArcadeCard, type ArcadeGame } from "./arcade";
-import { v3Number, baseScore, bonusPercent, partialFive, batchChances, bestLineup, bigReward, chanceOf, cutLosses, decisiveRate, fits, rankDecisive, streakTarget, likelyRange, liveLineup, newPlayers, planDay, predicted, rankPacks, simulate, simulation, SLOTS, whenLabel, aimStep, noStartNote, type Outlook } from "./arcadePlan";
+import { v3Number, baseScore, bonusPercent, partialFive, batchChances, bestLineup, bigReward, chanceOf, cutLosses, decisiveRate, fits, rankDecisive, streakTarget, likelyRange, liveLineup, minutesLeft, newPlayers, planDay, predicted, rankPacks, simulate, simulation, SLOTS, whenLabel, aimStep, noStartNote, type Outlook } from "./arcadePlan";
 
 const GAME: ArcadeGame = { id: "Game:1", kickoff: "2026-10-24T14:00:00Z", status: "scheduled", competition: { slug: "laliga-es", name: "LaLiga" }, home: { slug: "home", name: "Home", crest: null }, away: { slug: "away", name: "Away", crest: null } };
 const card = (player: string, positions: string[], bonus: number | null = 1): ArcadeCard => ({
@@ -375,6 +375,26 @@ describe("a lineup while it plays", () => {
   });
   it("never calls a lineup dead when a card still to play has no past games", () => {
     expect(liveLineup([card("a", 10, played), card("x", null, later)], 400, () => null, NOW).dead).toBe(false);
+  });
+  // Score timelines step A (plans/score-timelines.md §4): a live card adds only what fits in the minutes left.
+  const on = (slug: string, score: number, minute: number, field = "ON_FIELD") => ({ ...card(slug, score, playing), minute, field });
+  const steady = () => outlook("s", ["Forward"], 60, 1, [50, 60, 70]);
+  it("at 85' with 40 points a live card counts about five minutes, not a whole game", () => {
+    expect(liveLineup([card("a", 200, played), on("s", 40, 85)], 250, steady, NOW).chance).toBe(0);
+    expect(liveLineup([card("a", 200, played), on("s", 40, 10)], 250, steady, NOW).chance).toBeGreaterThan(0.6);
+  });
+  it("banks a card taken off: his score can no longer move", () => {
+    const v = liveLineup([card("a", 200, played), on("s", 40, 60, "SUBSTITUTED")], 250, steady, NOW);
+    expect(v.cards[1]!.state).toBe("played");
+    expect(v.chance).toBe(0);
+  });
+  it("reads the minute from the kick-off when Sorare gave none (half-time counted)", () => {
+    expect(minutesLeft({ minute: 85 }, NOW)).toBe(5);
+    expect(minutesLeft({ minute: 47, period: "HALF_TIME" }, NOW)).toBe(45);
+    expect(minutesLeft({ minute: 93, period: "FULL_TIME" }, NOW)).toBe(0);
+    expect(minutesLeft({ kickoff: "2026-10-24T17:30:00Z" }, NOW)).toBe(60);
+    expect(minutesLeft({ kickoff: "2026-10-24T16:50:00Z" }, NOW)).toBe(35);
+    expect(minutesLeft({ kickoff: null }, NOW)).toBeNull();
   });
   it("suggests cutting losses only when cancelling is allowed and the other lineup gains more than this one has left", () => {
     expect(cutLosses({ chance: 0.1 }, 0.2, true)).toBe(true);

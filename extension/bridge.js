@@ -206,7 +206,7 @@
           ... on TaskLineup { id draft confirmable aasmState score
             taskAppearances { id index captain rarity positions score bonus locked pictureUrl(derivative: "tinified")
               averageScore(type: LAST_TEN_PLAYED_SO5_AVERAGE_SCORE)
-              anyCard { slug inSeasonEligible anyTeam { name } } player { slug displayName } game { id date statusTyped }
+              anyCard { slug inSeasonEligible anyTeam { name } } player { slug displayName } game { id date statusTyped ... on Game { minute periodType } }
               scoreStatus playerGameScore { anyPlayerGameStats { ... on PlayerGameStats { fieldStatus } } } } }
           ... on So5Lineup { ${LINEUP} so5Fixture { slug startDate } } } } } } }`,
 
@@ -253,7 +253,7 @@
       steps { id level myLineups { __typename
         ... on TaskLineup { id draft aasmState score cancelledAt forfeitable hasLiveGames updatable
           taskAppearances { id index captain positions score locked bonus
-            anyCard { slug } player { slug displayName } game { id date statusTyped }
+            anyCard { slug } player { slug displayName } game { id date statusTyped ... on Game { minute periodType } }
             scoreStatus playerGameScore { anyPlayerGameStats { ... on PlayerGameStats { fieldStatus } } } } } } } } } }`,
 
     // Arcade Squad mode (sorare.com/football/series/squad): each squad step's target, the squad's total and every member's lineup with its
@@ -265,7 +265,7 @@
         myLineups { __typename
           ... on TaskLineup { id draft aasmState score cancelledAt forfeitable hasLiveGames updatable
             taskAppearances { id index captain positions score locked bonus
-              anyCard { slug } player { slug displayName } game { id date statusTyped }
+              anyCard { slug } player { slug displayName } game { id date statusTyped ... on Game { minute periodType } }
               scoreStatus playerGameScore { anyPlayerGameStats { ... on PlayerGameStats { fieldStatus } } } } } } } } } }`,
 
     // Today's General daily missions (Sorare's Play missions window, `setPlayTasks`, seen 22 Oct 2026: the Decisive Player Picker, some

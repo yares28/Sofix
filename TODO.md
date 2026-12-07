@@ -16,6 +16,23 @@ item, what you said and why; the order, the steps and the results live in the ro
 
 ---
 
+## Live points-needed pills, a dock that is ready, Arcade that opens at once (you, 7 Dec 2026)
+
+Said on the Stage 3 canvas of score timelines (plans/score-timelines.md), not part of that plan:
+
+- **Pills during a game.** "When there is a game playing the pill everyone has does not change until a game is done, but sometimes
+  if i have various teams i would need a game to end to see the updated scores my players need to hit instead or recalculating it
+  live." The points each card still needs must follow the live scores while games are on, in every lineup, not wait for a final.
+  Live pill reads his score now and what he likely adds, with the canvas's arrow ("60 ▲6").
+- **The dock is never ready.** "The dock never has updated info from the app. Its either its updating all the time and info never
+  gets to me or opening and closing the dock stops the updating. But the end result is never here. It either needs to be preloaded
+  or ready when i want to enter a team."
+- **Arcade page loads every time.** "Even the arcade page keeps loading each time i enter and takes so much time doing it."
+- **Arcade restyle.** "the whole page styling is very outdated and does not match my app": minimal, simple, showing what matters;
+  the live lineup card shows what the Sorare tab shows (captain, score hexagon, xS), with no "banked"-style captions.
+
+---
+
 ## Score timelines: every player's score through the game (you, 6 Dec 2026)
 
 Sorare's API gives each player's score every 15 minutes and at each decisive action and substitution (`scoreTimeline`), kept for

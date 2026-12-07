@@ -20,6 +20,11 @@ needs for the lineup to reach its step's target. It is a target calculation, apa
   read "+37.6", the extra points on top of what he had, which nobody could read). A live card shows how far he is from his:
   **"-7"** short of it, **"+3"** (green) past it; a card past it keeps what it has and the others share the rest, so they need less.
   Until 3 Nov live cards showed the additional raw points from now, a fresh equal share of what was left on top of their score.
+- **A live card's likely end (owner, 7 Dec 2026: the pills waited for a game to end):** when the minute and Sofix's score for him
+  are known, a live card on the pitch counts at what he has plus what he is likely to add in the minutes left (plans/score-timelines.md
+  §4), so the cards still to play share what that leaves and need less as he scores. His own pill reads "60 ▲6": his score and
+  what he is likely to add, the arrow green when that end reaches his level above, ▼ amber when it falls short. Without them, the
+  rule above.
 - **Ceiling 100 raw:** a card that cannot take its equal share takes its maximum and the rest is shared among the others. When
   every card still able to score cannot cover `remaining` even at 100, the lineup is **Unreachable**.
 - **Reached:** `remaining = 0` on provisional scores says "Target reached", never "cleared"; only Sorare's result says cleared.

@@ -352,13 +352,37 @@
     return { x: totals.reduce((s, v) => s + v, 0) / runs, lo: at(0.1), hi: at(0.9), n, bonus, tiers };
   }
 
+  // -- a live card's minutes left (score timelines step A, plans/score-timelines.md §4) ------------------------------------
+  /** Sorare's decisive level 0: every starter's score begins here, the rest of his game's points come with the minutes. */
+  const BASE_SCORE = 35;
+  /**
+   * The minutes a live game has left out of 90: from Sorare's `minute` and `periodType` (lineup reads, extension 0.6+), else from the
+   * kick-off with a 15-minute half-time. Null with neither. Added time counts as none left.
+   */
+  function minutesLeft(game, nowMs) {
+    if (!game) return null;
+    if (game.period === "FULL_TIME") return 0;
+    let minute = game.period === "HALF_TIME" ? 45 : typeof game.minute === "number" && Number.isFinite(game.minute) ? game.minute : null;
+    if (minute === null) {
+      const at = game.kickoff ? Date.parse(game.kickoff) : NaN;
+      if (!Number.isFinite(at)) return null;
+      const gone = (nowMs - at) / 60000;
+      minute = gone <= 45 ? gone : gone <= 60 ? 45 : gone - 15;
+    }
+    return Math.max(0, Math.min(90, 90 - minute));
+  }
+  /** What a starter on the pitch is likely to add in `left` minutes: his game's points past the base, at his game's pace. */
+  function likelyAdd(mu, left) {
+    return Math.max(0, mu - BASE_SCORE) * (left / 90);
+  }
+
   /**
    * An Arcade lineup's chance to reach its step's target (plans/overlay-v2.md step 7): `cards` as { state ("to play" | "live" |
    * "finished"), raw (Sorare's score before bonuses, null before his game), multiplier (Sorare's bonus, captain included), entry (Sofix's
    * answer for his game) }. A finished card's score is banked, a live one keeps what it has and may add to it, the rest are simulated
    * as the planner does. Null when there is no target, a card has no bonus, or a card still to score has no answer.
    */
-  function lineupChance(target, cards) {
+  function lineupChance(target, cards, nowMs = Date.now()) {
     if (typeof target !== "number" || !(target > 0) || !Array.isArray(cards) || !cards.length) return null;
     const list = [];
     let now = 0;
@@ -366,7 +390,9 @@
     for (const c of cards) {
       if (typeof c.multiplier !== "number") return null;
       const has = typeof c.raw === "number" ? c.raw * c.multiplier : 0;
-      if (c.state === "finished") {
+      const left = c.state === "live" ? minutesLeft(c, nowMs) : null;
+      // taken off, or no minute left: his score can no longer move
+      if (c.state === "finished" || (c.state === "live" && (c.field === "SUBSTITUTED" || left === 0))) {
         if (typeof c.raw !== "number") return null;
         list.push({ fixed: has });
         now += has;
@@ -376,7 +402,20 @@
       if (!e || !(e.p >= 0)) return null;
       open += 1;
       now += has;
-      list.push({ p: e.p, mu: typeof e.mu === "number" ? e.mu : e.p > 0 ? e.x / e.p : 0, sd: e.sd, mult: c.multiplier, pos: e.pos, game: e.match && e.match.id, venue: e.match && e.match.venue, floor: has });
+      const mu = typeof e.mu === "number" ? e.mu : e.p > 0 ? e.x / e.p : 0;
+      const link = { pos: e.pos, game: e.match && e.match.id, venue: e.match && e.match.venue, mult: c.multiplier, floor: has };
+      if (left === null) {
+        list.push({ ...link, p: e.p, mu, sd: e.sd });
+      } else if (c.field === "ON_BENCH" || c.field === "NOT_ON_GAME_SHEET") {
+        // not on yet: only if he comes on, at his comes-on score
+        // ponytail: his chance of coming on does not shrink with the clock; measure it from the score timelines when they cover enough benches
+        const on = c.field === "ON_BENCH" ? benchOnChance(e) : 0;
+        list.push({ ...link, p: on || 0, mu: typeof e.on === "number" ? e.on : mu, sd: e.sd });
+      } else {
+        // on the pitch: what he has plus his game's pace over the minutes left, the spread shrinking with them
+        const raw = typeof c.raw === "number" ? c.raw : 0;
+        list.push({ ...link, p: 1, mu: raw + likelyAdd(mu, left), sd: (Number.isFinite(e.sd) ? e.sd : TEAM_SD) * Math.sqrt(left / 90) });
+      }
     }
     if (now >= target) return { p: 1, now, open, target };
     if (!open) return { p: 0, now, open, target };
@@ -1048,7 +1087,18 @@
       out[o.i] = o.c.multiplier === null ? { kind: "unknown", reason: o.c.unknown || "score bonus unknown" }
         : { kind: "need", raw: Math.min(high, contribution(o.c) + o.room) / o.c.multiplier, share: end(o, high), live: o.c.state === "live", multiplier: o.c.multiplier, ...(o.c.state === "live" ? { now: raw(o.c) } : {}) };
     }
-    return { state: "open", current, remaining, room, cards: out };
+    // While games are on (owner, 7 Dec 2026): a live card with a likely end counts at it, so the cards still to play need less as he
+    // scores; he keeps the level above to say whether that end is enough (frontend/lib/pointsNeeded.ts).
+    const projected = cards.map((c, i) => c.state === "live" && typeof c.add === "number" && Number.isFinite(c.add) && out[i].kind === "need");
+    if (!projected.some(Boolean)) return { state: "open", current, remaining, room, cards: out };
+    const after = pointsNeeded(target, cards.map((c, i) => (projected[i] ? { ...c, state: "finished", raw: Math.min(100, c.raw + c.add), add: undefined } : c)), size);
+    return { state: "open", current, remaining, room, cards: cards.map((c, i) => {
+      const level = out[i];
+      if (level.kind !== "need") return level;
+      if (projected[i]) return { ...level, add: c.add, ok: c.raw + c.add >= level.raw - NEED_EPS, left: c.left ?? null };
+      if (after.state === "reached") return { ...level, raw: 0, share: 0 };
+      return after.state === "open" ? after.cards[i] : level;
+    }) };
   }
   const needRoundUp = (x) => Math.ceil(x * 10 - 1e-6) / 10;
   const needRoundDown = (x) => Math.floor(x * 10 + 1e-6) / 10;
@@ -1065,6 +1115,11 @@
     if (c.live && c.now !== undefined) {
       const gap = c.raw - c.now; // playing: "-7" short of the score he should end on, "+3" past it (the owner, 3 Nov 2026)
       return gap > NEED_EPS
+    if (c.live && c.now !== undefined && c.add !== undefined) {
+      // "60 ▲6": he has 60 and is likely to add 6; ▼ when that end falls short (owner, 7 Dec 2026)
+      const end = `likely ${needOne(c.now + c.add)}${typeof c.left === "number" ? ` with ${Math.round(c.left)} minutes left` : ""}`;
+      return { label: `${Math.round(c.now)} ${c.ok ? "▲" : "▼"}${Math.round(c.add)}`, detail: `${needOne(c.now)} so far, ${end}: ${c.ok ? "enough for" : "short of"} the ${needRoundUp(c.raw)} he should end on toward ${goal}${sofar}. ${bonus(c.multiplier)}`, tone: c.ok ? "ahead" : "live" };
+    }
         ? { label: `-${needRoundUp(gap)}`, detail: `${needOne(c.now)} so far: ${needRoundUp(gap)} short of the ${needRoundUp(c.raw)} he should end on, to contribute ${needOne(c.share)} toward ${goal}${sofar}. ${bonus(c.multiplier)}`, tone: "live" }
         : { label: `+${needRoundDown(-gap)}`, detail: `${needOne(c.now)} so far: ${needRoundDown(-gap)} past the ${needRoundUp(c.raw)} he should end on; the others need less. ${bonus(c.multiplier)}`, tone: "ahead" };
     }
@@ -1137,7 +1192,7 @@
   root.__sofixCore = {
     OVERLAY_PARTS, crestState, shieldCode, islandWhen, competitionName, SIXTHS,
     CARD_SELECTOR, cardImageKey, isAvatarArt, normalizeCardName, collectCards, collectStartingOdds, surfaceOf, scoreLevel, SCORE_FALLBACK, SCORE_INK,
-    chanceLabel, ffPlayersOf, liveSplit, DOUBTFUL, OUT_CHANCE, SOURCE_SHORT, startTone, startDisagreement, startTitle, startHover, startLevel, START_COLOURS, comesOnRecord, teamChances, teamRings, lineupChance, LIST_MEASURES, SORT_KEYS, FILTER_KEYS, listValue, listOrder, listPasses, filterLabel, filterStart, compareRows, galleryOf, playerPageOf, verdictLine, worthLine, worthTotal, paidFrom, withPaid, statusNote, clockLabel, sourceRows, MY_GALLERY, sorarePic, lockLabel, enteredOf, stepAnswer, liveScores, composeBoard, alreadyEntered, STRIPE, fdrLevel, driverOf, startChance, benchOnChance, comesOnScore, agoLabel, freshLabel, STALE_HOURS, staleness, topThree,
+    chanceLabel, ffPlayersOf, liveSplit, DOUBTFUL, OUT_CHANCE, SOURCE_SHORT, startTone, startDisagreement, startTitle, startHover, startLevel, START_COLOURS, comesOnRecord, teamChances, teamRings, lineupChance, minutesLeft, likelyAdd, LIST_MEASURES, SORT_KEYS, FILTER_KEYS, listValue, listOrder, listPasses, filterLabel, filterStart, compareRows, galleryOf, playerPageOf, verdictLine, worthLine, worthTotal, paidFrom, withPaid, statusNote, clockLabel, sourceRows, MY_GALLERY, sorarePic, lockLabel, enteredOf, stepAnswer, liveScores, composeBoard, alreadyEntered, STRIPE, fdrLevel, driverOf, startChance, benchOnChance, comesOnScore, agoLabel, freshLabel, STALE_HOURS, staleness, topThree,
     isPickHeading, fixtureOf, gamesCount, collectMissions, missionsRarity, missionsAsked, pointsNeeded, needBadge, squadTarget,
   };
   if (typeof module === "object" && module && module.exports) module.exports = root.__sofixCore;

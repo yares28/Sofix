@@ -301,6 +301,11 @@
 .sfx-need[data-tone="settled"], .sfx-need[data-tone="reached"] { background: var(--c-onBase-success, #00f3eb); }
 .sfx-need[data-tone="ahead"] { background: var(--c-score-mediumHigh, #25ed36); }
 .sfx-need[data-tone="unreachable"] { background: var(--c-score-veryLow, #ff5a5a); }
+/* A live card's "60 ▲6" (owner, 7 Dec 2026): a dark pill, the arrow green when his likely end is enough, amber when it falls short. */
+.sfx-need[data-trend] { gap: 4px; background: rgba(14, 14, 16, 0.84); color: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); font-weight: 600; }
+.sfx-need-add { font-style: normal; }
+.sfx-need[data-trend="up"] .sfx-need-add { color: #8fe0a0; }
+.sfx-need[data-trend="down"] .sfx-need-add { color: #ffc46b; }
 @media (prefers-reduced-motion: reduce) { .sfx-need { animation: none; } }
 
 /* -- the crest above each card and its island (plans/overlay-v2.md 1.2, step 2) ------------------------------------- */

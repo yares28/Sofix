@@ -228,7 +228,7 @@ Both worker and page bridge enforce allowlists; current code also includes read 
 
 Use dock.js, not the removed drawer.js. Read the manifest template for current hosts, including bounded Futbol Fantasy match reads. Before an extension release run node extension/scripts/configure.mjs; the extension reloads itself when the manifest on disk is newer (background.js); generated config/manifest are secret-bearing and ignored. Mock bridge tests do not prove an authenticated real-session flow.
 
-The dock's Arcade tab (plans/dock-v2.md) runs the Arcade page's own code in a hidden extension page (`arcade.html`, `chrome.offscreen`, reason WORKERS) with a worker; `configure.mjs` bundles `lib/arcadeOffscreen.ts` and `lib/arcadeDock.worker.ts` into the git-ignored `arcade.js` and `arcade-worker.js`. That page may only ask the background for `ping`, the allowlisted read `sorare` steps, `arcade-app` (POST /api/ext/arcade, kept 10 minutes), the stored aim and `arcade-state`; it never writes to Sorare. Its result lives in `chrome.storage.local.arcadeDock` (last good plan, current run, last run time) and the last ten errors in `arcadeErrors`. A run past its stage's deadline plus 15 s counts as stopped. The `arcade-watch` alarm reruns every five minutes only while a sorare.com tab is open and a kick-off of the plan or an entered lineup is within 75 minutes.
+The dock's Arcade tab (plans/dock-v2.md) runs the Arcade page's own code in a hidden extension page (`arcade.html`, `chrome.offscreen`, reason WORKERS) with a worker; `configure.mjs` bundles `lib/arcadeOffscreen.ts` and `lib/arcadeDock.worker.ts` into the git-ignored `arcade.js` and `arcade-worker.js`. That page may only ask the background for `ping`, the allowlisted read `sorare` steps, `arcade-app` (POST /api/ext/arcade, kept 10 minutes), the stored aim and `arcade-state`; it never writes to Sorare. Its result lives in `chrome.storage.local.arcadeDock` (last good plan, current run, last run time) and the last ten errors in `arcadeErrors`. A run past its stage's deadline plus 15 s counts as stopped. The `arcade-watch` alarm reruns every five minutes only while a sorare.com tab is open and a kick-off of the plan or an entered lineup is within 75 minutes. The bridge's Pro, Arcade and Squad lineup reads carry each game's `minute` and `periodType` and each card's `fieldStatus` (7 Dec 2026), read-only, for the live chance below.
 
 <a id="missions-record-001"></a>
 ## MISSIONS-RECORD-001
@@ -254,7 +254,7 @@ The fifth tab, Audit (step 10, 21 Nov 2026), draws `arcade_audit:<set>` (backend
 
 Counterexample: several lineups on step two cannot be presented as one automatically reserved lineup for each later step. No recommendation spends lives or gems automatically. Pack odds and inventory assumptions require their own source evidence; these climb contracts do not certify pack values or authorize purchases.
 
-The climb's start (`stepInfos`, `climbStart`, `climbStep`) lives in `lib/arcadeBoard.ts`, shared by the page and the dock's engine (`lib/arcadeEngine.ts`, `lib/arcadeDock.ts`). The dock shows `path[0]` as the next batch and the aimed step's `week.best`, with the next batch merged in when it is for that step (the week's list can miss it), sorted by chance.
+The climb's start (`stepInfos`, `climbStart`, `climbStep`) lives in `lib/arcadeBoard.ts`, shared by the page and the dock's engine (`lib/arcadeEngine.ts`, `lib/arcadeDock.ts`). A running lineup's chance counts only the minutes left (score timelines step A, 7 Dec 2026; `minutesLeft`, `likelyAdd` in lib/arcadePlan.ts and extension/core.js): a finished, substituted or full-time card is banked; a card on the pitch adds what is left of his score over 35 (the level every starter begins at) times the share of 90 minutes left, its spread shrinking with the square root of that share; a card on the bench keeps his chance to come on; a game not started is drawn whole. The dock shows `path[0]` as the next batch and the aimed step's `week.best`, with the next batch merged in when it is for that step (the week's list can miss it), sorted by chance.
 
 <a id="ui-navigation-001"></a>
 ## UI-NAVIGATION-001
@@ -1693,12 +1693,12 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-23",
-        "note": "23 Nov 2026: a 0% start not marked out comes on at most 6% (ZERO_START_ON, measured on player_games) in the forecast, liveSplit and Arcade's outlookOf; checked against the forecast, live split and Arcade tests",
+        "date": "2026-12-07",
+        "note": "Compared the bridge's lineup reads (minute, periodType, fieldStatus added, read-only) and background appearancesOf with the allowlists; no new operation; live session not checked",
         "files": {
-          "extension/background.js": "fd707ab70c918537c24908ad0ca6b310e6cadf990275789cead4c2355f796603",
-          "extension/bridge.js": "867affedbdea8d6fc7e3cf6fe77f151230242f78e1a75b3cea7cd1bef06be149",
-          "extension/manifest.template.json": "ba2595062a3a6e06ab78ccbd27d0ed24ee26fbb9d674a20d00c59a70557cd24d",
+          "extension/background.js": "a7b382aea565b44d4abe2bea876c21caa0370b618f60e643ed613bdc82071d2e",
+          "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
+          "extension/manifest.template.json": "910b5c3c3b72462d7743a45e66cb6b75070abea6b23c94042d32be1bddfdff46",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",
           "frontend/lib/apply.test.ts": "4c16ba9e8d5c575f719801523a211f25f751e2d36f33d6a211f7adb974675579",
           "frontend/lib/extensionBridge.test.ts": "51657336068a23031e7eaf97dfa60102c17aab375f8a4b32213e85e2e2941046",
@@ -1868,11 +1868,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-24",
-        "note": "24 Nov 2026: v3Shape published per game and in xs_ahead; Arcade draws starters from v3's model and shows v3's number (18,779-start replay in plans/xscore-versions.md); checked against test_sofix_v1, test_ahead, arcadePlan tests and the Arcade spec",
+        "date": "2026-12-07",
+        "note": "Compared liveLineup and lineupChance's minutes-left rule with the new unit tests (85' vs 10', subbed, bench); climb objective unchanged; not seen on a live gameweek yet",
         "files": {
           "frontend/lib/arcadeClimb.ts": "2e6f74eb94ef82df401bf55e7ab02e4677ac66559b0fbd65238a739830dace94",
-          "frontend/lib/arcadePlan.ts": "50b03ba4be2a40da711b0a977227d56257fcfc62eeeb3ea8cc4f2f86848fbd7c",
+          "frontend/lib/arcadePlan.ts": "dc41f7d8843f163e256d2280b785d43e2a64e018ea0ab1b95be032332837d983",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
           "frontend/components/arcade/ArcadePlanner.tsx": "3a44294843c6176cdaf6a3f9325f9e37e10f93c0873ec9660da5847008a40430",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
@@ -1897,7 +1897,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "backend/tests/test_arcade_strategies.py": "508593b23e0d3cae00ffaf4881aee9f7ace444f7a41765b2cb583f6327db1095",
           "backend/tests/test_arcade_loopholes.py": "78ddad6f60d6f39c2695c36d4bfb6e91cf3901aec8dcc23c4ca700eb9f8b9e0e",
           "frontend/lib/arcadeFdr.test.ts": "bcee735f61db6711d5a16b05869034145fda913284a59e41bb748e1bebe19af5",
-          "frontend/lib/arcadePlan.test.ts": "f92eed1f3bf5899abc3746f656a73221e0aad8e296b812d2b682913650e3944a",
+          "frontend/lib/arcadePlan.test.ts": "f7a5f5cfca532393a8b27c0d5ce2a8fd75bdc1f33f34e5c70dba73557b96bc4f",
           "frontend/lib/arcadeTeams.test.ts": "100dae1da4a23b695e2dd9b0c3a415c6fa5527b100fd0b31b33bcf1733169e3e",
           "frontend/lib/arcadeBatch.test.ts": "57fd49ca2a454f68c16cd0e313858aefaaa42a522ea560141e97c23d183cde7b",
           "frontend/e2e/arcade.e2e.ts": "6dcf495c0ab7f84c36aedb533ef76ccd0c168b641c68cfd343fd315c00153bc1"

@@ -1528,6 +1528,13 @@
     const key = `${needAskedAt}|${Math.floor(t / 60000)}`;
     if (!need || needCache.key === key) return needCache.lineups;
     const steps = (need.arcade && need.arcade.steps) || {};
+    // Sofix's answer for each card on the page: a live card's likely end needs his score if he plays (score timelines step A).
+    const muOf = new Map();
+    for (const record of live) {
+      const held = record.cardSlug && entryOf(record);
+      const e = held && held.entry;
+      if (e && e.p > 0) muOf.set(record.cardSlug, typeof e.mu === "number" ? e.mu : e.x / e.p);
+    }
     const lineups = [...(need.arcadeLineups || []), ...(need.squadLineups || []), ...(need.proLineups || [])].map((lineup) => {
       const target = lineup.kind === "arcade" ? (steps[lineup.step] ? steps[lineup.step].target : null) : lineup.target;
       const cards = lineup.cards.map((c) => {
@@ -1535,7 +1542,13 @@
         // Taken off or his game over (background.js doneScoring): his score is locked, whatever the clock says.
         const state = c.done ? "finished" : !Number.isFinite(at) || t < at ? "to play" : t - at < NEED_GAME_MS ? "live" : "finished";
         // Sorare's card score already holds the card's bonus (and the captain's): his raw score is that score divided by it.
-        return { multiplier: c.bonus, unknown: "Sorare gave no bonus for this card", state, raw: c.score === null || !c.bonus ? null : c.score / c.bonus };
+        const raw = c.score === null || !c.bonus ? null : c.score / c.bonus;
+        const card = { multiplier: c.bonus, unknown: "Sorare gave no bonus for this card", state, raw, minute: c.minute, period: c.period, field: c.field, kickoff: c.kickoff };
+        // On the pitch with minutes left: what he is likely to add, so the others' pills move while he plays (owner, 7 Dec 2026).
+        const left = state === "live" ? core.minutesLeft(c, t) : null;
+        const mu = muOf.get(c.slug);
+        return state === "live" && left !== null && raw !== null && typeof mu === "number" && c.field !== "ON_BENCH" && c.field !== "NOT_ON_GAME_SHEET"
+          ? { ...card, add: core.likelyAdd(mu, left), left } : card;
       });
       const result = core.pointsNeeded(target, cards);
       return {
@@ -2641,7 +2654,15 @@
       pill.dataset.sig = sig;
       pill.className = `sfx-need sfx-need--${tier === "full" ? "full" : "small"}`;
       pill.dataset.tone = badge.tone;
-      pill.textContent = badge.label;
+      // "60 ▲6" (score timelines step A): his score, then the arrow and what he is likely to add, the arrow coloured
+      const trend = /^(\d+) ([▲▼])(\d+)$/.exec(badge.label);
+      if (trend) {
+        pill.dataset.trend = trend[2] === "▲" ? "up" : "down";
+        pill.replaceChildren(document.createTextNode(trend[1]), node("i", "sfx-need-add", `${trend[2]}${trend[3]}`));
+      } else {
+        delete pill.dataset.trend;
+        pill.textContent = badge.label;
+      }
       pill.title = badge.detail;
       pill.setAttribute("aria-label", badge.tone === "need" || badge.tone === "live" ? `Points needed ${badge.label}. ${badge.detail}` : badge.detail);
     }

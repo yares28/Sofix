@@ -16,6 +16,8 @@ const cases: [string, number | null, NeedCard[]][] = [
   ["missing score", 400, [plain(1, { state: "live", raw: null }), plain(), plain(), plain(), plain()]],
   ["four cards", 400, [plain(), plain(), plain(), plain()]],
   ["no target", null, [plain(), plain(), plain(), plain(), plain()]],
+  ["live cards with their likely end", 300, [plain(1.2, { state: "live", raw: 60, add: 6, left: 20 }), plain(1, { state: "live", raw: 33, add: 3, left: 15 }), plain(1, { state: "finished", raw: 49 }), plain(), plain(1.1)]],
+  ["live projections past the target", 220, [plain(1, { state: "live", raw: 80, add: 10, left: 30 }), plain(1, { state: "live", raw: 90, add: 5, left: 30 }), plain(1, { state: "finished", raw: 40 }), plain(), plain()]],
 ];
 it.each(cases)("the overlay's copy agrees with Sofix's: %s", (_name, target, cards) => {
   const mine = pointsNeeded(target, cards), theirs = core.pointsNeeded(target, cards);

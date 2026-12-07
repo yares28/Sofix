@@ -774,7 +774,10 @@ const doneScoring = (a) => {
 };
 const appearancesOf = (lineup) => (Array.isArray(lineup?.taskAppearances) ? lineup.taskAppearances : []).flatMap((a) => (a?.anyCard?.slug
   ? [{ slug: String(a.anyCard.slug), score: num(a.score), bonus: num(a.bonus), captain: a.captain === true, kickoff: typeof a.game?.date === "string" ? a.game.date : null,
-    game: typeof a.game?.id === "string" && GAME_ID.test(a.game.id) ? a.game.id : null, ...(doneScoring(a) ? { done: true } : {}) }] : []));
+    game: typeof a.game?.id === "string" && GAME_ID.test(a.game.id) ? a.game.id : null, ...(doneScoring(a) ? { done: true } : {}),
+    // the live clock and whether he is on the pitch (score timelines step A): what the chance and the pill count for the minutes left
+    ...(num(a.game?.minute) !== null ? { minute: a.game.minute } : {}), ...(typeof a.game?.periodType === "string" ? { period: a.game.periodType.slice(0, 20) } : {}),
+    ...(typeof a.playerGameScore?.anyPlayerGameStats?.fieldStatus === "string" ? { field: a.playerGameScore.anyPlayerGameStats.fieldStatus.slice(0, 20) } : {}) }] : []));
 const openLineup = (l) => l && l.__typename === "TaskLineup" && !l.draft && !l.cancelledAt && !["SUCCESSFUL", "FAILED"].includes(l.aasmState);
 
 /** What one read through here adds to the copy. */

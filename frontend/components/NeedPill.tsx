@@ -10,9 +10,12 @@ import type { NeedBadge } from "../lib/pointsNeeded";
  */
 export default function NeedPill({ badge, interactive = true }: { badge: NeedBadge; interactive?: boolean }) {
   const [open, setOpen] = useState(false);
-  const words = badge.tone === "need" || badge.tone === "live" ? `Points needed ${badge.label}. ${badge.detail}` : badge.detail;
+  // A live card's "60 ▲6" (score timelines step A): the score, then the arrow and what he is likely to add, coloured by whether that is enough.
+  const trend = /^(\d+) ([▲▼])(\d+)$/.exec(badge.label);
+  const words = trend ? badge.detail : badge.tone === "need" || badge.tone === "live" ? `Points needed ${badge.label}. ${badge.detail}` : badge.detail;
+  const label = trend ? <>{trend[1]}<i className="need-pill-add" data-trend={trend[2] === "▲" ? "up" : "down"}>{trend[2]}{trend[3]}</i></> : badge.label;
   return interactive
     ? <button type="button" className="need-pill" data-tone={badge.tone} data-open={open || undefined} aria-label={words} data-detail={badge.detail}
-        onClick={() => setOpen((o) => !o)} onBlur={() => setOpen(false)}>{badge.label}</button>
-    : <span className="need-pill" data-tone={badge.tone} title={badge.detail}><span aria-hidden="true">{badge.label}</span><span className="visually-hidden">{words}</span></span>;
+        onClick={() => setOpen((o) => !o)} onBlur={() => setOpen(false)}>{label}</button>
+    : <span className="need-pill" data-tone={badge.tone} title={badge.detail}><span aria-hidden="true">{label}</span><span className="visually-hidden">{words}</span></span>;
 }

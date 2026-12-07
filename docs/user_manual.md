@@ -969,7 +969,10 @@ read in your browser from your signed-in Sorare tab (extension 0.4.15 or later, 
   card still to play shows that score, a card playing how far he is from his ("-7" short, "+3" in green past it, which lowers what
   the others need). Since 0.4.62 a player taken off, not on the sheet of a game under way, or whose game or score Sorare calls over
   counts as finished at once: his points are locked and the rest of the target is shared among the others. (0.4.63 fixes 0.4.62,
-  which also read Sorare's "reviewing" as final and so drew nothing during the games.)
+  which also read Sorare's "reviewing" as final and so drew nothing during the games.) Since 0.5.34 (7 Dec 2026) a player on the pitch reads "60 ▲6": his
+  score and what he is likely to add in the minutes left (green when that is enough, ▼ amber when short), and the cards still to play
+  count him at that likely end, so their numbers drop while he scores instead of when his game ends. The chance to clear counts only
+  the minutes left too.
   Not on plans or on Sofix's Arcade sections.
 - A card's number = Sofix's xScore for a LaLiga, Premier League, Bundesliga, Ligue 1, Champions League, Europa League or Conference League
   game (the Conference League's still provisional; else Sorare's projection, else his average when he

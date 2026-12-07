@@ -482,3 +482,11 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   share from decisive actions (level above 35 over the score, with a bar). Starts only, so a cameo cannot lift a rate.
   `sheets.py` `_per90` publishes `p90` in `player_sheets`; `statLeaders.ts` ranks it. Tests: `test_sheets.py`,
   `statLeaders.test.ts`, `cards.e2e.ts`. Real numbers show after the next league-history run republishes the sheets.
+- **A, live chance with the minutes left (7 Dec 2026):** the lineup reads ask Sorare for each game's `minute` and `periodType` and
+  each card's `fieldStatus` (checked on the public API, 7 Dec; extension 0.5.34). A card on the pitch adds his score-if-he-plays past
+  the 35 base, scaled by the minutes left out of 90, its spread shrinking with them; taken off or no minute left, he is banked; on
+  the bench of a live game, only his chance to come on. With no minute, it is worked out from the kick-off (15-minute half-time).
+  Same rule in `core.js` (`minutesLeft`, `likelyAdd`, `lineupChance`) and `arcadePlan.ts` (`liveLineup`). The points-needed pill
+  counts a live card at his likely end, so the cards still to play need less as he scores, and draws his own pill "60 ▲6" (▼ in
+  amber when that end is short of his level). Tests: `overlayCore.test.ts`, `arcadePlan.test.ts`, `pointsNeeded.test.ts`,
+  `pointsNeededCore.test.ts`. The bench chance does not shrink with the clock yet. Not yet proved on a real live gameweek.

@@ -42,7 +42,9 @@ export type ArcadeCard = {
   bonus: number | null;
 };
 /** A card in an entered lineup. `bonus` is Sorare's multiplier for it (1.52 for a captain with a +2% club); `game` its game id. */
-export type ArcadeAppearance = { slug: string | null; player: string | null; name: string | null; captain: boolean; score: number | null; locked: boolean; kickoff: string | null; bonus: number | null; game: string | null };
+export type ArcadeAppearance = { slug: string | null; player: string | null; name: string | null; captain: boolean; score: number | null; locked: boolean; kickoff: string | null; bonus: number | null; game: string | null;
+  /** While his game is on: Sorare's minute, its period ("HALF_TIME", "FULL_TIME"…) and whether he is on the pitch ("ON_FIELD", "ON_BENCH", "SUBSTITUTED"…). */
+  minute?: number | null; period?: string | null; field?: string | null };
 export type ArcadeLineup = { id: string; state: string; score: number | null; cancelled: boolean; live: boolean; updatable: boolean; forfeitable: boolean; draft: boolean; cards: ArcadeAppearance[] };
 export type ArcadePack = { slug: string; title: string; price: number; currency: string; cards: number; canBuy: boolean; league: string | null };
 export type ArcadeStep = {
@@ -184,7 +186,9 @@ const Appearance = z.object({
   anyCard: opt(z.object({ slug: s })),
   player: opt(z.object({ slug: s, displayName: s })),
   bonus: opt(n),
-  game: opt(z.object({ id: opt(s), date: opt(s) })),
+  // The live clock and whether he is on the pitch (extension 0.5.34, score timelines step A).
+  game: opt(z.object({ id: opt(s), date: opt(s), minute: opt(n), periodType: opt(s) })),
+  playerGameScore: opt(z.object({ anyPlayerGameStats: opt(z.object({ fieldStatus: opt(s) })) })),
 });
 const LineupsData = z.object({
   currentUser: z.object({
@@ -379,6 +383,9 @@ export function parseLineups(lineups: unknown): Map<string, ArcadeLineup[]> {
         kickoff: a.game?.date ?? null,
         bonus: a.bonus ?? null,
         game: a.game?.id ?? null,
+        minute: a.game?.minute ?? null,
+        period: a.game?.periodType ?? null,
+        field: a.playerGameScore?.anyPlayerGameStats?.fieldStatus ?? null,
       })),
     })));
   }

@@ -1869,14 +1869,14 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-07",
-        "note": "Live lineup cards up to 120 px after the look in the owner's Chrome",
+        "note": "Pick teams pitch cards drawn as Play now: CardRatings on the art, captain badge, start % with crests",
         "files": {
           "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
           "frontend/lib/arcadePlan.ts": "dc41f7d8843f163e256d2280b785d43e2a64e018ea0ab1b95be032332837d983",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
-          "frontend/components/arcade/ArcadePlanner.tsx": "3dda3177811b4c8169a6dc7e9b13a4278090d5f112b79c73464f4ff5037659a9",
+          "frontend/components/arcade/ArcadePlanner.tsx": "f27ce913d87c0f26b7dd43a6a8cf751114b3e43cd050119b3fc9662acdbe10a6",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
-          "frontend/app/arcade-canvas.css": "2b410d05a63ea7dced0529d8a3b5e879bbb7ffa24a6212782b33f54cf9e7b93d",
+          "frontend/app/arcade-canvas.css": "67073c8ddadaeee662610375de8111c0fb1c52f185c1b869f6ff260508dbc365",
           "frontend/lib/arcadeTeams.ts": "a6ee5032672dd5b7fe2187295d99ac40655ca51832f40e4a87d268165848c9c7",
           "frontend/lib/arcadeBatch.ts": "046a10f84bff389094572f03f2dbadb0449e26e2a1a7b6727f5af0b80a4257cb",
           "frontend/components/arcade/ArcadeBatch.tsx": "c803d7e6c70754b39e8cab482b55041662a1d0ef797fede65dfb452065728bc0",

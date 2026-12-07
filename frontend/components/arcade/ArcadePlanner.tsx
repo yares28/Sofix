@@ -12,7 +12,8 @@ import type { PlayerStatus } from "../../lib/arcadeTeams";
 import { FdrContext } from "./Fdr";
 import { fdrOf, shieldColor, leagueLabel } from "../../lib/arcadeFdr";
 import ArcadeTeams from "./ArcadeTeams";
-import PlayerCard from "./PlayerCard";
+import PlayerCard, { fixtureName } from "./PlayerCard";
+import CardRatings from "./CardRatings";
 import { aimStep, noStartNote, partialFive, SLOTS, bestLineup, chanceOf, madridDate, predicted, sideIn, whenLabel, SETTLES_AFTER_MS, type Lineup, type Slot, type Outlook, type StartSource, type StepInfo } from "../../lib/arcadePlan";
 
 const SOURCE: Record<StartSource, string> = { sorare: "Sorare", futbolfantasy: "Futbol Fantasy", sofix: "Sofix", record: "His record" };
@@ -144,6 +145,7 @@ function Pitch({ lineup, partial = [], captainBonus, title, entered = new Map() 
   );
   const lo = lineup.totals[Math.floor(lineup.totals.length * 0.2)] ?? 0;
   const hi = lineup.totals[Math.floor(lineup.totals.length * 0.8)] ?? 0;
+  const crests = new Map(lineup.picks.flatMap(({ outlook }) => outlook.card.teamSlug && outlook.card.teamPicture ? [[outlook.card.teamSlug, outlook.card.teamPicture] as const] : []));
   return (
     <div className="arc-pitch">
       <div className="arc-pitch-lines" aria-hidden="true" />
@@ -157,11 +159,21 @@ function Pitch({ lineup, partial = [], captainBonus, title, entered = new Map() 
           const [left, top] = SPOT[slot] ?? [50, 50];
           return (
             <li key={outlook.card.slug} data-slot={slot} className={captain && captainBonus > 0 ? "is-captain" : undefined} style={{ left: `var(--pitch-x, ${left}%)`, top: `${top}%`, "--i": i } as CSSProperties}>
-              {outlook.card.picture
-                // eslint-disable-next-line @next/next/no-img-element -- Sorare's card art, as on the other pages
-                ? <img src={outlook.card.picture} alt={outlook.card.name} width={96} height={155} loading="lazy" />
-                : <div className="arc-card-blank">{outlook.card.name}</div>}
-              <span><b>{captain && captainBonus > 0 ? "C · " : ""}{SLOT[slot] === "Extra" ? "+1" : slot}</b> ~{pts(predicted(outlook, captain, captainBonus) ?? 0)} <small>{outlook.start === null ? "no %" : pct(outlook.start)}</small></span>
+              {/* Drawn as in Play now (owner, 7 Dec 2026): xS and FDR on the art, the start % big under it with the game's crests. */}
+              <div className="arc-pitch-art">
+                {outlook.card.picture
+                  // eslint-disable-next-line @next/next/no-img-element -- Sorare's card art, as on the other pages
+                  ? <img src={outlook.card.picture} alt={outlook.card.name} width={96} height={155} loading="lazy" />
+                  : <div className="arc-card-blank">{outlook.card.name}</div>}
+                <CardRatings outlook={outlook} game={outlook.game.id} competition={outlook.game.competition} home={sideIn(outlook.card, outlook.game) === outlook.game.home?.slug} detail={fixtureName(outlook.game)} />
+                {captain && captainBonus > 0 ? <b className="arc-pitch-c" title="Captain">C</b> : null}
+              </div>
+              <span className="arc-pitch-foot" title={`${SLOT[slot]} · about ${pts(predicted(outlook, captain, captainBonus) ?? 0)} points`}>
+                <span className="visually-hidden">{captain && captainBonus > 0 ? "Captain · " : ""}{SLOT[slot] === "Extra" ? "+1" : slot}</span>
+                <b>{outlook.start === null ? "—" : pct(outlook.start)}</b>
+                <span className="arc-pitch-crests" role="img" aria-label={fixtureName(outlook.game)}><Crest team={outlook.game.home ?? null} crests={crests} /><Crest team={outlook.game.away ?? null} crests={crests} /></span>
+                <small>~{pts(predicted(outlook, captain, captainBonus) ?? 0)}</small>
+              </span>
               {entered.has(outlook.card.slug) ? <span className="arc-pitch-in" title={`Take ${outlook.card.name} out of your step ${entered.get(outlook.card.slug)} lineup on Sorare to use him here`}>In step {entered.get(outlook.card.slug)} lineup</span> : null}
             </li>
           );

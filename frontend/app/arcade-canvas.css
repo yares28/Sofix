@@ -756,3 +756,23 @@
   .arc-main .arc-view > :is(.arc-missions, .arc-gems, .arc-cards, .arc-batches, .arc-audit) { padding: 20px 16px; border-radius: 20px; }
   .arc-main .arc-view :is(.arc-missions-heading h2, .arc-pack-heading h2, .arc-cards h2, .arc-batch-heading h2) { font-size: 20px; }
 }
+
+/* Pick teams' pitch drawn as Play now (owner, 7 Dec 2026): xS and FDR on the art, a C for the captain, the start % big with the game's crests. */
+.arc-main .arc-pitch-art { position: relative; display: block; }
+.arc-main .arc-pitch .arc-card-ratings { top: 6px; right: 6px; gap: 3px; }
+.arc-main .arc-pitch .arc-card-ratings > span { gap: 4px; padding: 3px 6px; }
+.arc-main .arc-pitch .arc-card-ratings b { font-size: 13px; }
+.arc-main .arc-pitch-c { position: absolute; top: -7px; left: -7px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 12px; box-shadow: 0 0 0 2px var(--surface); }
+.arc-main .arc-pitch li > .arc-pitch-foot { align-items: center; gap: 5px; padding: 3px 8px 3px 10px; }
+.arc-main .arc-pitch-foot > b { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.arc-main .arc-pitch-crests { display: flex; gap: 1px; }
+.arc-main .arc-pitch-crests .arc-crest { width: 15px; height: 15px; font-size: 7px; }
+.arc-main .arc-pitch-foot small { font-size: 12px; color: var(--ink-2); }
+@media (max-width: 600px) {
+  .arc-main .arc-pitch .arc-card-ratings { top: 4px; right: 4px; }
+  .arc-main .arc-pitch .arc-card-ratings small { display: none; }
+  .arc-main .arc-pitch .arc-card-ratings b { font-size: 11px; }
+  .arc-main .arc-pitch li > .arc-pitch-foot { gap: 4px; padding: 3px 7px; }
+  .arc-main .arc-pitch-foot > b { font-size: 14px; }
+  .arc-main .arc-pitch-crests, .arc-main .arc-pitch-foot small { display: none; }
+}

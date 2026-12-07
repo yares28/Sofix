@@ -736,3 +736,23 @@
   .arc-main .arc-pitch { min-height: 820px; }
   .arc-main .arc-pitch li img, .arc-main .arc-pitch li .arc-card-blank, .arc-main .arc-slot-empty { width: 140px; }
 }
+
+/* The other views (canvas, 7 Dec 2026): each section a white panel with one bold title, switches as soft pills,
+   and Missions beside Gems and packs on a wide screen while the calculator shows one pack. */
+.arc-main .arc-view > :is(.arc-missions, .arc-gems, .arc-cards, .arc-batches, .arc-audit) { min-width: 0; padding: 28px 32px; border-radius: 24px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.arc-main .arc-view :is(.arc-missions-heading h2, .arc-pack-heading h2, .arc-cards h2, .arc-batch-heading h2) { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.arc-main .arc-missions-heading [role="group"], .arc-main .arc-batch-count { gap: 4px; padding: 4px; border: 0; border-radius: 999px; background: var(--hover); overflow: visible; }
+.arc-main .arc-missions-heading button, .arc-main .arc-batch-count :is(button, input) { min-height: 36px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font-weight: 500; }
+.arc-main .arc-missions-heading button { padding: 7px 14px; }
+.arc-main .arc-batch-count :is(button, input) { width: 44px; height: 36px; }
+.arc-main .arc-batch-count input { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.arc-main .arc-missions-heading button[aria-pressed="true"] { color: var(--ink); background: var(--surface); font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.arc-main .arc-mring { background: conic-gradient(var(--ink) calc(var(--p) * 360deg), var(--hover) 0); }
+.arc-main .arc-batch-match, .arc-main .arc-mix-option { border: 0; border-radius: 18px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+@media (min-width: 1280px) {
+  .arc-main .arc-view:has(> .arc-missions):not(:has(.is-comparing)) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+}
+@media (max-width: 600px) {
+  .arc-main .arc-view > :is(.arc-missions, .arc-gems, .arc-cards, .arc-batches, .arc-audit) { padding: 20px 16px; border-radius: 20px; }
+  .arc-main .arc-view :is(.arc-missions-heading h2, .arc-pack-heading h2, .arc-cards h2, .arc-batch-heading h2) { font-size: 20px; }
+}

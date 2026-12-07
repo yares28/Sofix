@@ -32,16 +32,31 @@ export function climbSignature([outlooks, steps, start, captainBonus]: ClimbArgs
   return `${text.length}:${(h >>> 0).toString(36)}`;
 }
 
+const kickedOff = (since: number, outlooks: ClimbArgs[0], now: number) => outlooks.some((o) => { const t = Date.parse(o.game.kickoff); return t > since && t <= now; });
+
 /** A saved plan still holds when its inputs are the same and none of their games has kicked off since it was worked out. */
 export function reusable(saved: { sig: string; now: number } | null, sig: string, outlooks: ClimbArgs[0], now: number): boolean {
-  return !!saved && saved.sig === sig && !outlooks.some((o) => { const t = Date.parse(o.game.kickoff); return t > saved.now && t <= now; });
+  return !!saved && saved.sig === sig && !kickedOff(saved.now, outlooks, now);
+}
+
+/** Where a plan starts from: the board's steps, the step, its lives and the captain's bonus, without the reads that change each visit. */
+export function climbPlace([, steps, start, captainBonus]: ClimbArgs): string {
+  return JSON.stringify([PLAN_VERSION, steps, start.step, start.lives, start.best ?? null, captainBonus]);
+}
+
+/**
+ * A saved plan from the same place, none of whose games has kicked off since, is shown at once while the new one is worked out
+ * (7 Dec 2026: every visit waited ~40 s, as each brought newer start %), marked updating.
+ */
+export function showable(saved: { place?: string; now: number } | null, place: string, outlooks: ClimbArgs[0], now: number): boolean {
+  return !!saved?.place && saved.place === place && !kickedOff(saved.now, outlooks, now);
 }
 
 /**
  * One saved plan, the last one worked out: a refresh with nothing new shows it at once (9 Nov 2026: every refresh planned again). It
  * lives in IndexedDB: a plan is megabytes, more than localStorage had left on his browser.
  */
-type Saved = { sig: string; now: number; plan: Omit<Climb, "after"> };
+type Saved = { sig: string; place?: string; now: number; plan: Omit<Climb, "after"> };
 const db = () => new Promise<IDBDatabase>((resolve, reject) => {
   const open = indexedDB.open("sofix-arcade", 1);
   open.onupgradeneeded = () => open.result.createObjectStore("climb");
@@ -92,7 +107,7 @@ export function useClimb(...args: ClimbArgs): { plan: ClimbPlan | null; updating
 
   useEffect(() => {
     const request = [outlooks, steps, start, captainBonus, now] as ClimbArgs;
-    const sig = climbSignature(request);
+    const sig = climbSignature(request), place = climbPlace(request);
     let worker: Worker | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let gone = false;
@@ -110,6 +125,10 @@ export function useClimb(...args: ClimbArgs): { plan: ClimbPlan | null; updating
         setUpdating(false);
         return;
       }
+      if (saved && showable(saved, place, outlooks, now)) {
+        // Its moves' other outcomes say "working it out" until the new plan, whose moves replace these, arrives.
+        setPlan((shown) => shown ?? { ...saved.plan, after: () => new Promise<Move[]>(() => { /* answered by the new plan */ }) });
+      }
       timer = setTimeout(plan, SETTLE_MS);
     });
     const plan = () => {
@@ -120,7 +139,7 @@ export function useClimb(...args: ClimbArgs): { plan: ClimbPlan | null; updating
       started.w.onerror = () => setUpdating(false);
       void started.plan.then((reply) => {
         if (reply.kind !== "plan") return;
-        save({ sig, now, plan: reply.plan });
+        save({ sig, place, now, plan: reply.plan });
         setUpdating(false);
         setPlan({ ...reply.plan, after: started.after });
       });

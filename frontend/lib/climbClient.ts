@@ -22,7 +22,7 @@ const inline = (args: ClimbArgs): ClimbPlan => {
 const SETTLE_MS = 1_500;
 
 /** What a saved plan holds; a plan saved before a change to it (10 Nov 2026: the Surest chain, then the ladder's week) is worked out again. */
-const PLAN_VERSION = 5; // 20 Nov 2026: Surest became each step's five surest lineups
+const PLAN_VERSION = 6; // 7 Dec 2026: the verdict carries the running lineups' live chance (step O)
 
 /** Everything a plan is worked out from except the clock, as one short text. */
 export function climbSignature([outlooks, steps, start, captainBonus]: ClimbArgs): string {

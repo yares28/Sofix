@@ -490,3 +490,12 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   counts a live card at his likely end, so the cards still to play need less as he scores, and draws his own pill "60 ▲6" (▼ in
   amber when that end is short of his level). Tests: `overlayCore.test.ts`, `arcadePlan.test.ts`, `pointsNeeded.test.ts`,
   `pointsNeededCore.test.ts`. The bench chance does not shrink with the clock yet. Not yet proved on a real live gameweek.
+- **O, live insurance call (7 Dec 2026):** while lineups of yours still run on the step and every card still to score has a forecast,
+  the climb starts there with their live chance (A) instead of "as if one clears it" (`climbStart` with the outlooks,
+  `runningChances`; `ClimbStart.pending`). Before they settle each window weighs insuring them (its lineups count only when the
+  running ones miss, Sorare cancelling them otherwise) against holding to their outcome, by the same prize comparison and long-shot
+  rule as any move; no new threshold. Your move shows "Live alone 16% → 53% with insurance" when the move goes in before they settle;
+  the page re-decides on each live read (every 2 minutes), the dock shows the same line and its watch reruns every five minutes until
+  they settle. A lineup with an unpriced card keeps the old start. Tests: `arcadeClimb.test.ts` (insure a 2% runner, hold a 98% one,
+  no life left counts its chance), `arcadeBoard.test.ts`, `arcadeEngine.test.ts`. Ceiling: runner and insurance are taken as
+  independent and both known when the runners settle.

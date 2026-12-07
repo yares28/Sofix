@@ -16,7 +16,7 @@ const LIVE_EVERY_MS = 2 * 60_000; // only while a game of yours is live and the 
  * "cut losses" (cancel on Sorare, which costs the life a miss would) only when the cards still to play add more to the next planned
  * lineup than this one has left. Shown here only; nothing is entered or cancelled from Sofix.
  */
-export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fresh }: { arcade: Arcade; outlooks: Map<string, Outlook[]>; captainBonus: number; actions: HTMLElement | null; fresh: boolean }) {
+export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fresh, onRead }: { arcade: Arcade; outlooks: Map<string, Outlook[]>; captainBonus: number; actions: HTMLElement | null; fresh: boolean; onRead?: (read: { at: number; steps: Map<string, ArcadeLineup[]> }) => void }) {
   const [entered, setEntered] = useState(() => new Map((arcade.board?.steps ?? []).map((s) => [s.id, s.entered])));
   const [now, setNow] = useState(() => Date.now());
   const [state, setState] = useState<"idle" | "reading" | "failed">("idle");
@@ -27,10 +27,10 @@ export default function ArcadeLive({ arcade, outlooks, captainBonus, actions, fr
   const refresh = useCallback(async () => {
     setState("reading");
     const read = await readArcadeLineups();
-    if (read) setEntered(read);
+    if (read) { setEntered(read); onRead?.({ at: Date.now(), steps: read }); }
     setNow(Date.now());
     setState(read ? "idle" : "failed");
-  }, []);
+  }, [onRead]);
 
   const steps = useMemo(() => arcade.board?.steps ?? [], [arcade]);
   const open = useMemo(() => steps.flatMap((step) => (entered.get(step.id) ?? [])

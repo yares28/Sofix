@@ -55,6 +55,11 @@ export type ArcadeDockModel = {
   alerts: DockAlert[];
   /** Future kick-offs of the plan's next lineup and of your entered lineups: the watch reads elevens near these. */
   kickoffs: number[];
+  /**
+   * Your lineups still playing on the step (score timelines step O): their live chance alone, with the next batch as insurance when it
+   * goes in before they settle, and when they settle (the watch reads every five minutes until then).
+   */
+  live?: { alone: number; with: number | null; until: number } | null;
 };
 
 export type DockElevens = { games: string[]; unread: string[]; checked: string[]; bench: Record<string, string[]>; chances: Record<string, Record<string, [number, number]>>; at: number | null; limited: boolean; outdated: boolean };
@@ -178,7 +183,7 @@ function lineupsOutOf(input: DockInput): DockLineupsOut {
 }
 
 /** The dock's model from the climb (or, when it ran out of time, one lineup for the step alone: `rough`). */
-export function buildDock(input: DockInput, climb: Pick<Climb, "path" | "week"> | null, rough: Lineup | null = null): ArcadeDockModel {
+export function buildDock(input: DockInput, climb: (Pick<Climb, "path" | "week"> & { verdict?: Pick<Climb["verdict"], "live"> }) | null, rough: Lineup | null = null): ArcadeDockModel {
   const step = input.boardSteps.find((s) => s.number === input.current);
   const info = input.steps.find((s) => s.number === input.current);
   const aim = dockAim(input);
@@ -209,18 +214,26 @@ export function buildDock(input: DockInput, climb: Pick<Climb, "path" | "week"> 
     ...input.boardSteps.flatMap((s) => s.entered.filter((l) => !l.cancelled && !l.draft).flatMap((l) => l.cards.map((c) => (c.kickoff ? Date.parse(c.kickoff) : 0)))),
   ])].filter((t) => t > input.now).sort((a, b) => a - b).slice(0, 20);
   const said = changeLine(input.prev?.next ?? null, next, (player) => sheets.get(player) ?? null);
+  const live = liveOdds(input.start.pending ?? null, climb?.verdict?.live ?? null, next, input.current);
   const state: ArcadeDockModel["state"] = !input.boardSteps.length ? "no-board" : input.set.end && Date.parse(input.set.end) < input.now ? "ended" : !pool.length ? "no-games" : climb ? "ready" : rough ? "rough" : "no-games";
   return {
     v: DOCK_MODEL_VERSION, state, at: input.now, set: input.set,
     step: { number: input.current, target: info?.target ?? step?.target ?? 0, lives: info?.lives ?? 0, max: step?.lineups?.max ?? 4, of: input.boardSteps.length, reward: step?.rewards.join(" + ") || null },
     aim, next, best, clubs, lineupsOut: lineupsOutOf(input), sofix: input.sofix,
     change: said ? { text: said, at: input.now } : input.prev?.change && input.prev.next?.key === next?.key ? input.prev.change : null,
-    alerts, kickoffs,
+    alerts, kickoffs, live,
   };
 }
 
+/** The dock's live line (step O): the running lineups' chance alone, and with the next batch when it is insurance on their step before they settle. */
+export function liveOdds(pending: { settles: number } | null, alone: number | null, next: Pick<DockLineup, "p" | "step" | "cards"> | null, current: number): ArcadeDockModel["live"] {
+  if (!pending || alone === null) return null;
+  const insures = !!next && next.step === current && next.cards.some((c) => Date.parse(c.kickoff) < pending.settles);
+  return { alone, with: insures ? 1 - (1 - alone) * (1 - next.p) : null, until: pending.settles };
+}
+
 /** Whether the watch should read elevens now: a kick-off of the plan or of an entered lineup is within WATCH_BEFORE_MS. */
-export function watchDue(model: Pick<ArcadeDockModel, "kickoffs"> | null, lastRun: number, now: number): boolean {
+export function watchDue(model: Pick<ArcadeDockModel, "kickoffs" | "live"> | null, lastRun: number, now: number): boolean {
   if (!model || now - lastRun < WATCH_EVERY_MS - 30_000) return false;
-  return model.kickoffs.some((t) => t > now && t - now <= WATCH_BEFORE_MS);
+  return model.kickoffs.some((t) => t > now && t - now <= WATCH_BEFORE_MS) || (!!model.live && now < model.live.until);
 }

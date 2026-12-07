@@ -2,8 +2,8 @@
 
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { z } from "zod";
-import type { Arcade, ArcadeGame, ArcadeStep } from "../../lib/arcade";
-import { holdSplit, kickOf, moveHeading, type Move } from "../../lib/arcadeClimb";
+import type { Arcade, ArcadeGame, ArcadeLineup, ArcadeStep } from "../../lib/arcade";
+import { holdSplit, kickOf, moveHeading, type ClimbStart, type Move } from "../../lib/arcadeClimb";
 import { checkLine, postMortemLine, type ArcadeAudit, type ChanceCheck } from "../../lib/arcadeLog";
 import { useClimb, type ClimbPlan } from "../../lib/climbClient";
 import { aimKey, useArcadeAim } from "../../lib/arcadeAim";
@@ -298,8 +298,8 @@ export { climbStart, climbStep, stepInfos } from "../../lib/arcadeBoard";
 
 
 /** Your move: play, wait or spend your lives, why, and the lineup to enter. */
-const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, lives, captainBonus, now, onBuild, waitingNote, updating, surestStep, onPickStep, check, lastLineup }: {
-  plan: ClimbPlan; steps: StepInfo[]; boardSteps: ArcadeStep[]; current: number; lives: number; captainBonus: number; now: number; onBuild: (move: Move, lineup: Lineup | null) => void; waitingNote: string | null; updating: boolean;
+const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, lives, captainBonus, now, onBuild, waitingNote, updating, surestStep, onPickStep, check, lastLineup, pending = null }: {
+  pending?: ClimbStart["pending"]; plan: ClimbPlan; steps: StepInfo[]; boardSteps: ArcadeStep[]; current: number; lives: number; captainBonus: number; now: number; onBuild: (move: Move, lineup: Lineup | null) => void; waitingNote: string | null; updating: boolean;
   surestStep: number | null; onPickStep: (step: number) => void; check: ChanceCheck | null; lastLineup: ArcadeAudit["postMortem"];
 }) {
   const move = plan.path[0] ?? null;
@@ -325,6 +325,9 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
   // A close split keeps a decimal, so 50.6 | 49.4 never reads as an even 50 | 50 beside a clear verdict.
   const close = split && !split.tie && Math.abs(split.play - split.hold) < 0.05;
   const sharePct = (x: number) => (close ? `${(x * 100).toFixed(1)}%` : pct(x));
+  // Your lineups still playing on this step (step O): their live chance alone, and with this move's insurance when it goes in before they settle.
+  const insures = !!(pending && move && move.step === current && kickOf(move) < pending.settles);
+  const withMove = insures && v.live !== null ? 1 - (1 - v.live) * (1 - (lineup && move!.play === 1 ? chanceOf(lineup.totals, target(move!.step)) : move!.clear)) : null;
   const lineupsOf = (m: Move | null) => (m ? `${m.play} lineup${m.play === 1 ? "" : "s"}` : "");
   // Only the Hold side carries a date (owner, 10 Nov 2026): the rest is in the lineup below.
   const side = (name: "Play" | "Hold", m: Move | null, share: number, pick: boolean) => (
@@ -356,6 +359,11 @@ const YourMove = memo(function YourMove({ plan, steps, boardSteps, current, live
               {side("Hold", holdMove, split.hold, holdWins)}
             </div>
           </figure>
+        ) : null}
+        {v.live !== null ? (
+          <p className="arc-move-live" aria-label={`Still playing on step ${current}: ${pct(v.live)} to clear it alone${withMove === null ? "" : `, ${pct(withMove)} with ${move!.play === 1 ? "this insurance lineup" : `these ${move!.play} insurance lineups`}`}`}>
+            <small>Live alone</small><b>{pct(v.live)}</b>{withMove === null ? null : <><span aria-hidden="true">→</span><b className="is-with">{pct(withMove)}</b><small>with insurance</small></>}
+          </p>
         ) : null}
         {move ? (
           <div className="arc-move-entry">
@@ -569,13 +577,15 @@ export function ClimbWaiting({ stage, steps }: { stage: 0 | 1 | 2; steps: number
   );
 }
 
-export default function ArcadePlanner({ arcade, outlooks, captainBonus, status, check = null, lastLineup = null }: { arcade: Arcade; outlooks: Map<string, Outlook[]>; captainBonus: number; status: Record<string, PlayerStatus>; check?: ChanceCheck | null; lastLineup?: ArcadeAudit["postMortem"] }) {
+export default function ArcadePlanner({ arcade: loaded, entered: read = null, outlooks, captainBonus, status, check = null, lastLineup = null }: { arcade: Arcade; entered?: { at: number; steps: Map<string, ArcadeLineup[]> } | null; outlooks: Map<string, Outlook[]>; captainBonus: number; status: Record<string, PlayerStatus>; check?: ChanceCheck | null; lastLineup?: ArcadeAudit["postMortem"] }) {
+  // The board with your lineups as last read live (step O): the climb prices the ones still running on their minutes left.
+  const arcade = useMemo(() => (read && loaded.board ? { ...loaded, board: { ...loaded.board, steps: loaded.board.steps.map((s) => ({ ...s, entered: read.steps.get(s.id) ?? s.entered })) } } : loaded), [loaded, read]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- Advance the planning clock on fresh board/forecast inputs, without rebuilding it when a picker control changes.
   const now = useMemo(() => Date.now(), [arcade, outlooks]);
   const steps = useMemo(() => stepInfos(arcade), [arcade]);
   const current = climbStep(arcade);
-  const { start, waiting, after } = useMemo(() => climbStart(arcade, steps, current), [arcade, steps, current]);
   const all = useMemo(() => [...outlooks.values()].flat(), [outlooks]);
+  const { start, waiting, after } = useMemo(() => climbStart(arcade, steps, current, all, now), [arcade, steps, current, all, now]);
   const { plan, updating } = useClimb(all, steps, start, captainBonus, now);
   // Pick teams offers every card a lineup can still give up (owner, 23 Nov 2026): only locked ones stay out; the rest name their lineup.
   const locked = useMemo(() => new Set(start.held.filter((h) => h.until > now && h.locked).map((h) => h.card)), [start.held, now]);
@@ -626,7 +636,7 @@ export default function ArcadePlanner({ arcade, outlooks, captainBonus, status, 
   if (!plan) return <ClimbWaiting stage={2} steps={arcade.board?.steps.length ?? 0} />;
   return (
     <>
-      <YourMove plan={plan} steps={steps} boardSteps={arcade.board?.steps ?? []} current={current} lives={lives} captainBonus={captainBonus} now={now} onBuild={build} waitingNote={waitingNote} updating={updating} surestStep={surestStep} onPickStep={pickSurest} check={check} lastLineup={lastLineup} />
+      <YourMove pending={start.pending} plan={plan} steps={steps} boardSteps={arcade.board?.steps ?? []} current={current} lives={lives} captainBonus={captainBonus} now={now} onBuild={build} waitingNote={waitingNote} updating={updating} surestStep={surestStep} onPickStep={pickSurest} check={check} lastLineup={lastLineup} />
       <Chain plan={plan} steps={steps} current={current} captainBonus={captainBonus} now={now} onBuild={build} surestStep={surestStep} setSurestStep={setSurestStep} />
       <ArcadeTeams arcade={arcade} outlooks={outlooks} status={status} chosen={chosen} onToggle={(id) => { const next = new Set(chosen); if (next.has(id)) next.delete(id); else next.add(id); setChosen(next); }} now={now} />
       <section className="arc-plan" aria-labelledby="arc-teams-title">

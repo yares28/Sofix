@@ -228,7 +228,7 @@ Both worker and page bridge enforce allowlists; current code also includes read 
 
 Use dock.js, not the removed drawer.js. Read the manifest template for current hosts, including bounded Futbol Fantasy match reads. Before an extension release run node extension/scripts/configure.mjs; the extension reloads itself when the manifest on disk is newer (background.js); generated config/manifest are secret-bearing and ignored. Mock bridge tests do not prove an authenticated real-session flow.
 
-The dock's Arcade tab (plans/dock-v2.md) runs the Arcade page's own code in a hidden extension page (`arcade.html`, `chrome.offscreen`, reason WORKERS) with a worker; `configure.mjs` bundles `lib/arcadeOffscreen.ts` and `lib/arcadeDock.worker.ts` into the git-ignored `arcade.js` and `arcade-worker.js`. That page may only ask the background for `ping`, the allowlisted read `sorare` steps, `arcade-app` (POST /api/ext/arcade, kept 10 minutes), the stored aim and `arcade-state`; it never writes to Sorare. Its result lives in `chrome.storage.local.arcadeDock` (last good plan, current run, last run time) and the last ten errors in `arcadeErrors`. A run past its stage's deadline plus 15 s counts as stopped. The `arcade-watch` alarm reruns every five minutes only while a sorare.com tab is open and a kick-off of the plan or an entered lineup is within 75 minutes. The bridge's Pro, Arcade and Squad lineup reads carry each game's `minute` and `periodType` and each card's `fieldStatus` (7 Dec 2026), read-only, for the live chance below.
+The dock's Arcade tab (plans/dock-v2.md) runs the Arcade page's own code in a hidden extension page (`arcade.html`, `chrome.offscreen`, reason WORKERS) with a worker; `configure.mjs` bundles `lib/arcadeOffscreen.ts` and `lib/arcadeDock.worker.ts` into the git-ignored `arcade.js` and `arcade-worker.js`. That page may only ask the background for `ping`, the allowlisted read `sorare` steps, `arcade-app` (POST /api/ext/arcade, kept 10 minutes), the stored aim and `arcade-state`; it never writes to Sorare. Its result lives in `chrome.storage.local.arcadeDock` (last good plan, current run, last run time) and the last ten errors in `arcadeErrors`. A run past its stage's deadline plus 15 s counts as stopped. The `arcade-watch` alarm reruns every five minutes only while a sorare.com tab is open and a kick-off of the plan or an entered lineup is within 75 minutes, or a lineup of yours still runs on the step (until it settles, step O). The bridge's Pro, Arcade and Squad lineup reads carry each game's `minute` and `periodType` and each card's `fieldStatus` (7 Dec 2026), read-only, for the live chance below.
 
 <a id="missions-record-001"></a>
 ## MISSIONS-RECORD-001
@@ -254,7 +254,7 @@ The fifth tab, Audit (step 10, 21 Nov 2026), draws `arcade_audit:<set>` (backend
 
 Counterexample: several lineups on step two cannot be presented as one automatically reserved lineup for each later step. No recommendation spends lives or gems automatically. Pack odds and inventory assumptions require their own source evidence; these climb contracts do not certify pack values or authorize purchases.
 
-The climb's start (`stepInfos`, `climbStart`, `climbStep`) lives in `lib/arcadeBoard.ts`, shared by the page and the dock's engine (`lib/arcadeEngine.ts`, `lib/arcadeDock.ts`). A running lineup's chance counts only the minutes left (score timelines step A, 7 Dec 2026; `minutesLeft`, `likelyAdd` in lib/arcadePlan.ts and extension/core.js): a finished, substituted or full-time card is banked; a card on the pitch adds what is left of his score over 35 (the level every starter begins at) times the share of 90 minutes left, its spread shrinking with the square root of that share; a card on the bench keeps his chance to come on; a game not started is drawn whole. The dock shows `path[0]` as the next batch and the aimed step's `week.best`, with the next batch merged in when it is for that step (the week's list can miss it), sorted by chance.
+The climb's start (`stepInfos`, `climbStart`, `climbStep`) lives in `lib/arcadeBoard.ts`, shared by the page and the dock's engine (`lib/arcadeEngine.ts`, `lib/arcadeDock.ts`). While lineups run on the current step and each card still to score is priced, the climb starts there with their joint live chance (`ClimbStart.pending`, `runningChances`; step O, 7 Dec 2026), never as if one clears it: before they settle a window may insure them, its lineups counting only when the running ones miss, judged by the same prize comparison and long-shot rule (the added chance is scaled by the runners' miss); an unpriced card keeps the older start below. A running lineup's chance counts only the minutes left (score timelines step A, 7 Dec 2026; `minutesLeft`, `likelyAdd` in lib/arcadePlan.ts and extension/core.js): a finished, substituted or full-time card is banked; a card on the pitch adds what is left of his score over 35 (the level every starter begins at) times the share of 90 minutes left, its spread shrinking with the square root of that share; a card on the bench keeps his chance to come on; a game not started is drawn whole. The dock shows `path[0]` as the next batch and the aimed step's `week.best`, with the next batch merged in when it is for that step (the week's list can miss it), sorted by chance.
 
 <a id="ui-navigation-001"></a>
 ## UI-NAVIGATION-001
@@ -1694,9 +1694,9 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-07",
-        "note": "Compared the bridge's lineup reads (minute, periodType, fieldStatus added, read-only) and background appearancesOf with the allowlists; no new operation; live session not checked",
+        "note": "Compared the arcade-watch alarm's new live condition (model.live.until) with watchDue and its test; dock line is read-only; no new operation",
         "files": {
-          "extension/background.js": "a7b382aea565b44d4abe2bea876c21caa0370b618f60e643ed613bdc82071d2e",
+          "extension/background.js": "e4c994bc3ead9b8da1f7f9b4f144427dabe8684f55d5a62d828cb68496eec38c",
           "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
           "extension/manifest.template.json": "910b5c3c3b72462d7743a45e66cb6b75070abea6b23c94042d32be1bddfdff46",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",
@@ -1869,14 +1869,14 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-07",
-        "note": "Compared liveLineup and lineupChance's minutes-left rule with the new unit tests (85' vs 10', subbed, bench); climb objective unchanged; not seen on a live gameweek yet",
+        "note": "Compared climbWindows' pending branch (hold to settle, insure before it) and climbStart's runningChances with the new tests; prize comparison and long-shot rule unchanged; not seen on a live gameweek yet",
         "files": {
-          "frontend/lib/arcadeClimb.ts": "2e6f74eb94ef82df401bf55e7ab02e4677ac66559b0fbd65238a739830dace94",
+          "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
           "frontend/lib/arcadePlan.ts": "dc41f7d8843f163e256d2280b785d43e2a64e018ea0ab1b95be032332837d983",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
-          "frontend/components/arcade/ArcadePlanner.tsx": "3a44294843c6176cdaf6a3f9325f9e37e10f93c0873ec9660da5847008a40430",
+          "frontend/components/arcade/ArcadePlanner.tsx": "4089d79a5be661d2a6d095a255e97995221cf6cb760fdc8c6ee09f827b186d04",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
-          "frontend/app/arcade-canvas.css": "cba6a7306c849e2e399dd85419a39741aa5a9b6e212195e298f0e1b44ad77110",
+          "frontend/app/arcade-canvas.css": "680a724223a93eb25d4b06c40ef2f3b27302421e968943d42c9a34c5ad2b24e4",
           "frontend/lib/arcadeTeams.ts": "a6ee5032672dd5b7fe2187295d99ac40655ca51832f40e4a87d268165848c9c7",
           "frontend/lib/arcadeBatch.ts": "046a10f84bff389094572f03f2dbadb0449e26e2a1a7b6727f5af0b80a4257cb",
           "frontend/components/arcade/ArcadeBatch.tsx": "c803d7e6c70754b39e8cab482b55041662a1d0ef797fede65dfb452065728bc0",
@@ -1889,7 +1889,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "backend/app/sorare/arcade_loopholes.py": "311d955ca5c56d1c20c1bfd5ce691c84b67a6da88bf761c5f311ece7e24337c3",
           "frontend/components/arcade/ArcadeAudit.tsx": "82ebe09e778f34604cac4bfb488b4785c5bbe697ef5a2d75831ba9bec544b997",
           "plans/arcade-trust.md": "225d1238b8a4c190721ef358e5a379fe7cad8c18bc5ce9b82817746b54e53589",
-          "frontend/lib/arcadeClimb.test.ts": "92570bc4fa238ccb48f8188521702b2677e3979574290084f6d732086b40ab44",
+          "frontend/lib/arcadeClimb.test.ts": "66d41892c2232141a61399b8324875e465f21ea7f70b727349884a7f311e5319",
           "backend/tests/test_arcade_outlook.py": "0941d3e0caf52c99324210ea2ab47f2953fc2516410429b8ad1964cdb268c8cc",
           "backend/tests/test_arcade_said.py": "4525410d988cf664eebf3f37d99fab91e317ecc94b9c056e7abd5976b2985363",
           "backend/tests/test_arcade_calibration.py": "f77521ba3b15d903a76ecf4e579cc45a1b013af7458afef8b4f4bab51d3f3d00",

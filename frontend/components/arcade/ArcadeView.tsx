@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ARCADE_BENCH_VERSION, ARCADE_EXTENSION_VERSION, ARCADE_NATION_VERSION, ARCADE_PLAN_VERSION, chanceOf, currentGames, gamesOf, keepArcade, lastArcade, sideIn, newerChances, outlookOf, pruneArcadeStorage, readArcade, setEnded, readArcadeBench, readArcadeExtras, usableArcade, walkArcade, loadArcadeSaved,
-  type Arcade, type ArcadeBench, type ArcadeChances, type ArcadeExtras, type ArcadeLaLiga, type ArcadeRead, type ArcadeStep, type ArcadeWalk, type KeptArcade,
+  type Arcade, type ArcadeBench, type ArcadeChances, type ArcadeExtras, type ArcadeLaLiga, type ArcadeLineup, type ArcadeRead, type ArcadeStep, type ArcadeWalk, type KeptArcade,
 } from "../../lib/arcade";
 import { readCopy, shareCopy } from "../../lib/chromeCopy";
 import type { ArcadeRecords } from "../../lib/arcadeRecords";
@@ -136,6 +136,8 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
   const outlooks = useMemo(() => new Map([...cardOutlooks].filter(([id]) => !allGames?.find((g) => g.id === id)?.tbc)), [cardOutlooks, allGames]);
   // The plan and the mission picks are worked out once the start % read is done, not again for every answer on the way.
   const [planOutlooks, setPlanOutlooks] = useState<Map<string, Outlook[]> | null>(null);
+  // Your lineups as Your lineups on Sorare last read them (every 2 minutes while one plays): the climb re-decides insurance on them (step O).
+  const [liveEntered, setLiveEntered] = useState<{ at: number; steps: Map<string, ArcadeLineup[]> } | null>(null);
   useEffect(() => { if (elevens || (bench !== "reading" && (bench !== null || !benchStep))) setPlanOutlooks(outlooks); }, [outlooks, bench, benchStep, elevens]);
   const captainBonus = arcade.board?.steps.find((s) => s.number === current)?.captain ?? arcade.board?.steps[0]?.captain ?? 0;
   const step = arcade.board?.steps.find((s) => s.number === current) ?? arcade.board?.steps[0] ?? null;
@@ -208,8 +210,8 @@ function Loaded({ arcade: board, old, fresh, unread, laliga, fdr, clubs, onReloa
       <div className="arc-views"><SegmentedControl<View> label="Arcade view" size="lg" value={view} onChange={pick} options={VIEWS} /></div>
       {/* Every view stays mounted (hidden, not removed), so a switch keeps its reads, picks and page. */}
       <div className="arc-view" hidden={view !== "play"}>
-        {ready ? <ArcadeLive arcade={arcade} outlooks={outlooks} captainBonus={captainBonus} actions={actions} fresh={fresh} /> : null}
-        {ready && planOutlooks ? <ArcadePlanner key={`${arcade.set.slug}:${arcade.board?.id}`} arcade={arcade} outlooks={planOutlooks} captainBonus={captainBonus} status={ready.status ?? {}} check={check} lastLineup={audit && audit !== "reading" ? audit.postMortem ?? null : null} />
+        {ready ? <ArcadeLive arcade={arcade} outlooks={outlooks} captainBonus={captainBonus} actions={actions} fresh={fresh} onRead={setLiveEntered} /> : null}
+        {ready && planOutlooks ? <ArcadePlanner key={`${arcade.set.slug}:${arcade.board?.id}`} arcade={arcade} entered={liveEntered} outlooks={planOutlooks} captainBonus={captainBonus} status={ready.status ?? {}} check={check} lastLineup={audit && audit !== "reading" ? audit.postMortem ?? null : null} />
           : arcade.board && extras !== null ? <ClimbWaiting stage={ready ? 1 : 0} steps={arcade.board.steps.length} /> : null}
       </div>
       <div className="arc-view" hidden={view !== "packs"}>

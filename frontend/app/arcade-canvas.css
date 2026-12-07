@@ -28,6 +28,12 @@
 .arc-move-prize { color: #1d1d1f; padding: 1px 8px; border-radius: 6px; background: linear-gradient(110deg, #c9f3e4, #d9d2ff 40%, #ffd6ea 70%, #fff0c4); }
 .arc-main .arc-move-verdict { margin: 0; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
 .arc-move-why { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+/* Your lineups still playing on the step (score timelines step O): their live chance alone, then with the insurance below. */
+.arc-move-live { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-variant-numeric: tabular-nums; }
+.arc-move-live small { font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); }
+.arc-move-live b { font-size: 22px; letter-spacing: -0.02em; }
+.arc-move-live b.is-with { color: var(--win); }
+.arc-move-live span { color: var(--ink-3, var(--ink-2)); }
 /* Play or hold at a glance (owner, 29 Oct): one pill split between the two, each side as wide as its chance, the advised side filled. */
 .arc-split { margin: 0; display: grid; gap: 8px; width: 100%; min-width: 0; }
 .arc-split > div { display: flex; gap: 4px; width: 100%; min-height: 80px; }

@@ -148,6 +148,10 @@
     .banner .ico { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: 800; }
     .banner.vio { background: rgba(184, 164, 255, .1); box-shadow: inset 0 0 0 1px rgba(184, 164, 255, .28); }
     .banner.vio .ico { background: var(--vio); color: #120c24; }
+    .live-odds { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, .05); font-variant-numeric: tabular-nums; }
+    .live-odds b { font-size: 16px; font-weight: 800; }
+    .live-odds b.is-with { color: var(--ok); }
+    .live-odds .arrow { opacity: .6; }
     .banner.red { background: rgba(255, 138, 128, .1); box-shadow: inset 0 0 0 1px rgba(255, 138, 128, .3); }
     .banner.red .ico { background: var(--red); color: #210807; }
     .stub.arc { grid-template-columns: 50px minmax(0, 1fr) 22px; }
@@ -967,6 +971,14 @@
     }
     // The next batch is often also the best lineup for the step: one ticket says both, and its › opens the others.
     const same = Boolean(m.next && m.best[0] && m.best[0].key === m.next.key);
+    // Your lineup still playing on the step (score timelines step O): its live chance alone, then with the next batch as insurance.
+    if (m.live && m.live.until > Date.now()) {
+      const row = el("li", "live-odds");
+      row.append(el("span", "caps", "Live alone"), el("b", "", core.chanceLabel(m.live.alone)));
+      if (m.live.with !== null) row.append(el("span", "arrow", "→"), el("b", "is-with", core.chanceLabel(m.live.with)), el("span", "caps", "with this insurance"));
+      row.setAttribute("aria-label", `Still playing on step ${m.step.number}: ${core.chanceLabel(m.live.alone)} to clear it alone${m.live.with === null ? "" : `, ${core.chanceLabel(m.live.with)} with the next batch as insurance`}`);
+      ul.append(row);
+    }
     if (m.next) {
       ul.append(el("li", "caps cap", m.state === "rough" ? `Rough · best for step ${m.step.number}` : same ? `Next batch · best for step ${m.aim}` : "Next batch of players"));
       ul.append(stub(m.next, same

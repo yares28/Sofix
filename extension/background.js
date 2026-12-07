@@ -1208,7 +1208,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== "arcade-watch") return;
   const state = await arcadeState();
   const now = Date.now();
-  const near = (state.model?.kickoffs ?? []).some((t) => t > now && t - now <= WATCH_BEFORE_MS);
+  // ...and while a lineup of yours still plays on the step, so the live insurance call stays current (score timelines step O).
+  const near = (state.model?.kickoffs ?? []).some((t) => t > now && t - now <= WATCH_BEFORE_MS) || Boolean(state.model?.live && now < state.model.live.until);
   if (!near || now - (state.lastRun ?? 0) < WATCH_EVERY_MS - 30_000) return;
   if (!(await sorareTabs()).length) return;
   arcadeRun(false);

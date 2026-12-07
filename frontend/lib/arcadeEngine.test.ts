@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Arcade, ArcadeCard, ArcadeExtras, ArcadeGame, ArcadeRead } from "./arcade";
-import { alertsOf, buildDock, changeLine, sheetOf, watchDue, type ArcadeDockModel, type DockElevens, type DockInput, type DockLineup } from "./arcadeDock";
+import { alertsOf, buildDock, changeLine, liveOdds, sheetOf, watchDue, type ArcadeDockModel, type DockElevens, type DockInput, type DockLineup } from "./arcadeDock";
 import { work } from "./arcadeDock.worker";
 import { GRACE_MS, PLAN_MS, runEngine, stopped, type EngineDeps, type EngineReport } from "./arcadeEngine";
 import type { ArcadeElevens } from "./arcadeElevens";
@@ -164,6 +164,21 @@ describe("the dock's model", () => {
     expect(watchDue(m, 0, Date.parse(KICK) - 70 * 60_000)).toBe(true);
     expect(watchDue(m, Date.parse(KICK) - 70 * 60_000, Date.parse(KICK) - 68 * 60_000)).toBe(false);
     expect(watchDue(m, 0, Date.parse(KICK) + 1)).toBe(false);
+  });
+
+  it("keeps watching while a lineup of yours still plays on the step, until it settles (score timelines step O)", () => {
+    const m = { kickoffs: [], live: { alone: 0.2, with: null, until: Date.parse(KICK) + 2 * 3_600_000 } };
+    expect(watchDue(m, 0, Date.parse(KICK) + 60 * 60_000)).toBe(true);
+    expect(watchDue(m, 0, Date.parse(KICK) + 3 * 3_600_000)).toBe(false);
+  });
+
+  it("says the live chance alone and with the next batch as insurance when it goes in before the running lineup settles", () => {
+    const settles = Date.parse(KICK) + 3 * 3_600_000;
+    const batch = (step: number, kickoff: string) => ({ p: 0.5, step, cards: [{ kickoff }] }) as unknown as DockLineup;
+    expect(liveOdds({ settles }, 0.2, batch(1, KICK), 1)).toEqual({ alone: 0.2, with: 0.6, until: settles }); // 1 - 0.8 x 0.5
+    expect(liveOdds({ settles }, 0.2, batch(1, "2026-11-15T20:00:00Z"), 1)?.with).toBeNull(); // after it settles: not insurance
+    expect(liveOdds({ settles }, 0.2, batch(2, KICK), 1)?.with).toBeNull();
+    expect(liveOdds(null, null, batch(1, KICK), 1)).toBeNull();
   });
 
   it("keeps the last change line while the next lineup stays the same", () => {

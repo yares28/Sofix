@@ -131,7 +131,7 @@ export async function runEngine(deps: EngineDeps, prev: ArcadeDockModel | null, 
     const now = deps.now();
     const steps = stepInfos(arcade);
     const input: DockInput = {
-      outlooks, steps, boardSteps: arcade.board.steps, start: climbStart(arcade, steps, current).start, current, aim: await deps.aim().catch(() => null),
+      outlooks, steps, boardSteps: arcade.board.steps, start: climbStart(arcade, steps, current, outlooks, now).start, current, aim: await deps.aim().catch(() => null),
       captainBonus: step?.captain ?? arcade.board.steps[0]?.captain ?? 0, now, set: { name: arcade.set.name, end: arcade.set.end }, games: myGames,
       status: extras.status ?? {}, elevens: dockElevens, sofix: !!app, prev,
     };

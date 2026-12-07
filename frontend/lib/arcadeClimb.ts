@@ -112,7 +112,14 @@ export function quickLineup(list: Outlook[], captainBonus: number): Quick | null
 /** The chance a lineup's total reaches the target. */
 export const quickChance = (q: Pick<Quick, "mean" | "sd">, target: number) => (q.sd <= 0 ? (q.mean >= target ? 1 : 0) : 1 - phi((target - q.mean) / q.sd));
 
-export type ClimbStart = { step: number; lives: number; notBefore: number | null; held: { card: string; until: number }[]; /** Highest step already cleared. */ best?: number };
+export type ClimbStart = {
+  step: number; lives: number; notBefore: number | null; held: { card: string; until: number }[]; /** Highest step already cleared. */ best?: number;
+  /**
+   * Your lineups still running on this step (score timelines step O, 7 Dec 2026): the chance one of them clears it, worked out live
+   * (liveLineup: only the minutes left), and when the last of them settles. `lives` is what Sorare has left after them.
+   */
+  pending?: { clear: number; settles: number } | null;
+};
 
 /** One played move: from window `from` to `to`, `play` lineups on `step`, the chance one clears, and when they have all settled. */
 export type Move = { from: number; to: number; at: number; step: number; lives: number; best: number; play: number; clear: number; settles: number; lineups: Lineup[]; list: Outlook[] };
@@ -136,6 +143,8 @@ export type Verdict = {
   hold: Move | null;
   /** Windows skipped before the waited-for one. */
   skipped: number;
+  /** The live chance of your lineups still running on the step (ClimbStart.pending), when one is; an insurance lineup adds to it. */
+  live: number | null;
 };
 
 export type Climb = {
@@ -202,6 +211,10 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
   const windows = windowsOf(outlooks, Math.max(now, start.notBefore ?? 0));
   const W = windows.length;
   const firstAfter = (time: number, from: number) => { let i = from; while (i < W && windows[i]!.at < time) i++; return i; };
+  // Lineups still running on the start step: the climb waits on their live chance until the window after they settle (step O).
+  const pending = start.pending ?? null;
+  const settleAt = pending ? firstAfter(pending.settles, 0) : 0;
+  const pend0 = !!pending;
   const done = (best: number): Reach => Array.from({ length: top + 1 }, (_, k) => (k >= 1 && k <= best ? 1 : 0));
   const mix = (p: number, a: Reach, b: Reach): Reach => a.map((x, k) => p * x + (1 - p) * b[k]!);
 
@@ -250,18 +263,26 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
   // The plan over the windows before `end`: all of them for the climb, the next 7 days' for the ladder (owner, 10 Nov 2026).
   const solver = (end: number) => {
   const memo = new Map<string, Choice>();
-  const value = (i: number, n: number, lives: number, best: number): Choice => {
+  const value = (i: number, n: number, lives: number, best: number, pend = false): Choice => {
     const hold: Choice = { reach: done(best), to: i, play: 0, clear: 0, next: i + 1, settles: 0, lineups: [], list: [] };
+    // They settle: the step is cleared at their live chance, else the climb goes on with the lives left (step 1 with none).
+    if (pend && (i >= settleAt || i >= end)) return { ...hold, reach: mix(pending!.clear, wonLive(n, best), value(settleAt, ...(lives > 0 ? [n, lives] as const : [1, LIVES] as const), best).reach) };
     if (i >= end) return hold;
     // The top cleared: that prize is won, and the climb starts again from step 1 for the next one (every clear pays again).
     if (best >= top) return { ...value(i, n, lives, 0), reach: done(top) };
-    const key = `${i}:${n}:${lives}:${best}`;
+    const key = `${i}:${n}:${lives}:${best}:${pend ? 1 : 0}`;
     const known = memo.get(key);
     if (known) return known;
-    let choice: Choice = { ...hold, reach: value(i + 1, n, lives, best).reach };
-    // The chance of the next lineup the plan would play if this window is held.
+    let choice: Choice = { ...hold, reach: value(i + 1, n, lives, best, pend).reach };
+    // The chance of the next lineup the plan would play on this step if this window is held (after the running ones miss, when they do).
     let nextShot = 0;
-    for (let j = i + 1; j < end;) { const c = value(j, n, lives, best); if (c.play) { nextShot = c.clear; break; } j = c.next; }
+    for (let j = i + 1; j < end;) {
+      const live = pend && j < settleAt;
+      const c = value(j, n, lives, best, live);
+      if (c.play) { nextShot = c.clear; break; }
+      j = live || !pend ? c.next : end;
+    }
+    if (pend && !nextShot && lives > 0) for (let j = settleAt; j < end;) { const c = value(j, n, lives, best); if (c.play) { nextShot = c.clear; break; } j = c.next; }
     for (const leg of legsFrom(i).filter((l) => l.to < end)) {
       const ranked = teamsFor(i, leg, n);
       let settles = 0;
@@ -271,11 +292,13 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
         const next = firstAfter(settles, i + 1);
         const won = value(next, up(n), upLives(n), Math.max(best, n)).reach;
         const lost = lives - k > 0 ? value(next, n, lives - k, best).reach : value(next, 1, LIVES, best).reach;
-        const reach = mix(clear, won, lost);
+        // Insurance (step O): it matters only when the running lineups miss; when one of them clears, Sorare cancels it.
+        // ponytail: the two are taken as independent and a clear by either as known when the running ones settle; teammates' shared day is left out.
+        const reach = pend ? mix(pending!.clear, wonLive(n, best), mix(clear, won, lost)) : mix(clear, won, lost);
         // Speed first: a move as good as holding (within PLAY_TIE) is played. A wider leg or more lives must be clearly better.
         const freeReset = n === 1 && k === lives && choice.play > 0 && next === choice.next;
         // Each life spent must buy its share: an extra insurance lineup is judged by the chance it adds.
-        const longShot = n > 1 && clear - (k > 1 ? clears.get(ranked)![k - 2]! : 0) < LONG_SHOT * nextShot;
+        const longShot = n > 1 && (pend ? 1 - pending!.clear : 1) * (clear - (k > 1 ? clears.get(ranked)![k - 2]! : 0)) < LONG_SHOT * nextShot;
         const comparison = comparePrizes(reach, choice.reach, freeReset ? 0 : longShot ? LONG_SHOT_TIE : leg.to > choice.to ? LEG_TIE : PLAY_TIE);
         const better = comparison > 0 || (comparison === 0 && !longShot && (!choice.play || (freeReset && leg.to === choice.to)));
         if (better) choice = { reach, to: leg.to, play: k, clear, next, settles, lineups: ranked.slice(0, k), list: leg.list };
@@ -284,6 +307,7 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
     memo.set(key, choice);
     return choice;
   };
+  const wonLive = (n: number, best: number) => value(settleAt, up(n), upLives(n), Math.max(best, n)).reach;
   return value;
   };
   const value = solver(W);
@@ -296,7 +320,7 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
    */
   const until = now + WEEK_MS;
   const weekEnd = firstAfter(until, 0);
-  const weekOdds = (W ? solver(weekEnd)(0, start.step, start.lives, startBest).reach : done(startBest));
+  const weekOdds = (W || pend0 ? solver(weekEnd)(0, start.step, start.lives, startBest, pend0).reach : done(startBest));
   // Each step's five likeliest distinct lineups from the windows before `end`: the week's for the ladder and the dock, the set's for Surest.
   const bestBy = (end: number): Record<number, Move[]> => Object.fromEntries(steps.map((s) => {
     const found = new Map<string, Move>();
@@ -316,26 +340,29 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
   const outcome = (m: Pick<Move, "step" | "lives" | "best" | "play">, cleared: boolean) =>
     cleared ? { n: up(m.step), lives: upLives(m.step), best: Math.max(m.best, m.step) }
       : m.lives - m.play > 0 ? { n: m.step, lives: m.lives - m.play, best: m.best } : { n: 1, lives: LIVES, best: m.best };
-  const walk = (from: number, n: number, lives: number, best: number): Move[] => {
+  const walk = (from: number, n: number, lives: number, best: number, pend = false): Move[] => {
     const out: Move[] = [];
     for (let i = from; i < W && out.length < 24;) {
-      const c = value(i, n, lives, best);
+      // The running lineups settle first: on from their likelier outcome.
+      if (pend && i >= settleAt) { ({ n, lives, best } = outcome({ step: n, lives, best, play: 0 }, pending!.clear >= 0.5)); pend = false; continue; }
+      const c = value(i, n, lives, best, pend);
       if (!c.play) { i += 1; continue; }
       out.push({ from: i, to: c.to, at: windows[i]!.at, step: n, lives, best, play: c.play, clear: c.clear, settles: c.settles, lineups: c.lineups, list: c.list });
-      ({ n, lives, best } = outcome({ step: n, lives, best, play: c.play }, c.clear >= 0.5));
+      ({ n, lives, best } = outcome({ step: n, lives, best, play: c.play }, (pend ? 1 - (1 - pending!.clear) * (1 - c.clear) : c.clear) >= 0.5));
+      pend = false;
       i = c.next;
     }
     return out;
   };
 
   // Now against holding one window: the prizes each can reach, and what the hold waits for.
-  const first = W ? value(0, start.step, start.lives, startBest) : null;
-  const held = W ? value(1, start.step, start.lives, startBest) : null;
+  const first = W || pend0 ? value(0, start.step, start.lives, startBest, pend0) : null;
+  const held = W ? value(1, start.step, start.lives, startBest, pend0) : null;
   const odds: Record<number, number> = Object.fromEntries((first?.reach ?? done(startBest)).flatMap((p, k) => (k ? [[k, p]] : [])));
   const moveOf = (i: number, c: Choice): Move => ({ from: i, to: c.to, at: windows[i]!.at, step: start.step, lives: start.lives, best: startBest, play: c.play, clear: c.clear, settles: c.settles, lineups: c.lineups, list: c.list });
   // Compare actual batches, not a separately rebuilt single lineup. Holding follows the same policy from the next window.
-  const path = W ? walk(0, start.step, start.lives, startBest) : [];
-  const holdPath = W > 1 ? walk(1, start.step, start.lives, startBest) : [];
+  const path = W ? walk(0, start.step, start.lives, startBest, pend0) : [];
+  const holdPath = W > 1 ? walk(1, start.step, start.lives, startBest, pend0) : [];
   const holdMove = holdPath[0] ?? null;
   let playNow: Move | null = first?.play ? moveOf(0, first) : null;
   if (!playNow && W) {
@@ -352,7 +379,8 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
     if (!playNow) return done(startBest);
     const next = firstAfter(playNow.settles, 1);
     const won = outcome(playNow, true), lost = outcome(playNow, false);
-    return mix(playNow.clear, value(next, won.n, won.lives, won.best).reach, value(next, lost.n, lost.lives, lost.best).reach);
+    const reach = mix(playNow.clear, value(next, won.n, won.lives, won.best).reach, value(next, lost.n, lost.lives, lost.best).reach);
+    return pend0 && settleAt > 0 ? mix(pending!.clear, value(settleAt, up(start.step), upLives(start.step), Math.max(startBest, start.step)).reach, reach) : reach;
   })();
   const kind: Verdict["kind"] = !first ? "none" : !first.play ? (waitFor ? "wait" : "none")
     : first.play >= start.lives && first.clear < 0.5 && start.step > 1 ? "spend" : "play";
@@ -361,7 +389,7 @@ export function climbWindows(outlooks: Outlook[], steps: StepInfo[], start: Clim
     windows,
     path,
     odds,
-    verdict: { kind, now: nowReach, wait: held?.reach ?? done(startBest), chanceNow, waitFor, skipped, playNow, hold: holdMove },
+    verdict: { kind, now: nowReach, wait: held?.reach ?? first?.reach ?? done(startBest), chanceNow, waitFor, skipped, playNow, hold: holdMove, live: pending?.clear ?? null },
     week: { until, odds: Object.fromEntries(weekOdds.flatMap((p, k) => (k ? [[k, p]] : []))), best: weekBest },
     surest: bestBy(W),
     after: (move, cleared) => { const next = outcome(move, cleared); return walk(firstAfter(move.settles, move.from + 1), next.n, next.lives, next.best); },

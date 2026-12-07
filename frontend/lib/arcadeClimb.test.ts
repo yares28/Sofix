@@ -137,6 +137,29 @@ describe("the window planner", () => {
     expect(plan.path).toEqual([]); // the only goalkeeper is busy
   });
 
+  describe("a lineup still playing on the step (score timelines step O)", () => {
+    const list = [...squad(game("A", "2026-10-31T11:00:00Z"), "a", 85), ...squad(game("B", "2026-11-01T17:30:00Z"), "b", 85)];
+    const live = (clear: number, lives = 2) => ({ ...from(4, lives, 3), pending: { clear, settles: Date.parse("2026-10-31T12:30:00Z") } });
+
+    it("enters insurance before it settles when it is unlikely to clear on its own", () => {
+      const plan = climbWindows(list, steps, live(0.02), 0.5, NOW);
+      expect(plan.path[0]).toMatchObject({ step: 4, at: Date.parse("2026-10-31T11:00:00Z") });
+      expect(plan.verdict).toMatchObject({ kind: "play", live: 0.02 });
+    });
+
+    it("holds when it is nearly sure: an insurance lineup would add almost nothing for a life", () => {
+      const plan = climbWindows(list, steps, live(0.98), 0.5, NOW);
+      expect(plan.path[0]?.at).not.toBe(Date.parse("2026-10-31T11:00:00Z"));
+      expect(plan.path[0]?.step).toBe(5); // it clears, and the climb goes on from step 5
+    });
+
+    it("counts its own live chance, never as if it clears, with no life left to insure it", () => {
+      const plan = climbWindows([], steps, live(0.3, 0), 0.5, NOW);
+      expect(plan.odds[4]).toBeCloseTo(0.3, 5);
+      expect(plan.odds[3]).toBe(1);
+    });
+  });
+
   it("pays every clear again: reaching the top (€1,000) starts the climb from step 1, and the plan keeps climbing", () => {
     const easy = [1, 2, 3, 4, 5].map((number) => ({ number, target: 200, lives: 4, big: false, cash: CASH[number - 1] }));
     const hours = ["08", "11", "14", "17", "20"];

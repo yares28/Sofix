@@ -237,6 +237,8 @@
 .lu-key[data-kind="said"] { background: var(--surface); box-shadow: inset 0 0 0 2px #46c05a; }
 .lu-pct-sm { min-width: 34px; height: 20px; padding: 0 6px; box-shadow: none; font-size: 11.5px; }
 .lu-mark { position: absolute; right: -7px; top: -7px; display: flex; }
+/* Where the predicted eleven puts him (RB, DM): the corner opposite the injury mark. */
+.lu-role { position: absolute; left: -6px; top: -6px; min-width: 24px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #16181d; color: #fff; box-shadow: 0 0 0 2px #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; pointer-events: none; }
 /* Called up by his national team: the country's two letters on a blue pill (not an icon that needs a legend to be read). */
 .lu-call { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 999px; background: #1d4ed8; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.03em; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25); }
 .lu-call-key { box-shadow: none; }

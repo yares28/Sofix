@@ -59,6 +59,8 @@ export type PlayCard = {
   xd?: number;
   /** A European board unchecked for six hours: his number is Sorare's or his average until it is (B7). */
   waiting?: "board";
+  /** Where he plays ("RB", "DM"; backend roles.py): Futbol Fantasy's predicted eleven for his first game, else his usual role. */
+  role?: string;
 };
 
 /** Whose expected score a number is: Sofix's game model, Sorare's projection, or his last five games. */
@@ -269,6 +271,8 @@ export type PlayerGame = XsVersions & {
   ffMatch?: { id: number; url: string };
   ffPlayer?: string;
   ffChanged?: string;
+  /** Where Futbol Fantasy's predicted eleven puts him in this game ("RB"; backend roles.py). */
+  ffRole?: string;
 };
 
 /** Whose number a start chance is: Futbol Fantasy's expected lineup, else Sorare's own odds, else the app's from his form. */
@@ -306,6 +310,8 @@ export type FfStatus = {
 
 export type PlayingPlayer = {
   availabilityKnown?: boolean;
+  /** Where he plays ("RB"; backend roles.py): Futbol Fantasy's predicted eleven for his first game, else his usual role. */
+  role?: string;
   /** His Sorare slug. Payloads published before the overlay do not carry it, so it may be absent. */
   player?: string;
   name: string;
@@ -495,6 +501,8 @@ export type CollectionCard = {
 export type BenchRecord = { started: number; on: number; unused: number; minsOn: number | null; games: string; mins: number[] };
 
 export type MarketPlayer = {
+  /** Where he plays ("RB"; backend roles.py): Futbol Fantasy's predicted eleven for his first game, else his usual role. */
+  role?: string;
   by?: "sofix" | "sorare" | "form";
   waiting?: "board";
   slug: string;

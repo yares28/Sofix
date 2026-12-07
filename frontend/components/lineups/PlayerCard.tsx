@@ -9,6 +9,7 @@ import { scoreWords } from "../../lib/matchScores";
 import Chance, { ChanceContext } from "./Chance";
 import { cardHref } from "../../lib/links";
 import { CalledUpIcon, CalledUpMark, KindIcon, KIND_LABEL } from "./Icons";
+import { ROLE_NAME } from "../../lib/playerDesk";
 
 /** The rarity as the card's own words say it: shown to a screen reader and on hover, the card's colour carries it on the pitch. */
 const RARITY_TEXT: Record<string, string> = { limited: "limited", rare: "rare", super_rare: "super rare", unique: "unique" };
@@ -94,6 +95,7 @@ export default function PlayerCard({
         )}
       </div>
       <Chance player={player} />
+      {player.role ? <span className="lu-role" title={ROLE_NAME[player.role] ?? player.role}>{player.role}</span> : null}
       {mark ? <span className="lu-mark">{mark}</span> : null}
       {next.length ? (
         <ul className="lu-next" aria-label={`Could come in for ${player.name}`}>

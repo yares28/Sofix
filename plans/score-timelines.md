@@ -499,3 +499,11 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   they settle. A lineup with an unpriced card keeps the old start. Tests: `arcadeClimb.test.ts` (insure a 2% runner, hold a 98% one,
   no life left counts its chance), `arcadeBoard.test.ts`, `arcadeEngine.test.ts`. Ceiling: runner and insurance are taken as
   independent and both known when the runners settle.
+- **F, J's first section and T, the player page (7 Dec 2026):** roles from Sorare's formation lines (`roles.py`); each player's
+  all-around per 90 in each role, pulled to the role's average while he has few starts there; the next game's role from FF's predicted
+  eleven, else his most frequent. Published R2-only by the timelines job: `player_roles` (usual role, leagues, crests by name, role
+  averages) and `player_desk:<letter>` (last ten starts with crests, profile, roles, Sorare's score of him as each card position over
+  his last eight full games, his cards, points per € for each card to buy). Role pill on the Play card, on Lineups (FF's eleven) and in
+  the player page's hero; the page's first section as on the canvas: hero, dark next-game panel, timeline, ranks (LaLiga / all
+  leagues), season strip, Roles, Card position, Best card to buy. xS itself is not moved by role yet: that waits for its replay, as B
+  and C. Tests: `test_player_desk.py`, `test_roles.py`, `playerDesk.test.ts`, `player.e2e.ts`.

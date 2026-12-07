@@ -247,6 +247,9 @@ const lineupsPayload = (() => {
   const next = { home: { 189: ["14979"], 5032: ["3226"], 1778: ["2759"] }, away: { 6337: ["4434"], 12647: ["63"], 9573: ["10287"], 2771: ["4434"] } };
   const slots = data.matches.find((match) => match.id === 22493);
   for (const [place, mapping] of Object.entries(next)) for (const one of slots[place].rows.flatMap((row) => row.players)) if (mapping[one.id]) one.next = mapping[one.id];
+  // Where the predicted eleven puts Alavés' keeper and first defender (the job's `role`, roles.py); nobody else carries one.
+  slots.home.rows.find((row) => row.line === "GK").players[0].role = "GK";
+  slots.home.rows.find((row) => row.line === "DEF").players[0].role = "RB";
   // A real Sorare card for each player of Alavés–Atlético the owner does not have (the job's `art`, by Futbol Fantasy id); the other matches have none.
   data.art = {};
   for (const side of [slots.home, slots.away]) for (const one of [...side.rows.flatMap((row) => row.players), ...side.alternatives]) if (!one.yours) data.art[one.id] = data.art[`so:e2e-${one.id}`] = `https://assets.sorare.com/card/e2e-${one.id}/picture/card.png`;
@@ -448,6 +451,23 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/player-sheets") return send(res, 200, { success: true, data: playerSheets });
   if (req.method === "GET" && url.pathname === "/api/stat-charts") return send(res, 200, { success: true, data: statCharts() });
   if (req.method === "GET" && url.pathname === "/api/my-weeks") return send(res, 200, { success: true, data: state.myWeeks ?? [] });
+  // The player desk (lib/playerDeskData.ts): Foyth's last starts, roles, cards of two positions and the best one to buy. One club of the
+  // sheets is out of LaLiga, so the ranks' two scopes differ.
+  const desk = url.pathname.match(/^\/api\/player-desk\/([a-z0-9-]+)$/);
+  if (req.method === "GET" && desk) {
+    const day = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+    const leagues = Object.fromEntries(Object.values(playerSheets.players).map((s) => [s.team, s.team === "deportivo-la-coruna-a-coruna" ? "L2" : "LL"]));
+    const entry = desk[1] !== "juan-marcos-foyth" ? null : {
+      club: "Villarreal CF", league: "LL",
+      last: Array.from({ length: 10 }, (_, i) => [day(70 - i * 7), i % 2 ? "Real Betis" : "Getafe CF", null, i % 2 ? "A" : "H", 40 + i * 3]),
+      profile: { l5: 58, l15: 52, l40: 49, age: 27, shirt: 8, nation: "Argentina", eurIn: 12.5, eurClassic: 3.2, cardPositions: ["DEF", "MID"] },
+      roles: [["RB", 12, 31.2, 30.8, 29.5, "4-4-2"], ["CB", 3, 24.1, 26.0, 27.1, "3-5-2"]],
+      positions: { avg: { DEF: 55.4, MID: 49.8 }, games: Array.from({ length: 4 }, (_, i) => [day(28 - i * 7), "Getafe CF", null, "H", { DEF: 50 + i * 2, MID: 46 + i }]) },
+      cards: [[2024, "MID", false, null], [2026, "DEF", true, null]],
+      buy: [["classic", "MID", 49.8, 3.2, 15.6], ["in-season", "DEF", 55.4, 12.5, 4.4]],
+    };
+    return send(res, 200, { success: true, data: { entry, roles: { usual: { "juan-marcos-foyth": "RB" }, leagues, crests: {}, norms: { RB: 29.5, CB: 27.1 } } } });
+  }
   const playerGames = url.pathname.match(/^\/api\/players\/([a-z0-9-]+)\/games$/);
   if (req.method === "GET" && playerGames) {
     const fixture = playerGames[1] === "juan-marcos-foyth";

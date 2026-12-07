@@ -85,6 +85,7 @@ def test_build_names_roles_last_starts_and_shards() -> None:
     summary, shards = desk.build(rows, PROFILE, cache)
     me = shards["l"]["llo"]
     assert summary["usual"]["llo"] == "RB" and summary["leagues"]["atm"] == "LL"
+    assert summary["crests"] == {"Rival g11": "crest.png"}  # by name, for the games ahead; an empty crest is left out
     assert len(me["last"]) == 10 and me["last"][-1] == ["2026-10-21", "Rival g11", "crest.png", "H", 61]
     assert me["last"][-2][2] is None  # Sorare's empty crest: the page draws a shield
     assert me["roles"][0][:2] == ["RB", 12]

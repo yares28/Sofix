@@ -1481,6 +1481,7 @@ def gameweek_payload(
                 if (number := forecasts.get(card.player, Forecast(0, 0)).sorare) is not None
                 else {}
             ),
+            **({"role": role} if (role := forecasts.get(card.player, Forecast(0, 0)).role) else {}),
             "average": card.average,
             "games": _with_chances(games.get(card.player) or [], forecasts.get(card.player)),
             **_split_out(forecasts.get(card.player)),
@@ -2464,6 +2465,7 @@ def score_record(
             "pPlay": round(f.p_play, 3) if f else None,
             "pStart": round(f.p_start, 3) if f and f.p_start is not None else None,
             "startSource": f.start_source if f else None,
+            **({"role": f.role} if f and f.role else {}),
             "mu": round(f.mu, 1) if f else None,
             "by": f.score_source if f else None,
         }

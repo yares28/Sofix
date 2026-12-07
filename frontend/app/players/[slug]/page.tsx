@@ -8,7 +8,9 @@ import { loadGrid } from "../../../lib/api";
 import type { GameweekPlan } from "../../../lib/play";
 import { loadPlayerForecasts, loadProjectedWeek, loadSorare } from "../../../lib/playData";
 import { identityOf, nextGameIn, planPlayer, type NextGame } from "../../../lib/playerPage";
-import { strips } from "../../../lib/playerSheet";
+import { crestFor, peers, rankGroups } from "../../../lib/playerDesk";
+import { loadPlayerDesk } from "../../../lib/playerDeskData";
+import { loadXsAhead } from "../../../lib/xsAhead";
 import { loadPlayerGames, loadPlayerSheets } from "../../../lib/playerGames";
 import { loadSystem } from "../../../lib/system";
 import { weekContext } from "../../../lib/weeks";
@@ -33,7 +35,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
   const query = await searchParams;
   const single = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const foreignRead = loadForeignPlayer(slug);
-  const [sheets, history, data, { grid, meta }, system, foreign] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead]);
+  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug])]);
   const sheet = sheets.players[slug] ?? null;
   const week = weekContext(grid, data, new Date(), { w: single("w"), gw: single("gw") });
   const forecasts = data && week.current?.gw ? await loadPlayerForecasts(data, week.current.gw) : null;
@@ -52,6 +54,21 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
     .filter((g): g is NextGame => !!g)
     .slice(0, 5);
 
+  // Where he plays: Futbol Fantasy's predicted eleven for this game, else the usual role the timelines job counted (plans/score-timelines.md F).
+  const role = planned?.games[0]?.ffRole ?? planned?.role ?? market?.role ?? desk.roles?.usual[slug] ?? null;
+  // His games ahead with Sofix's xS if he starts (xs_ahead), each opponent's crest found by name among the clubs the timelines job saw.
+  const nowMs = Date.now();
+  const games = (ahead?.[slug] ?? [])
+    .filter((row) => Date.parse(row[0]) > nowMs - 2 * 3_600_000)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(0, 8)
+    .map(([kickoff, competition, venue, opponent, xs]) => ({ kickoff, competition, venue, opponent, xs: Math.round(xs), crest: desk.roles ? crestFor(opponent, desk.roles.crests) : null }));
+  // Where he ranks among his position: in LaLiga's clubs for a LaLiga player, and in every league the sheets hold.
+  const leagues = desk.roles?.leagues ?? {};
+  const inLaLiga = !!sheet && leagues[sheet.team] === "LL";
+  const scope = (laliga: boolean) => { const among = peers(sheets, slug, leagues, laliga); return { of: among.length, groups: rankGroups(sheets, slug, among) }; };
+  const ranks = sheet ? { laliga: inLaLiga ? scope(true) : null, all: scope(false) } : null;
+
   const identity = identityOf(slug, planned, market);
   if (!planned && !market && owned) Object.assign(identity, { name: owned.name, pos: owned.pos, club: owned.club, pic: owned.pic });
   return (
@@ -65,7 +82,10 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           planned={planned}
           sheet={sheet}
           asOf={sheets.asOf}
-          strips={sheet ? strips(sheets, slug) : []}
+          desk={desk.entry}
+          role={role}
+          ahead={games}
+          ranks={ranks}
           next={next}
           league={market}
           history={history}

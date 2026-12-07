@@ -321,12 +321,15 @@ def build(
     cards: Mapping[str, list[list[Any]]] = cache.get("cards") or {}
     games = _his_games(rows)
     leagues: dict[str, str] = {}
+    badges: dict[str, str] = {}  # club name: crest, for games the page knows by the opponent's name only (xs_ahead)
     for game in rows:
         code = LEAGUE.get(game.get("comp") or "")
         for side in ("home", "away"):
             club = (game.get(side) or {}).get("slug")
             if club and (code or club not in leagues):
                 leagues[club] = code or leagues.get(club) or "EU"
+            if club and crest.get(club) and (name := (game.get(side) or {}).get("name")):
+                badges[name] = crest[club]
     usual = {slug: role for slug, record in by.items() if (role := roles.usual(record))}
     shards: dict[str, dict[str, Any]] = defaultdict(dict)
     for slug, his in games.items():
@@ -361,7 +364,7 @@ def build(
         if buy:
             entry["buy"] = buy
         shards[shard(slug)][slug] = entry
-    return {"usual": usual, "leagues": leagues, "norms": norm, "pull": k}, shards
+    return {"usual": usual, "leagues": leagues, "crests": badges, "norms": norm, "pull": k}, shards
 
 
 def load_cache(folder: Path) -> dict[str, Any]:

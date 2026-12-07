@@ -1026,14 +1026,17 @@ of his next LaLiga game; a second game in that week is still available.
 The refresh also saves each source's start chance and score before the week locks, including FF's predicted starters.
 Those readings freeze at lock; a missing source leaves its last saved reading in place.
 
-**One player's page** (since 4 Oct, `/players/<name>`; click a name in the results). It leads with his selected GW's game: the xScore if he starts (or if he plays when no starting score was saved) and the chance he
-starts, large (for any LaLiga player), and the picture of the game (the same bars as the panel on Sorare, and "Lands between 41 and 80, 8 times in 10"). Below, the **stat sheet** is one table with a
-picker, **Next game** (when his game is priced), **Last 10** or **Saved starts**: what he does in a start (saves, passes, tackles, chances created...) with the points Sorare gives for each,
-and the total. "Next game" is his saved-start average moved by the game: more saves against a stronger attack, more chances against a weaker defence (never more than 60% off an average
-game). Beside it, **how he compares** with the others of his position with eight starts or more (one dot each, where he and the middle one are, and "higher than 69%"), and **his last ten
-starts** as bars (green where he had a decisive action), with his clean sheets and penalties saved for a goalkeeper. A player of yours also gets **his next games** (up to five: the xScore
-and the range he lands in). The daily history job builds the stat sheet from permanently saved games and says "to <date>";
-it needs at least three final starts with complete stats and a known playing side, position and decisive level. An unread stat sheet is not a zero-action game.
+**One player's page** (since 4 Oct, `/players/<name>`; click a name in the results; first section redrawn 7 Dec). The top is **who he is**: his
+card, club crest, **role** (where Futbol Fantasy's predicted eleven puts him, else the role he starts in most), shirt, age, nation, L5/L15/L40
+and his in-season and classic card values; beside it, dark, **his next game**: xS if he starts (and in that role), the decisive chance, his
+start %, the picture of the game ("Lands between 41 and 80, 8 times in 10"), Sorare's xS, FF's start and the kickoff. Then a **timeline** of
+his last ten starts (crest, date, score) and his next games (xS if he starts), **where he ranks** among his position, 21 stats per start,
+LaLiga or all leagues, and the **season** in one line (games, starts, average, yellows, FF's start calls, Sofix v Sorare miss). Below:
+**Roles** (all-around points per 90 in each role he started, beside the role's average), **Card position** (when his cards carry two
+positions: what Sorare scored him as each, his last eight games) and **Best card to buy** (points per € for each card). Then the **stat
+sheet**, a picker of **Next game**, **Last 10** or **Saved starts**: what he does in a start with the points Sorare gives for each, and the
+total ("Next game" is his saved-start average moved by the game, never more than 60% off). The daily history job builds the stat sheet
+from permanently saved games and says "to <date>"; it needs at least three final starts with complete stats and a known playing side, position and decisive level. An unread stat sheet is not a zero-action game.
 
 The approved local export import added 2025/26 and early 2026/27 to **Saved starts** on 9 Oct. It preserves
 the daily job's readings and includes both seasons in the sheet; **This season** still shows only the current season.

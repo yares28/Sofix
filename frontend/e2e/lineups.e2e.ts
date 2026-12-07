@@ -457,6 +457,10 @@ test("who can come in sits under each starter's own card, as Futbol Fantasy draw
   // he is not listed a second time among the line's chips, and the page says it is a slot's own list
   await expect(home.locator(".lu-pitch .lu-row .lu-alts .lu-alt", { hasText: "VALENTINI" })).toHaveCount(0);
   await expect(home.getByRole("list", { name: /Could come in for/ })).toHaveCount(3);
+  // where the predicted eleven puts him, on his card's corner, named in full on hover
+  await expect(home.locator(".lu-role")).toHaveText(["RB", "GK"]); // the page draws the attack first
+  await expect(home.locator(".lu-role", { hasText: "RB" })).toHaveAttribute("title", "Right-back");
+  await expect(away.locator(".lu-role")).toHaveCount(0);
 });
 
 test("every player is drawn as his Sorare card, yours with the ring, the others with a real card of him", async ({ page }) => {

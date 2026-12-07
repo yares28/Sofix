@@ -50,18 +50,43 @@ test.describe("one player's page", () => {
     await expect(root.locator(".pd-row").first()).toBeVisible();
     await expect(root.locator(".pd-tot")).toContainText("All-around points");
 
-    await expect(root.getByRole("heading", { name: /Compared with other/ })).toBeVisible();
-    await expect(root.locator(".pd-rail")).not.toHaveCount(0);
-    await expect(root.getByRole("heading", { name: /His last \d+ starts/ })).toBeVisible();
-    await expect(root.locator(".pd-l10 > div")).toHaveCount(10);
+    // His last ten starts on the timeline, each with its date; where he ranks, LaLiga first, one press widens it to every league.
+    await expect(root.locator(".pd-past .pd-tm")).toHaveCount(10);
+    await expect(root.locator(".pd-past")).toContainText("Last 10 starts");
+    const scope = root.getByRole("group", { name: "Ranked among" });
+    const laliga = scope.getByRole("button", { name: /LaLiga/ });
+    const all = scope.getByRole("button", { name: /All leagues/ });
+    await expect(laliga).toHaveAttribute("aria-pressed", "true");
+    const among = async () => (await root.locator(".pd-rk b").first().getAttribute("aria-label"))!.replace(/^\d+\w+ of /, "");
+    const fewer = Number(await among());
+    await all.click();
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(Number(await among())).toBeGreaterThan(fewer);
+    await expect(root.locator(".pd-rank-cols > div")).toHaveCount(3);
+    await expect(root.locator(".pd-season")).toContainText("starts");
+  });
+
+  test("shows his roles, his cards' positions and the best card to buy", async ({ page }) => {
+    await page.goto(`/players/${SLUG}`);
+    await expect(page.locator(".pd-specs .pd-role")).toHaveText("RB");
+    const roles = page.getByRole("region", { name: "Roles" });
+    await expect(roles.getByRole("img", { name: /Right-back 12, Centre-back 3/ })).toBeVisible();
+    const cards = page.getByRole("region", { name: "Card position" });
+    await expect(cards).toContainText("Defender");
+    await expect(cards).toContainText("Midfielder");
+    const buy = page.getByRole("region", { name: "Best card to buy" });
+    await expect(buy.locator(".pd-buy-row--best")).toContainText("Midfielder");
+    await expect(buy.locator(".pd-buy-row--best")).toContainText("15.6");
+    await expect(buy.locator(".pd-best")).toHaveText("Best buy");
   });
 
   test("shows saved games, source misses and absence spells without inventing missing results", async ({ page }) => {
     await page.goto(`/players/${SLUG}`);
+    // The season's totals sit in the strip under his ranks; the saved games below list each one.
+    const strip = page.locator(".pd-season");
+    await expect(strip).toContainText("one away from a ban");
+    await expect(strip).toContainText("mean miss, Sofix v Sorare");
     const history = page.getByRole("region", { name: "This season" });
-    await expect(history).toContainText("one away from a ban");
-    await expect(history).toContainText("Sofix mean miss");
-    await expect(history).toContainText("Sorare mean miss");
     await expect(history).toContainText("Started");
     await expect(history).toContainText("Came on");
     await expect(history).toContainText("Did not play");
@@ -118,7 +143,8 @@ test("the top bar's search finds a player by name, accents ignored, and opens hi
 test("his page says how often Futbol Fantasy called his start right, and what it said each game", async ({ page, request }) => {
   await resetBackend(request);
   await page.goto(`/players/${SLUG}`);
-  const calls = page.getByRole("term").filter({ hasText: "FF start calls" }).locator("..");
-  await expect(calls).toContainText("times FF called his start right");
+  const calls = page.getByRole("term").filter({ hasText: "FF start calls right" }).locator("..");
+  await expect(calls).toHaveAttribute("title", /FF is right when it gave him 50% or more and he started/);
+  await expect(calls.getByRole("definition")).toHaveText(/^\d+\/\d+$/);
   await expect(page.getByText(/FF said 95%/).first()).toBeVisible();
 });

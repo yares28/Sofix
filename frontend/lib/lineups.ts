@@ -36,6 +36,8 @@ export type LineupPlayer = {
   x?: number | null;
   y?: number | null;
   gk?: boolean;
+  /** Where the predicted eleven puts him (RB, DM, ST: backend roles.py); the eleven only. */
+  role?: string;
   /** The line he was last drawn in (alternatives only: the eleven is drawn in its rows). */
   pos?: Line;
   age?: number;

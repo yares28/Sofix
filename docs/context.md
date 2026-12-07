@@ -959,16 +959,16 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-26",
-        "note": "publish.py: Pro boards now plan on announced elevens (pro_week, pro_sheets.apply) and carry the game id; Arena/Play selection unchanged. jobs/sorare.py writes sorare_pro_inputs and pro_watch beside sorare_pro.",
+        "date": "2026-12-07",
+        "note": "7 Dec: publish.py adds each card's predicted role (FF eleven, else his usual role) to cards, playing players and score records; jobs/sorare.py reads the R2-only player_roles block; selection logic unchanged",
         "files": {
-          "backend/app/sorare/publish.py": "dd85cc1c1ea4957673e14865dba6d24cbba8a75cfcb880753a8d090dccc79c77",
+          "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "a94afafdf05414df36351d72040d29a0c70dd3776b729254476127559a499b41",
+          "backend/app/jobs/sorare.py": "f1579b229abc3b2bf1213e20c77d7f13f08ed26d7a3d65e0233c84baed8df199",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
-          "backend/tests/test_sorare_publish.py": "52929a981e167dd2f172a67ed26821e1e790ccf420b6bd29dfa3f69fc3845a1a"
+          "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
         }
       }
     },
@@ -1092,13 +1092,13 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-26",
-        "note": "publish.py: announced elevens override start chances only inside the Pro week plan; the raw forecasts saved and shown elsewhere are unchanged.",
+        "date": "2026-12-07",
+        "note": "7 Dec: forecasts carry a role field only (FF predicted eleven, else usual); raw forecast numbers unchanged",
         "files": {
-          "backend/app/sorare/publish.py": "dd85cc1c1ea4957673e14865dba6d24cbba8a75cfcb880753a8d090dccc79c77",
+          "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
           "backend/app/sorare/score_fixes.py": "9f972313b65f87a9363d87048463a709b55c74f0c2f127fbf7a63fde5b5c7c20",
           "backend/tests/test_score_fixes.py": "b7e0568bb38fead0bf658ec685af5fd34561f24940fab150fc351b9b60fb06ac",
-          "backend/tests/test_sorare_publish.py": "52929a981e167dd2f172a67ed26821e1e790ccf420b6bd29dfa3f69fc3845a1a"
+          "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
         }
       }
     },
@@ -1148,11 +1148,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-24",
-        "note": "24 Nov 2026: play.ts types each game's v3Shape; rewards unchanged",
+        "date": "2026-12-07",
+        "note": "7 Dec: play.ts adds optional role/ffRole fields for display; reward logic unchanged",
         "files": {
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
-          "frontend/lib/play.ts": "3e8c5598126eafa91bfcbe1c080f000a15f6dc8b6425532f5c699cd99e78218d",
+          "frontend/lib/play.ts": "935d84dab47da1c257c38f105016878ca13bb17e14d5ee9f5040b0b678f1811b",
           "backend/tests/test_sorare_plan_math.py": "dc78d964879a3c7dcb4d6c74b33f187abba484f6c4e711323caeb79bfec0e38a",
           "frontend/lib/play.test.ts": "d48d4572e64cdde7be66f51d5ad99b3af02f07a465b366ef360209e9c8929931"
         }
@@ -1379,11 +1379,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-06",
-        "note": "r2.py: only the R2_ONLY tuple and its comment changed (timelines_index); request/put/get unchanged",
+        "date": "2026-12-07",
+        "note": "7 Dec: r2.py adds read() for R2-only blocks and keeps player_roles and player_desk:* from deletion as blocks Neon never holds",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "d8f7c7f695b8a4a3a49980a325bed37efaa58c9ff6a52165f7b7d7c188a58f97",
+          "backend/app/services/r2.py": "27df8bcc20a92783c1af9a1b2d20f1619d98448c3094a0dc8a922ee53911f646",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "b99963c46ba2fb504326f015a6e3f1b966364706b56008934b0717d85289b0e5",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1426,10 +1426,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-12-06",
-        "note": "r2.py: timelines_index added to R2_ONLY so sync keeps the timeline store's count; read sync and list_blocks (blocks/ prefix only, so timelines/ objects are never listed or deleted)",
+        "date": "2026-12-07",
+        "note": "7 Dec: r2.py keeps the R2-only player_roles and player_desk:* blocks out of the sync's delete list",
         "files": {
-          "backend/app/services/r2.py": "d8f7c7f695b8a4a3a49980a325bed37efaa58c9ff6a52165f7b7d7c188a58f97",
+          "backend/app/services/r2.py": "27df8bcc20a92783c1af9a1b2d20f1619d98448c3094a0dc8a922ee53911f646",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }

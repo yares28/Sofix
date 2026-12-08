@@ -7,8 +7,10 @@ const TOKEN = "t".repeat(48);
 const loadSorare = vi.fn<() => Promise<Sorare | null>>();
 const loadSorareWeek = vi.fn<(slug: string) => Promise<unknown>>();
 const loadFrozenPlan = vi.fn();
-vi.mock("../../../../lib/playData", () => ({ loadSorare: () => loadSorare(), loadSorareWeek: (slug: string) => loadSorareWeek(slug), loadFrozenPlan: (...args: unknown[]) => loadFrozenPlan(...args), loadLeagueMarket: async () => [] }));
-vi.mock("../../../../lib/api", () => ({ loadGrid: async () => ({ grid: null, meta: null, error: "no grid" }) }));
+const sorareWrittenAt = vi.fn<() => Promise<string | null>>();
+vi.mock("../../../../lib/playData", () => ({ sorareWrittenAt: () => sorareWrittenAt(), loadSorare: () => loadSorare(), loadSorareWeek: (slug: string) => loadSorareWeek(slug), loadFrozenPlan: (...args: unknown[]) => loadFrozenPlan(...args), loadLeagueMarket: async () => [] }));
+let gridError: string | null = "no grid";
+vi.mock("../../../../lib/api", () => ({ loadGrid: async () => ({ grid: null, meta: null, error: gridError }) }));
 
 const { POST } = await import("./route");
 
@@ -41,6 +43,8 @@ beforeEach(() => {
   loadSorare.mockReset().mockResolvedValue(payload);
   loadSorareWeek.mockReset().mockResolvedValue(null);
   loadFrozenPlan.mockReset().mockResolvedValue(null);
+  sorareWrittenAt.mockReset().mockResolvedValue(null);
+  gridError = "no grid";
 });
 
 describe("POST /api/ext/overlay", () => {
@@ -102,6 +106,24 @@ describe("POST /api/ext/overlay", () => {
     expect(loadSorare).not.toHaveBeenCalled();
   });
 
+  it("parses the published reads once per Sorare publish, not on every call, and never keeps a failed read", async () => {
+    sorareWrittenAt.mockResolvedValue("etag-a");
+    loadSorare.mockResolvedValueOnce(null);
+    gridError = null;
+    expect((await call({ cards: [], players: ["unai-simon"] })).status).toBe(503);
+    await call({ cards: [], players: ["unai-simon"] });
+    await call({ cards: [], players: ["jan-oblak"] });
+    expect(loadSorare).toHaveBeenCalledTimes(2);
+    sorareWrittenAt.mockResolvedValue("etag-b");
+    const body = await (await call({ cards: [], players: ["unai-simon"] })).json();
+    expect(loadSorare).toHaveBeenCalledTimes(3);
+    expect(body.players["unai-simon"].x).toBe(54.5);
+    gridError = "no grid"; // LaLiga's board did not answer: asked again on the next call
+    sorareWrittenAt.mockResolvedValue("etag-c");
+    await call({ cards: [], players: ["unai-simon"] });
+    await call({ cards: [], players: ["unai-simon"] });
+    expect(loadSorare).toHaveBeenCalledTimes(5);
+  });
   it("says so when Sorare has never been synced", async () => {
     loadSorare.mockResolvedValue(null);
     expect((await call({ cards: [], players: [] })).status).toBe(503);

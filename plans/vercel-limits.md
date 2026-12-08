@@ -75,6 +75,23 @@ Last hour (8 Dec, 130 calls, 131 s of duration):
 The chances calls came in two bursts: **21 calls in 3 s at 13:11:56** (the dock's Arcade run, right after `/api/ext/arcade`) and
 12 in 45 s at 12:57 (a Sorare page scrolled). Every Sorare GraphQL answer that carries start chances becomes its own POST.
 
+### Active CPU per route, measured (Observability → Functions, the 12 hours to 14:30 on 8 Dec; Hobby shows no more than 12 h)
+
+| Route | Calls | Active CPU | Per call |
+|---|---|---|---|
+| POST /api/revalidate | 28 | **20 s** | 0.7 s: `recordQuietly()` writes today's missions log after every publish (parses `sorare` 2 MB and `missions_pool` 2.4 MB, plans every mission three ways per rarity) |
+| POST /api/ext/overlay | 27 | **13 s** | 0.5 s |
+| GET / | 5 | 7 s | 1.4 s |
+| POST /api/ext/chances | 34 | 3 s | 0.09 s: confirms it is waiting, not CPU |
+| POST /api/ext/arcade | 1 | 2.6 s | |
+| POST /api/ext/checkin | 8 | 2 s | 0.25 s (runs `recordQuietly()` too) |
+| every other route and page | ~50 | ~3 s | the deploy screenshot's pages cost 20-240 ms each now |
+
+Function P75 Active CPU 685 ms, CPU throttle P75 9%, cold starts 25%.
+
+Local benchmark of one overlay call on the real blocks (Next's cache emulated as it serves a hit, 8 Dec): 120-170 ms, of which
+70-120 ms is parsing 12.5-15.9 MB of cached JSON; with every cached value frozen, no path of the route changes them.
+
 ## Causes (extension → route)
 
 | Caller | When it fires | Route |
@@ -97,16 +114,30 @@ Estimates; the per-route Active CPU table (Observability → Functions) did not 
 | 1 | **Cacheable pages P1-P4** ([cacheable-pages.md](cacheable-pages.md)): a view comes from the CDN, a render only after a publish | the most: each render is 1-2.5 s of mostly CPU (React render) | invocations, memory | none planned (old links kept) |
 | 2 | **Overlay reads one compact block.** The refresh publishes `overlay_index` (per player slug, only the fields `overlayNumbers` draws, all leagues) so a call parses ~1 MB, not ~10 MB, and does not rank every league's market per call. A cheaper first step: keep parsed blocks in the warm instance's memory keyed by R2 version (Fluid reuses instances), after checking that no loader mutates a payload | ~half or more of each overlay call (est. 0.3-0.5 s CPU), ~27 calls an hour while sorare.com is open | memory | none: same numbers; numbers change only when the job publishes, as now |
 | 3 | **Batch start chances in `background.js`.** Gather `chances-seen` rows for 3-5 s (flush early at 500 rows or before "Read the round"/"Read Arcade's start %" finish, which already await `chanceSends`), drop rows whose value was sent in the last 5 min from any tab, then one POST. Server: run the per-game upserts and R2 PUTs together (`Promise.all`) and call `revalidateTag` once per batch (already) | small CPU (each call is mostly waiting), but **~90% of chances calls** (21 → 1-2 per burst) and most of their 71 s an hour | invocations, memory, Neon writes, R2 PUTs, page revalidations | none: every reading still reaches the app, at most 5 s later |
-| 4 | `/api/revalidate`: move `recordQuietly()` (the missions log) into the Python publish step | ~1-2 s per publish, ~20 publishes a day | | none |
+| 4 | `/api/revalidate`: the missions log (`recordQuietly()`) after every publish: measured the top route, 0.7 s a publish, ~40 s a day | ~40 s a day | Neon reads | see "Done" below: owner's choice |
 | 5 | Check-in on reload only when the version or user changed (drop `force` from `onInstalled`; keep it for a real install) | small | 5-10 calls per release day | the app's "last seen" waits for the hourly alarm after a reload |
 | 6 | `check.mjs --live`: read the budget as calls and duration, and say it is not CPU; add Provisioned Memory per day from the usage API as the CPU trend proxy (13 min of CPU per GB-h until re-measured) | 0 | a truthful alarm | none |
 
 Not recommended: longer overlay/dock intervals (they would make numbers older on screen: a coverage cut the owner has to approve),
 or turning the overlay off on some pages.
 
+## Done on 8 Dec 2026 (committed locally, not pushed)
+
+- **Fix 2, first step:** `/api/ext/overlay` keeps its fourteen parsed reads in the warm instance while the published `sorare` version
+  is the same, at most 10 minutes; a failed read is never kept (`route.test.ts`). Saves the parse, 50-80% of a warm call's CPU.
+  Numbers on screen change exactly as before: the extension already keeps each answer 15 minutes.
+- **Fix 3:** `background.js` sends start chances once per 4 s window, one call for a burst from any tab, and skips a number the app
+  got in the last 5 minutes (a failed send is sent again); `saveChances` writes each game in parallel (`extensionBackground.test.ts`).
+  Takes effect after the push and `node extension/scripts/configure.mjs` in the main folder (the extension then reloads itself).
+- **Fix 6:** `check.mjs --live` names the failure "Sofix function time" and says Active CPU is shown on the Usage page.
+
+Left for the owner to decide: **the missions log after each publish** (now the largest CPU route). Options: (a) move it into the
+Python publish step (a port of `nextDay` and `plan`, the bigger job), (b) record at most once an hour unless the day's missions
+changed (the log's forecasts for unloaded missions would then be up to an hour old before kick-off), (c) leave it. Cacheable
+pages (fix 1) remain the largest saving for page views.
+
 ## Order
 
-Fix 3 is the quickest (one function in `background.js`, one in `sorareChances.ts`) and stops the `--live` FAIL; fix 2 saves the
-most CPU of the extension path; fix 1 is the largest overall and already planned. Recommended: **2 first** (biggest CPU per
-extension call, no change on screen), with 3 in the same release of the extension (it waits for the other sessions'
-uncommitted `extension/` work to land), then P1 of cacheable pages. Each is measured after shipping with step 0's table.
+Next: the owner's choice on the missions log (fix 4), then cacheable pages P1 ([cacheable-pages.md](cacheable-pages.md)); the
+compact `overlay_index` block (fix 2's second step) only if the overlay still leads the 12-hour table after the keep ships.
+Each is measured after shipping with the Observability table above.

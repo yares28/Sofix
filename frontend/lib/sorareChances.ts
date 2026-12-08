@@ -37,14 +37,15 @@ export async function saveChances(rows: ChanceRow[], now = new Date()): Promise<
   const sql = database();
   if (!sql) throw new Error("No database configured.");
   const games = Object.entries(byGame(rows, Math.floor(now.getTime() / 1000)));
-  for (const [game, players] of games) {
+  // Each game is its own row: written together, so a batch costs the slowest game's wait, not the sum (Vercel bills the wait as memory).
+  await Promise.all(games.map(async ([game, players]) => {
     const text = JSON.stringify({ players });
     const merged = (await sql`INSERT INTO read_models (key, payload, updated_at) VALUES (${PREFIX + game}, ${text}::json, ${now.toISOString()})
       ON CONFLICT (key) DO UPDATE SET updated_at = EXCLUDED.updated_at,
         payload = jsonb_build_object('players', COALESCE(read_models.payload::jsonb -> 'players', '{}'::jsonb) || (EXCLUDED.payload::jsonb -> 'players'))::json
       RETURNING payload`) as { payload: unknown }[];
     if (merged[0]) await putBlock(PREFIX + game, merged[0].payload, now); // pages read R2 alone
-  }
+  }));
   return games.length;
 }
 

@@ -363,8 +363,9 @@ async function vercelUsage() {
   const top = [...seconds].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([route, s]) => `${route} ${Math.round(s)} s`).join(", ");
   const over = total > SOFIX_HOUR_BUDGET_S;
   console.log(`${over ? "FAIL" : "ok  "}  Sofix last hour: ${rows.length} calls, ${Math.round(total)} s of function time (budget ${SOFIX_HOUR_BUDGET_S} s)${top ? `; most: ${top}` : ""}`);
-  console.log("      Fluid Active CPU (4 h a month) is shown in your Vercel dashboard's Usage; Vercel's API keeps it for paid plans");
-  if (over) failed.push("Sofix CPU");
+  // Function time counts waiting on Neon, R2 and GitHub; Active CPU does not (8 Dec 2026: about an eighth of it, plans/vercel-limits.md).
+  console.log("      Fluid Active CPU (4 h in any 30 days, whole account) is shown in your Vercel dashboard's Usage; Vercel's API keeps it for paid plans");
+  if (over) failed.push("Sofix function time");
 }
 
 const answers = (url) => fetch(url, { signal: AbortSignal.timeout(60_000) }).then((r) => r.status < 500, () => false);

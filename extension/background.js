@@ -163,6 +163,46 @@ async function sendChances(rows) {
   }
 }
 
+// One POST per few seconds instead of one per Sorare answer (8 Dec 2026: 21 calls in 3 s while a builder loaded, plans/vercel-limits.md),
+// and a number another tab or answer already sent is not sent again for five minutes, as each tab's bridge does for itself.
+const CHANCE_BATCH_MS = 4000;
+const CHANCE_AGAIN_MS = 5 * 60 * 1000;
+const chanceSent = new Map(); // "game|player" -> { basisPoints, at }, what the app has
+let chanceQueue = new Map();
+let chanceBatch = null;
+
+function queueChances(rows) {
+  const now = Date.now();
+  for (const row of rows) {
+    const key = `${row.game}|${row.player}`;
+    const sent = chanceSent.get(key);
+    if (sent && sent.basisPoints === row.basisPoints && now - sent.at < CHANCE_AGAIN_MS) continue;
+    chanceQueue.set(key, row);
+  }
+  if (!chanceQueue.size || chanceBatch) return;
+  const batch = new Promise((resolve) => setTimeout(resolve, CHANCE_BATCH_MS)).then(sendQueuedChances);
+  chanceBatch = batch;
+  chanceSends.add(batch); // "Read the round" and "Read Arcade's start %" wait for it
+  batch.finally(() => chanceSends.delete(batch));
+}
+
+async function sendQueuedChances() {
+  const rows = [...chanceQueue.values()];
+  chanceQueue = new Map();
+  chanceBatch = null;
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    if (!(await sendChances(part))) continue; // not marked sent: the page says it again within five minutes
+    const at = Date.now();
+    for (const row of part) {
+      const key = `${row.game}|${row.player}`;
+      chanceSent.delete(key);
+      chanceSent.set(key, { basisPoints: row.basisPoints, at });
+    }
+  }
+  while (chanceSent.size > 5000) chanceSent.delete(chanceSent.keys().next().value);
+}
+
 /**
  * "Read the round" on the app's Lineups page: each match's Sorare page is opened in a background tab, one at a time, left to load
  * (its starting chances reach the app through `chances-seen`), and closed. Answers how many players each match's page gave.
@@ -408,11 +448,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const rows = cleanChances(message.rows);
     const games = Array.isArray(message.games) ? message.games.filter((game) => typeof game === "string").slice(0, 100) : [];
     roundTabs.get(sender.tab.id)?.(rows, games);
-    if (rows.length) {
-      const sending = sendChances(rows);
-      chanceSends.add(sending);
-      sending.finally(() => chanceSends.delete(sending));
-    }
+    queueChances(rows);
     return;
   }
   if (message?.type === "overlay-numbers") {

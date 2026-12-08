@@ -530,7 +530,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Response/cache:** 200 ok plus requested numbers/plan/missions/worth/profile; 400 invalid, 401 auth, 503 Sorare unsynced; no-store.
 
-**Effects and failure boundaries:** Reads cached league/Sorare blocks and exact-week archives, optional missions and Pro rebuild. No explicit route write. Token gating does not prove signed-in account equals owner; profile/plan week resolution must retain its documented exceptions.
+**Effects and failure boundaries:** Reads cached league/Sorare blocks and exact-week archives, optional missions and Pro rebuild. A warm instance keeps the fourteen always-read blocks parsed while the published `sorare` version is unchanged, at most 10 minutes; a failed read is never kept (plans/vercel-limits.md). No explicit route write. Token gating does not prove signed-in account equals owner; profile/plan week resolution must retain its documented exceptions.
 
 **Evidence limit:** inspected handler behavior, not live endpoint proof. Imported validators/loaders define nested schemas and underlying reads; uncaught errors may use framework responses. Do not invoke a write/dispatch merely because this reference documents it.
 
@@ -853,6 +853,7 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | document (check authority) | `plans/strategies-decision-board.md` | [open](../plans/strategies-decision-board.md) |
 | document (check authority) | `plans/strategies-podium-charts.md` | [open](../plans/strategies-podium-charts.md) |
 | document (check authority) | `plans/unshipped-commit-review.md` | [open](../plans/unshipped-commit-review.md) |
+| document (check authority) | `plans/vercel-limits.md` | [open](../plans/vercel-limits.md) |
 | document (check authority) | `plans/xs-ahead.md` | [open](../plans/xs-ahead.md) |
 | document (check authority) | `plans/xscore-versions.md` | [open](../plans/xscore-versions.md) |
 | document (check authority) | `plans/xscore.md` | [open](../plans/xscore.md) |
@@ -1205,11 +1206,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-23",
-        "note": "restoreFrozenPlan now also restores each game's team and opponent crests by club name from the payload's weeks and market rows (presentation only; forecasts, sides and opponents unchanged; a club seen nowhere keeps none)",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: playData.ts only exports sorareWrittenAt; week resolution unchanged",
         "files": {
           "frontend/lib/playerForecasts.ts": "f49dbdf83c84b0630d251cb153e027d935eb92f628e426edbed77e4fa8566a8e",
-          "frontend/lib/playData.ts": "b99963c46ba2fb504326f015a6e3f1b966364706b56008934b0717d85289b0e5",
+          "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/frozenPlan.ts": "7f2aecd4c0b2840612d9a160ebb2d5f2a8ca4311cd92d27733b24d71121bdbc2",
           "frontend/lib/playerForecasts.test.ts": "f54ad0aeb5f3ddb87caea2f8a91456341156fb4f5dc07be75536f65eee67a38e"
         }
@@ -1379,13 +1380,13 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "7 Dec: r2.py adds read() for R2-only blocks and keeps player_roles and player_desk:* from deletion as blocks Neon never holds",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: playData.ts only exports sorareWrittenAt; no publication change",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
           "backend/app/services/r2.py": "27df8bcc20a92783c1af9a1b2d20f1619d98448c3094a0dc8a922ee53911f646",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
-          "frontend/lib/playData.ts": "b99963c46ba2fb504326f015a6e3f1b966364706b56008934b0717d85289b0e5",
+          "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
           "backend/tests/test_publish.py": "5f85c01621794988aa5262a31d69678e15b738a038b4ac3fbd1b0600c6942dad",
           "frontend/lib/r2.test.ts": "22c4e3ceec84a69c1df22c0014f1197d9281620da3df3d08f8fd861d32cf99f4"
@@ -1693,16 +1694,16 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "Arcade watch also works the dock's plan out ahead while a sorare.com tab is in front and the plan is over ten minutes old; no new Sorare action, Sofix's numbers still cached ARCADE_APP_MS",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: background.js batches start-chance POSTs (4 s window, 5-minute resend rule across tabs); extensionBackground.test covers burst, dedupe, failure resend, Read the round",
         "files": {
-          "extension/background.js": "2b639881b20447427a7380ba21dd1b189a9235cf1a41afde4a99c7ce871ab818",
+          "extension/background.js": "eed8d134e848c8832ebd1b85a3de7838f8c9edc23a27c17f8452bb9e7303f4c7",
           "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
           "extension/manifest.template.json": "910b5c3c3b72462d7743a45e66cb6b75070abea6b23c94042d32be1bddfdff46",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",
           "frontend/lib/apply.test.ts": "4c16ba9e8d5c575f719801523a211f25f751e2d36f33d6a211f7adb974675579",
           "frontend/lib/extensionBridge.test.ts": "51657336068a23031e7eaf97dfa60102c17aab375f8a4b32213e85e2e2941046",
-          "frontend/lib/extensionBackground.test.ts": "11921a46f8efb41f1446ad6c435feedc714655e08910e0055c80e80d3062e8ac"
+          "frontend/lib/extensionBackground.test.ts": "50fbc3249caa848a6320e8428a99136acf18b530b7c8feb728ee4fb3d1261302"
         }
       }
     },
@@ -2667,12 +2668,12 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-11-03",
-        "note": "a page naming no week also reads the week being played (cached frozen plan); a card's game in it still ahead comes first (plans/overlay-v2.md 1.7.3)",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: route keeps parsed reads per sorare version (10 min cap), never a read without Sorare or LaLiga's board; route.test covers keep, version change and failed reads",
         "files": {
-          "frontend/app/api/ext/overlay/route.ts": "14e86d810781f0d5ead531ef4c2c82d9fc66001ff7a131178cbe759397e4453d",
+          "frontend/app/api/ext/overlay/route.ts": "87c42081ea1dd4c016ec286454399d3c070cbe0e6a2f3243ae58ce74a41039de",
           "frontend/lib/extAuth.ts": "1e2d54d7bbf2495f7d64e7bb7174fa96a39eecbcd3ece614be9b9cd0ee06cd9c",
-          "frontend/app/api/ext/overlay/route.test.ts": "584c1a7c5920027512051ac4f98363092b5d550dcf9a66088e856b6de327a799"
+          "frontend/app/api/ext/overlay/route.test.ts": "fdf1866ee32b7493c940d69ed4f526290af95316389ca348ba3b810b8b6b6f8a"
         }
       }
     },

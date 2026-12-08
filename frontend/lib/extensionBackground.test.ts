@@ -675,18 +675,52 @@ describe("Sorare's starting chances, kept beyond the tab (plans/sorare-start-cha
   const from = (tab: number) => ({ id: "sofix", tab: { id: tab }, url: "https://sorare.com/football/players/a" });
 
   it("sends a page's readings to the app with the extension's token, and nothing that is not a reading", async () => {
+    vi.useFakeTimers();
     const w = load();
     await w.send({ type: "chances-seen", games: [GAME], rows: [
       { game: GAME, player: "a", basisPoints: 8000 }, { game: GAME, player: "b", basisPoints: 0 },
       { game: "Game:nope", player: "a", basisPoints: 1 }, { game: GAME, player: "c", basisPoints: null }, { game: GAME, player: "d", basisPoints: 10001 },
     ] });
-    await vi.waitFor(() => expect(w.calls).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(w.calls).toHaveLength(1);
     expect(w.calls[0]?.url).toBe(`${APP}/api/ext/chances`);
     expect(w.calls[0]?.init.headers.Authorization).toBe(`Bearer ${TOKEN}`);
     expect(JSON.parse(w.calls[0]?.init.body ?? "{}")).toEqual({ version: 1, rows: [{ game: GAME, player: "a", basisPoints: 8000 }, { game: GAME, player: "b", basisPoints: 0 }] });
     await w.send({ type: "chances-seen", games: [GAME], rows: [] }); // Sorare has no number yet: nothing to save
     await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: "a", basisPoints: 8000 }] }, { id: "sofix", tab: { id: 9 }, url: "https://evil.test/" });
+    await vi.advanceTimersByTimeAsync(5000);
     expect(w.calls).toHaveLength(1);
+  });
+
+  it("sends a burst of answers from any tab as one call, and a number the app already has only after five minutes", async () => {
+    vi.useFakeTimers();
+    const w = load();
+    const rows = () => w.calls.map((call) => (JSON.parse(call.init.body) as { rows: unknown[] }).rows);
+    for (let i = 0; i < 20; i++) await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: `p${i}`, basisPoints: 100 * i }] }, from(7 + (i % 2)));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(w.calls).toHaveLength(1);
+    expect(rows()[0]).toHaveLength(20);
+    // The same numbers again, from another tab: the app has them. A changed one goes, alone.
+    await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: "p1", basisPoints: 100 }, { game: GAME, player: "p2", basisPoints: 9000 }] }, from(9));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(rows()).toHaveLength(2);
+    expect(rows()[1]).toEqual([{ game: GAME, player: "p2", basisPoints: 9000 }]);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: "p1", basisPoints: 100 }] }, from(9));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(rows()[2]).toEqual([{ game: GAME, player: "p1", basisPoints: 100 }]);
+  });
+
+  it("sends a reading again when the app did not take it", async () => {
+    vi.useFakeTimers();
+    const w = load();
+    w.respondWith(() => ({ ok: false, status: 503, body: { ok: false } }));
+    await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: "a", basisPoints: 8000 }] }, from(7));
+    await vi.advanceTimersByTimeAsync(4000);
+    w.respondWith(() => ({ ok: true, status: 200, body: { ok: true } }));
+    await w.send({ type: "chances-seen", games: [GAME], rows: [{ game: GAME, player: "a", basisPoints: 8000 }] }, from(8));
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(w.calls).toHaveLength(2);
   });
 
   it("reads a round one background tab at a time, closes each once Sorare's page has answered, and says what each match gave", async () => {
@@ -704,7 +738,9 @@ describe("Sorare's starting chances, kept beyond the tab (plans/sorare-start-cha
     await vi.advanceTimersByTimeAsync(12100); // its page never answers: it is given up on, and counted as nothing
     expect(await answer).toEqual({ ok: true, state: "ok", read: { [GAME]: 2, [OTHER]: 0 } });
     expect(w.removed).toEqual([101, 102]);
-    expect(w.calls.filter((call) => call.url.endsWith("/api/ext/chances"))).toHaveLength(2);
+    const sent = w.calls.filter((call) => call.url.endsWith("/api/ext/chances")); // both answers of the first page, in one call
+    expect(sent).toHaveLength(1);
+    expect((JSON.parse(sent[0]!.init.body) as { rows: unknown[] }).rows).toHaveLength(3);
   });
 
   it("opens nothing when signed out, for an address that is not the app, or for a list that is not games", async () => {

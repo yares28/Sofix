@@ -6,7 +6,7 @@ import { loadMissions } from "../../../../lib/missionsData";
 import { loadMissionPool } from "../../../../lib/missionsPool";
 import { missionsToday } from "../../../../lib/missionsToday";
 import { scoringWeek, weekPlan } from "../../../../lib/play";
-import { loadFrozenPlan, loadLeagueMarket, loadPlayerForecasts, loadProRebuild, loadSorare, loadSorareWeek } from "../../../../lib/playData";
+import { loadFrozenPlan, loadLeagueMarket, loadPlayerForecasts, loadProRebuild, loadSorare, loadSorareWeek, sorareWrittenAt } from "../../../../lib/playData";
 import { planPlayer } from "../../../../lib/playerPage";
 import { weekContext } from "../../../../lib/weeks";
 import { marketForWeek } from "../../../../lib/playerForecasts";
@@ -19,14 +19,33 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
+const everyRead = () => Promise.all([
+  loadSorare(), loadGrid(), loadGrid("PL"), loadGrid("BL1"), loadGrid("FL1"), loadLeagueMarket("PL"), loadLeagueMarket("BL1"), loadLeagueMarket("FL1"), loadGrid("CL"), loadGrid("EL"), loadLeagueMarket("CL"), loadLeagueMarket("EL"), loadGrid("CONF"), loadLeagueMarket("CONF"),
+]);
+// Parsing these reads (about 12 MB of JSON from Next's cache) was most of a call's CPU (plans/vercel-limits.md, 8 Dec 2026), and a
+// Sorare page asks many times in a few minutes. A warm instance keeps them parsed while the published Sorare block is the same one,
+// at most KEEP_MS (a block written without it, such as a league's market, shows within that). Nothing here changes them.
+const KEEP_MS = 10 * 60_000;
+let kept: { version: string; at: number; reads: ReturnType<typeof everyRead> } | null = null;
+
+async function reads(now = Date.now()) {
+  const version = await sorareWrittenAt().catch(() => null);
+  if (!version) return everyRead();
+  if (kept?.version === version && now - kept.at < KEEP_MS) return kept.reads;
+  const fresh = { version, at: now, reads: everyRead() };
+  kept = fresh;
+  // A failed read is never kept: the next call asks again.
+  const [sorare, laliga] = await fresh.reads;
+  if ((!sorare || laliga.error) && kept === fresh) kept = null;
+  return fresh.reads;
+}
+
 export async function POST(request: NextRequest) {
   if (!authorised(request)) return NextResponse.json({ ok: false, error: "Not authorised." }, { status: 401, headers: NO_STORE });
   const parsed = OverlayRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Bad request." }, { status: 400, headers: NO_STORE });
 
-  const [sorare, loaded, pl, bl, fl, plPlayers, blPlayers, flPlayers, cl, el, clPlayers, elPlayers, conf, confPlayers] = await Promise.all([
-    loadSorare(), loadGrid(), loadGrid("PL"), loadGrid("BL1"), loadGrid("FL1"), loadLeagueMarket("PL"), loadLeagueMarket("BL1"), loadLeagueMarket("FL1"), loadGrid("CL"), loadGrid("EL"), loadLeagueMarket("CL"), loadLeagueMarket("EL"), loadGrid("CONF"), loadLeagueMarket("CONF"),
-  ]);
+  const [sorare, loaded, pl, bl, fl, plPlayers, blPlayers, flPlayers, cl, el, clPlayers, elPlayers, conf, confPlayers] = await reads();
   if (!sorare) return NextResponse.json({ ok: false, error: "Sorare has not been synced yet." }, { status: 503, headers: NO_STORE });
 
   // A page about a finished gameweek the job kept apart (and the page no longer holds) is answered from that copy; one

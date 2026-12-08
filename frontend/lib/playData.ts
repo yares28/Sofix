@@ -28,7 +28,8 @@ const sorarePart = unstable_cache(
 );
 
 /** The model's current version; an hour under the `sorare` tag, which a run's end drops (POST /api/revalidate). */
-const sorareWrittenAt = cache(async (): Promise<string | null> => blockVersion("sorare"), ["sorare-version-v1"], { tags: [SORARE_TAG], revalidate: 3600 });
+/** The published Sorare block's version (its R2 ETag): it changes with every publish of the refresh. */
+export const sorareWrittenAt = cache(async (): Promise<string | null> => blockVersion("sorare"), ["sorare-version-v1"], { tags: [SORARE_TAG], revalidate: 3600 });
 
 /**
  * The Sorare gameweek the job published (`read_models` key `sorare`). Everything on the page — the plans,

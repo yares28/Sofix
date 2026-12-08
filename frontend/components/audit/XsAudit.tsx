@@ -5,6 +5,8 @@ import replay from "../../lib/data/sofix_v1_replay.json";
 import { percent, type Versus, type VersusSide } from "../../lib/audit";
 import { DEFAULT_XS, replayRates, shownXs, starterRates, XS_ABOUT, XS_KEY, XS_VERSIONS, type Band, type XsVersion } from "../../lib/xs";
 import VersusAudit from "./VersusAudit";
+import WhyMissed from "./WhyMissed";
+import type { Misses } from "../../lib/misses";
 
 const BANDS: Band[] = [7, 10, 15];
 const latest = replay.phases.at(-1)!;
@@ -20,7 +22,7 @@ const within = (side: VersusSide, band: Band) => (band === 7 ? side.within : ban
  * replay, starters and substitutes, within ±7, ±10 or ±15; the one the switch shows is marked. Picking a version (a row or the
  * menu) fills the section under it with that version's own numbers.
  */
-export default function XsAudit({ versions, fallback, updated }: { versions: Partial<Record<XsVersion, Versus>>; fallback: Versus; updated: ReactNode }) {
+export default function XsAudit({ versions, fallback, updated, misses = null }: { versions: Partial<Record<XsVersion, Versus>>; fallback: Versus; updated: ReactNode; misses?: Misses | null }) {
   const [band, setBand] = useState<Band>(7);
   const [inUse, setInUse] = useState<XsVersion>(DEFAULT_XS);
   const [chosen, setChosen] = useState<XsVersion>(DEFAULT_XS);
@@ -87,6 +89,7 @@ export default function XsAudit({ versions, fallback, updated }: { versions: Par
         </label>
       </div>
       <VersusAudit versus={versions[chosen] ?? fallback} updated={updated} label={versions[chosen] ? `Sofix ${chosen}` : "Sofix"} />
+      <WhyMissed misses={misses} version={chosen} />
     </>
   );
 }

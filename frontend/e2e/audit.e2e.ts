@@ -222,6 +222,33 @@ test("every xS version is compared within 7, 10 and 15 points, and picking one f
   }
 });
 
+test("why xS missed follows the version picked: its causes ranked, each week's share and the latest misses drawn as cards", async ({ page, request }) => {
+  await resetBackend(request, "audit-enough");
+  await page.goto("/audit?w=2026-10-09");
+  await page.getByRole("combobox", { name: "Version" }).selectOption("v2");
+  const why = page.getByRole("region", { name: "Why Sofix v2 missed" });
+  await expect(why).toContainText("60 of 200 games off by more than 10");
+  const causes = why.getByRole("list", { name: "Causes, most misses first" }).getByRole("button");
+  await expect(causes).toHaveText(["A goal, assist or clean sheet50%", "The scoreline ran away33%", "Played another role17%"]);
+  await expect(causes.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(why.locator(".wm-figures")).toContainText("30misses675points off0%xS too high");
+  await expect(why.locator(".wm-weeks li")).toHaveCount(2);
+  await expect(why.locator(".wm-weeks li").nth(0)).toHaveAttribute("title", "GW 11: 67% of 30 misses");
+  await causes.nth(2).click();
+  await expect(causes.nth(2)).toHaveAttribute("aria-pressed", "true");
+  const latest = why.getByRole("list", { name: "Latest misses: Played another role" });
+  await expect(latest.getByRole("link", { name: "Santi Comesaña", exact: true })).toHaveAttribute("href", "/players/santi-comesana");
+  await expect(latest).toContainText("Right mid, not Central mid"); // the role he played, then his usual one
+  await expect(latest).toContainText("xS 5633");
+  await page.getByRole("combobox", { name: "Version" }).selectOption("v1");
+  await expect(page.getByRole("region", { name: "Why Sofix v1 missed" })).toContainText("No game of Sofix v1 has been checked against its kept timeline yet.");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(await smallText(page, width === 390 ? 10 : 11)).toEqual([]);
+  }
+});
+
 test("saved weeks survive without Chrome on Audit · Rewards and Cards, beside the plan frozen at lock", async ({ page, request }) => {
   const card = sorare.collection![0]!;
   const start = `${new Date().getUTCFullYear()}-08-01T14:00:00Z`;

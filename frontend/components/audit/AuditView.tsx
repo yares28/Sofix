@@ -17,6 +17,7 @@ import XscoreModel from "./XscoreModel";
 import type { SavedWeek } from "../../lib/myWeeks";
 import PlayerScores from "./PlayerScores";
 import type { PlayerScoreWeek } from "../../lib/audit";
+import type { Misses } from "../../lib/misses";
 
 export type AuditShow = "xscore" | "starts" | "lineups" | "strategies" | "rewards" | "missions";
 
@@ -35,6 +36,7 @@ export default function AuditView({
   plansHref,
   missionOutcomes,
   yourSeason = null,
+  misses = null,
 }: {
   data: Audit | null;
   now: Date;
@@ -53,6 +55,8 @@ export default function AuditView({
   missionOutcomes?: MissionOutcome[];
   /** Rewards: your season card, under what you won (owner, 2 Nov 2026: moved here from the Recap). */
   yourSeason?: ReactNode;
+  /** Audit · xS: why each saved xS missed (`xs_misses`). */
+  misses?: Misses | null;
 }) {
   if (!data) {
     return (
@@ -69,7 +73,7 @@ export default function AuditView({
   if (show === "xscore") {
     return (
       <>
-        <XsAudit versions={data.versions ?? {}} fallback={data.versus} updated={updated} />
+        <XsAudit versions={data.versions ?? {}} fallback={data.versus} updated={updated} misses={misses} />
         <XscoreModel live={data.xscore.models} />
         {league ? <LeagueAudit data={league} /> : null}
         <MatchAudit data={data.matches} />

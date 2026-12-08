@@ -451,6 +451,17 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/player-sheets") return send(res, 200, { success: true, data: playerSheets });
   if (req.method === "GET" && url.pathname === "/api/stat-charts") return send(res, 200, { success: true, data: statCharts() });
   if (req.method === "GET" && url.pathname === "/api/my-weeks") return send(res, 200, { success: true, data: state.myWeeks ?? [] });
+  // Why xS missed (lib/missesData.ts): Sofix v2 and v0 over two gameweeks; v1 and v3 checked against nothing yet.
+  if (req.method === "GET" && url.pathname === "/api/xs-misses") {
+    const lock = (n) => new Date(Date.now() - n * DAY).toISOString();
+    const one = (slug, name, xs, score, extra = {}) => ({ slug, name, pic: null, pos: "MID", team: "Villarreal CF", teamCrest: null,
+      opponent: "Getafe CF", opponentCrest: null, kickoff: lock(6), xs, score, mins: 90, role: "CM", usual: "CM", ...extra });
+    const version = (decisive, flow, role) => ({ cases: 200, missed: decisive + flow + role, causes: { decisive: [decisive, decisive * 22.5, 0], flow: [flow, flow * 14, flow - 2], role: [role, role * 12.4, 3] },
+      weeks: [{ week: 11, lock: lock(14), cases: 90, causes: { decisive: 20, flow: 10 } }, { week: 12, lock: lock(7), cases: 110, causes: { decisive: decisive - 20, flow: flow - 10, role } }] });
+    const examples = { decisive: [one("juan-marcos-foyth", "Juan Foyth", 41.2, 78.4)], flow: [one("pape-gueye", "Pape Gueye", 58, 31.5)],
+      role: [one("santi-comesana", "Santi Comesaña", 55.5, 33, { role: "RM", usual: "CM", mins: 64 })] };
+    return send(res, 200, { success: true, data: { limit: 10, early: 60, versions: { v0: version(50, 40, 10), v2: version(30, 20, 10) }, examples: { v0: examples, v2: examples } } });
+  }
   // The player desk (lib/playerDeskData.ts): Foyth's last starts, roles, cards of two positions and the best one to buy. One club of the
   // sheets is out of LaLiga, so the ranks' two scopes differ.
   const desk = url.pathname.match(/^\/api\/player-desk\/([a-z0-9-]+)$/);

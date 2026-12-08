@@ -108,12 +108,15 @@ def predicted(rows: Sequence[tuple[str, Sequence[Any]]]) -> dict[str, str]:
 
 
 def level_of(timeline: Iterable[Mapping[str, Any]]) -> float:
-    """The decisive level a game's checkpoints add up to: 35 at kick-off, moved by each `level_score` change."""
+    """The decisive level a game's checkpoints add up to: 35, moved by each decisive action. A change's `totalScore` is its
+    all-around points (`statValue` x `points`) plus the level it moves: a goal +25 (+10 from a level already high), a red card -20,
+    a clean sheet lost again -25 (checked on every kept change, 8 Dec 2026). `level_score` itself only states the 35."""
     return 35.0 + sum(
-        float(change.get("points") or 0.0)
+        float(change.get("totalScore") or 0.0)
+        - float(change.get("statValue") or 0.0) * float(change.get("points") or 0.0)
         for point in timeline
         for change in point.get("statChanges") or []
-        if change.get("stat") == "level_score"
+        if change.get("stat") != "level_score"
     )
 
 

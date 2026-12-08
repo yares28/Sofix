@@ -4,6 +4,7 @@ import AuditView, { type AuditShow } from "./AuditView";
 import SiteNav from "../SiteNav";
 import { loadGrid } from "../../lib/api";
 import { loadAudit } from "../../lib/auditData";
+import { loadMisses } from "../../lib/missesData";
 import { loadAuditStartRecord, loadSorare, loadSorareSummary } from "../../lib/playData";
 import type { LeagueAudit } from "../../lib/leagueAudit";
 import { loadSystem } from "../../lib/system";
@@ -24,7 +25,7 @@ export type AuditSearchParams = Promise<Record<string, string | string[] | undef
 export default async function AuditPlace({ show, searchParams }: { show: AuditShow; searchParams?: AuditSearchParams }) {
   await connection(); // "updated 2 h ago" reads the clock
   // Everything the view needs is read at once: one wait, not one after another.
-  const [data, { grid, meta }, system, league, sorare, loadedLog, myWeeks] = await Promise.all([
+  const [data, { grid, meta }, system, league, sorare, loadedLog, myWeeks, misses] = await Promise.all([
     loadAudit(show !== "starts" && show !== "strategies" && show !== "missions"),
     loadGrid(),
     loadSystem(),
@@ -32,6 +33,7 @@ export default async function AuditPlace({ show, searchParams }: { show: AuditSh
     show === "starts" ? null : show === "xscore" ? loadSorare({ market: false }) : loadSorareSummary(),
     show === "missions" ? loadMissionLog() : [],
     show === "rewards" || show === "lineups" || show === "strategies" ? myWeeksQuietly() : null,
+    show === "xscore" ? loadMisses() : null,
   ]);
   const params = await searchParams ?? {};
   const resultGw = sorare?.timeline.find(w => w.slug === params.resultsGw)?.id;
@@ -82,7 +84,7 @@ export default async function AuditPlace({ show, searchParams }: { show: AuditSh
     <>
       <SiteNav meta={meta} system={system} week={show === "xscore" ? week : undefined} />
       <main className={show === "starts" ? "au au-starts-page" : "au"}>
-        <AuditView yourSeason={show === "rewards" ? <YourSeason saved={myWeeks} now={new Date().toISOString()} compare={false} /> : null} missionOutcomes={outcomes} plansHref={plansHref} data={data} now={new Date()} league={league} show={show} season={season} saved={saved} pics={pics} playerWeek={playerWeek} playerWeekNumber={week.current?.number ?? null} playerWeeks={playerWeeks} startParams={Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "string" ? value : undefined]))} />
+        <AuditView misses={misses} yourSeason={show === "rewards" ? <YourSeason saved={myWeeks} now={new Date().toISOString()} compare={false} /> : null} missionOutcomes={outcomes} plansHref={plansHref} data={data} now={new Date()} league={league} show={show} season={season} saved={saved} pics={pics} playerWeek={playerWeek} playerWeekNumber={week.current?.number ?? null} playerWeeks={playerWeeks} startParams={Object.fromEntries(Object.entries(params).map(([key, value]) => [key, typeof value === "string" ? value : undefined]))} />
         {show === "missions" ? <div className="pd-wrap">{owned.map((rarity) => <MissionHistory key={rarity} title={`${RARITY_NAME[rarity]} history`} days={missionHistories.find(h => h.rarity === rarity)!.recent} rarity={rarity} collection={sorare?.collection ?? []} />)}</div> : null}
       </main>
     </>

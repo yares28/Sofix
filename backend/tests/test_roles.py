@@ -71,7 +71,16 @@ def _game(date: str, start: list[list[str]], scores: dict[str, tuple[float, int,
             slug: {
                 "score": score,
                 "mins": mins,
-                "tl": [{"statChanges": [{"stat": "level_score", "points": level}]}] if mins else [],
+                "tl": [
+                    {
+                        "statChanges": [
+                            {"stat": "level_score", "statValue": 0.0, "points": 0.0, "totalScore": 35.0},
+                            {"stat": "goals", "statValue": 1.0 if level else 0.0, "points": 0.0, "totalScore": level},
+                        ]
+                    }
+                ]
+                if mins
+                else [],
             }
             for slug, (score, mins, level) in scores.items()
         },
@@ -118,3 +127,20 @@ def test_predicted_names_futbol_fantasy_players_by_their_site_id() -> None:
     ]
     named = roles.predicted(rows)
     assert named["rb"] == "RB" and named["lm"] == "LM" and named["9"] == "ST" and named["1"] == "GK"
+
+
+def test_level_of_reads_the_level_each_decisive_action_moves_not_its_all_around_points() -> None:
+    timeline = [
+        {"minute": 0, "statChanges": [{"stat": "level_score", "statValue": 0.0, "points": 0.0, "totalScore": 35.0}]},
+        {"minute": 30, "statChanges": [{"stat": "accurate_pass", "statValue": 2.0, "points": 0.1, "totalScore": 0.2}]},
+        {"minute": 64, "statChanges": [{"stat": "goals", "statValue": 1.0, "points": 0.0, "totalScore": 25.0}]},
+        {
+            "minute": 60,
+            "statChanges": [{"stat": "clean_sheet_60", "statValue": 1.0, "points": 10.0, "totalScore": 10.0}],
+        },
+        {"minute": 80, "statChanges": [{"stat": "red_card", "statValue": 1.0, "points": 0.0, "totalScore": -20.0}]},
+    ]
+    assert (
+        roles.level_of(timeline) == 40.0
+    )  # 35 + 25 for the goal - 20 for the red card; passes and a defender's clean sheet are all-around
+    assert roles.level_of([]) == 35.0

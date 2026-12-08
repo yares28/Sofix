@@ -507,3 +507,14 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   the player page's hero; the page's first section as on the canvas: hero, dark next-game panel, timeline, ranks (LaLiga / all
   leagues), season strip, Roles, Card position, Best card to buy. xS itself is not moved by role yet: that waits for its replay, as B
   and C. Tests: `test_player_desk.py`, `test_roles.py`, `playerDesk.test.ts`, `player.e2e.ts`.
+- **L, why xS missed (8 Dec 2026):** `backend/app/sorare/misses.py`, run by the timelines job after the player desk, joins each
+  `score_record:<week>`'s pre-lock number of each version to the kept timeline and gives every miss of more than 10 one cause, in
+  this order: came on (a bet start that came on), subbed off before 60', decisive (level above 35 and xS too low), mistake (level
+  below 35 and xS too high), unmade (v3's decisive chance above half, none made), role (not his usual role), flow (final margin of 2
+  or more against the direction of the miss), none. Game flow uses the final margin: no pre-game expectation is kept for finished
+  games. Published R2-only as `xs_misses` (per version: causes with misses, points off and xS-too-high share; per gameweek; six
+  latest misses per cause as cards). On Audit · xScore under Sofix against Sorare, following the version picked. Local data, v3:
+  2,138 of 5,132 games missed; decisive 842, none 620, flow 260, role 122, mistake 110, came on 109, subbed off 74, unmade 1. The
+  decisive level (`roles.level_of`) read only `level_score` points, always 0; it is now 35 plus each change's total minus its
+  all-around part, which also takes decisive points out of the all-around per 90 by role (F). Tests: `test_misses.py`,
+  `test_roles.py`, `misses.test.ts`, `audit.e2e.ts` ("why xS missed").

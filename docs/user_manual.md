@@ -713,6 +713,14 @@ overall and per position, and **The same games, three ways** lists the share wit
 starters, each position and substitutes, then week by week. The old **Sorare vs Sofix** tab is this view now (its address lands
 here). The better-of-two figures are gone from the page.
 
+**Why Sofix missed** (since 8 Dec 2026, [plan](../plans/score-timelines.md) L) follows the xS version picked above: every game
+where that version's pre-lock number was more than 10 points off is given one cause from the game's kept timeline, checked in this
+order: came on (a substitute it expected to start, judged on his coming-on number), subbed off before the hour, a decisive action
+(goal, assist, red card, lost clean sheet) moved the score, an error cost it, a decisive action it expected was not made (v3), he
+played another role than his usual one, the final margin went against his side's flow, or nothing in the timeline explains it.
+Tapping a cause shows its rule, its misses, points off and how often xS was too high, its share of each gameweek's misses, and
+the latest misses as cards (the role ones say "Right mid, not Central mid"). Published by the daily timelines job (`xs_misses`).
+
 Under it, **Past games, replayed** is a replay of two LaLiga seasons: every game predicted from the weeks before it only (9,190 starts
 to 20 Sep).
 

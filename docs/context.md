@@ -311,7 +311,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Response/cache:** 200 {revalidated:true}, 401 wrong credential, 503 unconfigured; success no-store.
 
-**Effects and failure boundaries:** Invalidates football, system, Sorare, saved-week and mission tags; schedules recordQuietly after response. Vercel deployment protection is separate from this bearer check.
+**Effects and failure boundaries:** Invalidates football, system, Sorare, saved-week and mission tags; schedules recordAfterPublish after response: the missions log at most once an hour, on every publish while a candidate's game kicks off within the hour, and always for a day not yet recorded (`read_models` key `missions_recorded`, plans/vercel-limits.md). Vercel deployment protection is separate from this bearer check.
 
 **Evidence limit:** inspected handler behavior, not live endpoint proof. Imported validators/loaders define nested schemas and underlying reads; uncaught errors may use framework responses. Do not invoke a write/dispatch merely because this reference documents it.
 
@@ -1747,10 +1747,10 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-10-29",
-        "note": "Source-inspected boundaries; referenced suites are evidence locations, not a claim of live verification.",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: recordAfterPublish gates the post-publish log (hourly, every publish within an hour of a candidate kick-off, new day always); missionLogGate.test covers it; SQL checked on Sofix B",
         "files": {
-          "frontend/lib/missionLog.ts": "3df75f1d6e635861c7cf91fcb241786b696e35f9e6125892b0b58c24c742a6bc",
+          "frontend/lib/missionLog.ts": "87b8e60ba5b9dac6e4265e4ba0b070de1e86c5d1d318466fa3764b425b1c1aa3",
           "frontend/lib/missionStore.ts": "f46a2fac065d8befeaecc39b0f148266d55463ba27611e8bc92e6147963a317a",
           "frontend/lib/missionEdits.ts": "65d2b754e926eb544480c1b26c6c8a2ff10e5d8c26b43ebd1b4e330e1836cf10",
           "frontend/lib/missionStore.test.ts": "0ea7bae77e7eec6ad1140443db10b221088799ee05a0068f1e4f12743d0ae780",
@@ -2094,11 +2094,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-10-29",
-        "note": "Route source inspected; schema helpers remain authoritative. No endpoint invocation or live authorization test.",
+        "date": "2026-12-08",
+        "note": "8 Dec 2026: after() now runs recordAfterPublish (hourly gate with kick-off exception); route.test mocks it",
         "files": {
-          "frontend/app/api/revalidate/route.ts": "47f7307d316a24cc415e92873801a9bb7c087c4cf95abb0a934210608e61e4d9",
-          "frontend/app/api/revalidate/route.test.ts": "745936006cd060b3ef1d696594808d199223d06cd4fee12775f0c1eccec0e954"
+          "frontend/app/api/revalidate/route.ts": "38e48f58d7e642576043e4418bb1c5418c7979c452375be10746af8ccdd49919",
+          "frontend/app/api/revalidate/route.test.ts": "e3a0801cfff31995313e2a4dce609ec56d84ece8c5a59038045097ea9ace5d8e"
         }
       }
     },

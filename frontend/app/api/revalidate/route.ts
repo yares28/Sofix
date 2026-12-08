@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { after, NextResponse, type NextRequest } from "next/server";
-import { recordQuietly } from "../../../lib/missionLog";
+import { recordAfterPublish } from "../../../lib/missionLog";
 import { MISSIONS_TAG } from "../../../lib/missions";
 import { SORARE_TAG } from "../../../lib/play";
 import { GRID_TAG } from "../../../lib/refresh";
@@ -34,6 +34,6 @@ export async function POST(request: NextRequest) {
   revalidateTag(SORARE_TAG);
   revalidateTag(MY_WEEKS_TAG);
   revalidateTag(MISSIONS_TAG);
-  after(() => recordQuietly()); // after each refresh, so a day is logged even with Chrome closed
+  after(() => recordAfterPublish()); // after a refresh when due, so a day is logged even with Chrome closed
   return NextResponse.json({ revalidated: true }, { headers: { "Cache-Control": "no-store" } });
 }

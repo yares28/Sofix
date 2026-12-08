@@ -435,6 +435,45 @@ export async function recordHistoricalMissions(outcomes: Record<string, { missio
   return [...groups.values()].reduce((n, g) => n + g.tasks.length, 0);
 }
 
+// After a publish (plans/vercel-limits.md, owner's yes of 8 Dec 2026): planning every mission three ways per rarity cost 0.7 s of
+// Vercel CPU a publish, the largest route. So it runs at most once an hour, except while a game of the day's candidates kicks off
+// within the hour (the picks that count are the last ones before kick-off) and for a day not yet recorded. Check-ins and your own
+// mission loads still record every time.
+const RECORDED_KEY = "missions_recorded";
+const LOG_EVERY_MS = 60 * 60_000;
+export type LogGate = { ran: string | Date | null; soon: boolean; any: boolean };
+
+export const logDue = (gate: LogGate, now: Date): boolean =>
+  !gate.any || gate.soon || !gate.ran || now.getTime() - new Date(gate.ran).getTime() >= LOG_EVERY_MS;
+
+/** The log after a publish, when due. True when it was written. Postgres answers the check, so it costs Vercel no parsing. */
+export async function recordAfterPublish(now = new Date()): Promise<boolean> {
+  const sql = database();
+  if (!sql) return false;
+  const day = missionDay(now);
+  const like = `${DAY_PREFIX}${day}:%`;
+  try {
+    const [gate] = (await sql`SELECT
+      (SELECT updated_at FROM read_models WHERE key = ${RECORDED_KEY}) AS ran,
+      EXISTS (SELECT 1 FROM read_models WHERE key LIKE ${like}) AS any,
+      EXISTS (SELECT 1 FROM read_models r, json_array_elements(r.payload -> 'days' -> ${day} -> split_part(r.key, ':', 3) -> 'cands') c
+        WHERE r.key LIKE ${like} AND (c ->> 'k')::timestamptz > ${now.toISOString()}
+          AND (c ->> 'k')::timestamptz <= ${new Date(now.getTime() + LOG_EVERY_MS).toISOString()}) AS soon`) as LogGate[];
+    if (gate && !logDue(gate, now)) return false;
+  } catch {
+    // the check could not be read: record, as every publish did before
+  }
+  try {
+    await recordQuietly(undefined, true);
+  } catch (error) {
+    console.error(`[missions-log] not written: ${error instanceof Error ? error.message : "unknown"}`);
+    return false;
+  }
+  await sql`INSERT INTO read_models (key, payload, updated_at) VALUES (${RECORDED_KEY}, ${JSON.stringify({ at: now.toISOString() })}::json, ${now.toISOString()})
+    ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = EXCLUDED.updated_at`.catch(() => undefined);
+  return true;
+}
+
 /** `recordMissionPicks` with today's data, for a route to run after it answers: a failure here is logged and never reaches the caller. */
 export async function recordQuietly(missions?: MissionsModel | null, strict = false): Promise<void> {
   try {

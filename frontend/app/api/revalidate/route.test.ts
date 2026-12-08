@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const saved = vi.hoisted(() => ({ source: 250, cached: undefined as number | undefined }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidateTag: (tag: string) => { if (tag === "my-weeks") saved.cached = undefined; } }));
 vi.mock("next/server", async importOriginal => ({ ...await importOriginal<typeof import("next/server")>(), after: vi.fn() }));
-vi.mock("../../../lib/missionLog", () => ({ recordQuietly: vi.fn() }));
+vi.mock("../../../lib/missionLog", () => ({ recordAfterPublish: vi.fn() }));
 const { POST } = await import("./route");
 const readRewards = () => saved.cached ??= saved.source;
 const token = "local-revalidation-test-not-a-secret-0123456789";

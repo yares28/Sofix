@@ -136,13 +136,16 @@ or turning the overlay off on some pages.
   Takes effect after the push and `node extension/scripts/configure.mjs` in the main folder (the extension then reloads itself).
 - **Fix 6:** `check.mjs --live` names the failure "Sofix function time" and says Active CPU is shown on the Usage page.
 
-Left for the owner to decide: **the missions log after each publish** (now the largest CPU route). Options: (a) move it into the
-Python publish step (a port of `nextDay` and `plan`, the bigger job), (b) record at most once an hour unless the day's missions
-changed (the log's forecasts for unloaded missions would then be up to an hour old before kick-off), (c) leave it. Cacheable
-pages (fix 1) remain the largest saving for page views.
+- **Fix 4 (owner's yes, 8 Dec):** after a publish the missions log is written at most once an hour, but on every publish while a
+  game of the day's candidates kicks off within the hour (the last picks before kick-off are the ones graded) and always for a
+  day not yet recorded. Postgres answers the check (`recordAfterPublish`, `lib/missionLog.ts`; the last write's time is
+  `read_models` key `missions_recorded`), so a skipped publish parses nothing. Check-ins and your own mission loads still record
+  every time. On 8 Dec the check found 10 of the day's candidate games in the next 12 hours, none within the hour.
+
+Cacheable pages (fix 1) remain the largest saving for page views.
 
 ## Order
 
-Next: the owner's choice on the missions log (fix 4), then cacheable pages P1 ([cacheable-pages.md](cacheable-pages.md)); the
+Next: cacheable pages P1 ([cacheable-pages.md](cacheable-pages.md)); the
 compact `overlay_index` block (fix 2's second step) only if the overlay still leads the 12-hour table after the keep ships.
 Each is measured after shipping with the Observability table above.

@@ -1,0 +1,129 @@
+from typing import Any
+
+from app.sorare import coach_sheet
+
+HOME, AWAY = "getafe-getafe-madrid", "sevilla-sevilla-1890"
+
+
+def _point(minute: int, period: int, *stats: str) -> dict[str, Any]:
+    return {
+        "minute": minute,
+        "periodNumber": period,
+        "statChanges": [
+            {"stat": s, "statValue": 1.0, "points": 0.0, "totalScore": 0.0} for s in stats or ("accurate_pass",)
+        ],
+    }
+
+
+def _player(team: str, pos: str, started: bool, mins: int, *points: dict[str, Any]) -> dict[str, Any]:
+    timeline = list(points) or ([_point(0, 1), _point(90, 2)] if started else [])
+    return {"team": team, "pos": pos, "started": started, "mins": mins, "score": 40.0, "tl": timeline}
+
+
+def _game(
+    players: dict[str, dict[str, Any]],
+    *,
+    comp: str = "laliga-es",
+    date: str = "2026-11-01",
+    goals: tuple[int, int] = (0, 0),
+) -> dict[str, Any]:
+    home_xi = [[s] for s, p in players.items() if p["team"] == HOME and p["started"]]
+    return {
+        "date": f"{date}T13:00:00Z",
+        "comp": comp,
+        "home": {"slug": HOME, "name": "Getafe CF"},
+        "away": {"slug": AWAY, "name": "Sevilla FC"},
+        "homeGoals": goals[0],
+        "awayGoals": goals[1],
+        "xi": {"home": {"available": True, "start": home_xi}, "away": {"available": False}},
+        "players": players,
+    }
+
+
+def _eleven(team: str, prefix: str, **changes: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    out = {
+        f"{prefix}-{i}": _player(team, "GK" if i == 0 else "DEF" if i < 5 else "MID" if i < 9 else "FWD", True, 90)
+        for i in range(11)
+    }
+    out.update(changes)
+    return out
+
+
+def test_changes_are_timed_from_minutes_and_first_checkpoints_and_a_red_card_is_not_a_change() -> None:
+    players = _eleven(
+        HOME,
+        "g",
+        **{
+            "g-1": _player(HOME, "DEF", True, 45, _point(0, 1), _point(45, 1)),
+            "g-9": _player(HOME, "FWD", True, 70, _point(0, 1), _point(70, 2)),
+            "g-10": _player(HOME, "FWD", True, 30, _point(0, 1), _point(30, 1, "red_card")),
+            "sub-a": _player(HOME, "DEF", False, 45, _point(46, 2), _point(90, 2)),
+            "sub-b": _player(HOME, "FWD", False, 20, _point(70, 2), _point(90, 2)),
+        },
+    )
+    sheet = coach_sheet.club_sheet([_game({**players, **_eleven(AWAY, "s")})], HOME)
+    assert (sheet["games"], sheet["changes"], sheet["beforeHour"], sheet["atBreak"]) == (1, 2, 1, 1)
+    assert sheet["first"] == {"n": 1, "median": 46, "lo": 46, "hi": 46}
+    by = {p["slug"]: p for p in sheet["players"]}
+    assert by["g-9"]["off"]["median"] == 70 and by["g-10"]["off"] is None
+    assert by["sub-b"]["on"]["median"] == 70 and by["sub-b"]["starts"] == 0
+
+
+def test_a_change_while_behind_bringing_a_forward_for_a_defender_leans_to_attack() -> None:
+    players = _eleven(
+        HOME,
+        "g",
+        **{
+            "g-2": _player(HOME, "DEF", True, 60, _point(0, 1), _point(60, 2)),
+            "sub": _player(HOME, "FWD", False, 30, _point(60, 2), _point(90, 2)),
+        },
+    )
+    away = _eleven(
+        AWAY, "s", **{"s-9": _player(AWAY, "FWD", True, 90, _point(0, 1), _point(30, 1, "goals"), _point(90, 2))}
+    )
+    sheet = coach_sheet.club_sheet([_game({**players, **away}, goals=(0, 1))], HOME)
+    assert sheet["states"]["behind"] == {"changes": 1, "attack": 1}
+    # goals that do not add up to the result leave the game's states out, never guessed
+    unknown = coach_sheet.club_sheet([_game({**players, **away}, goals=(2, 1))], HOME)
+    assert unknown["states"] == {"ahead": {}, "level": {}, "behind": {}}
+
+
+def test_a_starter_booked_before_half_time_and_taken_off_at_the_break_is_counted_beside_the_others() -> None:
+    players = _eleven(
+        HOME,
+        "g",
+        **{
+            "g-5": _player(HOME, "MID", True, 45, _point(0, 1), _point(20, 1, "yellow_card"), _point(45, 1)),
+            "g-6": _player(HOME, "MID", True, 90, _point(0, 1), _point(30, 1, "yellow_card"), _point(90, 2)),
+            "sub": _player(HOME, "MID", False, 45, _point(46, 2), _point(90, 2)),
+        },
+    )
+    sheet = coach_sheet.club_sheet([_game({**players, **_eleven(AWAY, "s")})], HOME)
+    assert sheet["booked"] == {"booked": [2, 1], "others": [8, 0]}
+
+
+def test_rotation_counts_starters_changed_since_the_last_league_game_with_and_without_a_european_game_between() -> None:
+    first = _eleven(HOME, "g")
+    fresh = _eleven(HOME, "n")
+    second = {
+        **{k: v for k, v in first.items() if k not in {"g-9", "g-10"}},
+        "n-9": fresh["n-9"],
+        "n-10": fresh["n-10"],
+    }
+    games = [
+        _game({**first, **_eleven(AWAY, "s")}, date="2026-11-01"),
+        _game({**second, **_eleven(AWAY, "s")}, date="2026-11-08"),
+        _game({**_eleven(HOME, "g"), **_eleven(AWAY, "s")}, comp="uefa-europa-league", date="2026-11-12"),
+        _game({**first, **_eleven(AWAY, "s")}, date="2026-11-15"),
+    ]
+    sheet = coach_sheet.club_sheet(games, HOME)
+    assert sheet["rotation"] == {"europe": {"games": 1, "changed": 2}, "rest": {"games": 1, "changed": 2}}
+
+
+def test_build_keys_each_league_club_by_its_team_code_with_its_players_named_and_drawn() -> None:
+    rows = {"a": _game({**_eleven(HOME, "g"), **_eleven(AWAY, "s")})}
+    sheets = coach_sheet.build(rows, {"g-0": {"url": "https://assets.sorare.com/card.png", "name": "David Soria"}})
+    assert set(sheets) == {"GET", "SEV"}
+    keeper = next(p for p in sheets["GET"]["coach"]["players"] if p["slug"] == "g-0")
+    assert (keeper["name"], keeper["pic"]) == ("David Soria", "https://assets.sorare.com/card.png")
+    assert next(p for p in sheets["GET"]["coach"]["players"] if p["slug"] == "g-1")["name"] == "G"

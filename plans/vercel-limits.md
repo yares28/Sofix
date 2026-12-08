@@ -118,6 +118,11 @@ Estimates; the per-route Active CPU table (Observability → Functions) did not 
 | 5 | Check-in on reload only when the version or user changed (drop `force` from `onInstalled`; keep it for a real install) | small | 5-10 calls per release day | the app's "last seen" waits for the hourly alarm after a reload |
 | 6 | `check.mjs --live`: read the budget as calls and duration, and say it is not CPU; add Provisioned Memory per day from the usage API as the CPU trend proxy (13 min of CPU per GB-h until re-measured) | 0 | a truthful alarm | none |
 
+Also found (8 Dec, from another session's dev-server log): the `audit` block is 2.2-2.4 MB, over Next's 2 MB cache item, so
+neither `cachedBlock` nor `cachedAudit` (`lib/auditData.ts`) stores it: every /audit render downloads it from R2 and parses it
+again. Small CPU today (/audit cost 25 ms a call in the 12-hour table: it is rarely opened), so it waits behind the fixes above;
+the fix is publishing it in pieces as `sorare` and score records are (`readModelAt`, AGENTS.md "Neon Free").
+
 Not recommended: longer overlay/dock intervals (they would make numbers older on screen: a coverage cut the owner has to approve),
 or turning the overlay off on some pages.
 

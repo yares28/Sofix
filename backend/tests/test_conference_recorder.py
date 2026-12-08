@@ -76,6 +76,41 @@ def test_settlement_requires_same_player_role_and_actual_side_and_accepts_zero()
         settle_players(snapshot, starters[:21], "actual", "Game:test")
 
 
+def test_every_card_position_is_forecast_and_settled_on_the_position_sorare_scored():
+    squads = {
+        "home": [{"slug": "two", "position": "Midfielder", "cardPositions": ["Forward", "Midfielder"]}],
+        "away": [{"slug": "moved", "position": "Defender", "cardPositions": ["Midfielder"]}],
+    }
+    p = {"cs_h": 0.3, "cs_a": 0.2, "lam_h": 1.5, "lam_a": 1.2}
+    rows = forecast_players(candidate(), squads, p, {}, NOW)
+    assert rows["two"]["pos"] == "MID" and set(rows["two"]["byPosition"]) == {"MID", "FWD"}
+    assert set(rows["moved"]["byPosition"]) == {"DEF", "MID"}
+    assert rows["two"]["byPosition"]["MID"]["prediction"] == rows["two"]["prediction"]
+    assert rows["two"]["byPosition"]["FWD"]["prediction"] != rows["two"]["prediction"]
+    snapshot = {
+        "players": {
+            f"p{i}": {
+                "pos": "DEF",
+                "team": "home" if i < 11 else "away",
+                "prediction": 50,
+                "baseline": 51,
+                "ablation": 49,
+            }
+            for i in range(22)
+        }
+    }
+    snapshot["players"]["p0"] = rows["two"] | {"team": "home"}
+    starters = [{"slug": s, "pos": r["pos"], "team": r["team"], "score": 40} for s, r in snapshot["players"].items()]
+    starters[0]["pos"] = "FWD"
+    settled = settle_players(snapshot, starters, "actual", "Game:test")
+    fwd = rows["two"]["byPosition"]["FWD"]
+    assert settled[0]["pos"] == "FWD" and settled[0]["prediction"] == fwd["prediction"]
+    assert settled[0]["ablation"] == fwd["ablation"] and "byPosition" not in settled[0]
+    starters[0]["pos"] = "GK"
+    with pytest.raises(ValueError, match="captured"):
+        settle_players(snapshot, starters, "actual", "Game:test")
+
+
 def test_cold_automatic_run_records_all_squads_and_fresh_process_settles_zero_scores(monkeypatch, tmp_path):
     from datetime import datetime
     from email.utils import format_datetime

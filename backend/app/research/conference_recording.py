@@ -13,6 +13,37 @@ from app.research.european_cases import digest
 from app.research.league_xscore_data import when
 from app.services import r2
 
+# Amendment 1 (owner, 8 Dec 2026; plans/conference-prospective.md): the recording before it, accepted for its captures, and the
+# games it could never settle, left out by name. Nothing else may be left out.
+AMENDED_FROM = {
+    "recording": {"628b5fc02944d52eb6b9819bf28f6680ce9c90c34a488d850f6048c4a6bf7d68"},
+    "protocol": {"5c459ebd82cfc157de3ccf53d39567029df343a3add2edcb9bfbf588a655a3c5"},
+}
+POS = "a starter was scored in a card position other than the one forecast"
+MISS = "a starter was not in his club's Sorare squad when the forecasts were captured"
+DROPPED = {
+    "2050345": POS,
+    "2050346": POS,
+    "2050347": MISS,
+    "2050351": POS,
+    "2050352": POS,
+    "2050355": POS,
+    "2050356": POS,
+    "2050357": POS,
+    "2050358": POS,
+    "2050361": POS,
+    "2050364": POS,
+    "2050368": POS,
+    "2050369": POS,
+    "2050371": POS,
+    "2050373": POS,
+    "2050375": POS,
+    "2050377": POS,
+    "2050378": POS,
+    "2050379": MISS,
+    "2050380": POS,
+}
+
 
 def seal(value: dict[str, Any]) -> dict[str, Any]:
     packet = {k: v for k, v in value.items() if k != "sha256"}

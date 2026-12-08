@@ -34,3 +34,14 @@ horizons with sample sizes. A report never registers or promotes a serving model
 The recorder stores the protocol and implementation hashes before its first accepted
 capture and refuses subsequent implementation changes. Fixes that affect forecasts
 require explicit evidence/version handling, not silent replacement of saved records.
+
+## Amendment 1 (owner, 8 Dec 2026)
+
+From 7 Nov, 20 played games could not be settled: Sorare scored a starter in one of his card positions other than the one on
+his profile, which alone was forecast (18 games: Minamino and Jon Rowe MID→FWD, Zappacosta DEF→MID…), or a starter was not
+in his club's Sorare squad at capture (2050347, 2050379: Giorgi Kobuladze, listed at Saburtalo II). Every case was checked
+against the stored captures and Sorare (8 Dec); in each the scored position is one of his card positions. Owner's decision:
+amend and continue. From the first capture after this amendment, each player is forecast in every card position he holds
+(`byPosition`) and settled on the one Sorare scored him in. Those 20 games are left out by name (`DROPPED`,
+`app/research/conference_recording.py`); no other game may be left out. The recording and protocol versions in force before
+this amendment stay accepted for the captures they sealed (`AMENDED_FROM`).

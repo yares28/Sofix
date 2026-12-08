@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 
+from app.research.conference_recording import AMENDED_FROM, DROPPED
 from app.research.european_validation import comparison, evaluate_football, football_metrics
 from app.research.league_xscore_data import when
 from app.research.league_xscore_validation import POSITIONS, metrics, release_reasons
@@ -21,11 +22,14 @@ def closure_reasons(native: list[dict[str, Any]], state: dict[str, Any]) -> list
         reasons.append("The complete 108 league-phase / 45 knockout calendar is not available")
     if any(r.get("status") != "FINISHED" for r in native):
         reasons.append("The edition still has unfinished or administrative games")
-    eligible = {ident for ident, row in state["enrolled"].items() if not row.get("preFreezeLock")}
+    dropped = {ident for ident, row in state["enrolled"].items() if row.get("dropped")}
+    if any(DROPPED.get(ident) != state["enrolled"][ident]["dropped"] for ident in dropped):
+        reasons.append("A game was left out without the owner's amendment")
+    eligible = {ident for ident, row in state["enrolled"].items() if not row.get("preFreezeLock")} - dropped
     excluded = state.get("excluded", {})
     if (
         eligible & set(excluded)
-        or eligible | set(excluded) != {r["id"] for r in native}
+        or eligible | set(excluded) | dropped != {r["id"] for r in native}
         or any(when(row["lock"]) > when(state["frozenAt"]) for row in excluded.values())
     ):
         reasons.append("Every fixture needs an actual-cutoff population classification")
@@ -48,15 +52,15 @@ def evaluate(native: list[dict[str, Any]], state: dict[str, Any], archive: Any) 
         raise ValueError("; ".join(reasons))
     football, players = [], []
     for ident, enrollment in sorted(state["enrolled"].items()):
-        if enrollment.get("preFreezeLock"):
+        if enrollment.get("preFreezeLock") or enrollment.get("dropped"):
             continue
         case = state["settled"][ident]
         snapshot = archive.read_capture(case["capture"])
         if (
             snapshot["candidateSha256"] != state["candidateSha256"]
             or snapshot["nativeId"] != ident
-            or snapshot["recordingVersion"] != state["recordingVersion"]
-            or snapshot["protocolSha256"] != state["protocolSha256"]
+            or snapshot["recordingVersion"] not in {state["recordingVersion"], *AMENDED_FROM["recording"]}
+            or snapshot["protocolSha256"] not in {state["protocolSha256"], *AMENDED_FROM["protocol"]}
         ):
             raise ValueError("Changed prospective candidate/protocol/case identity")
         row = {

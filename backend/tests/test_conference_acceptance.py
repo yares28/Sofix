@@ -43,6 +43,19 @@ def test_native_kickoff_alone_cannot_silently_exclude_a_resumed_game():
     assert closure_reasons(native, state)
 
 
+def test_only_the_owner_amendment_can_leave_a_game_out(monkeypatch):
+    from app.research import conference_acceptance
+
+    native, state = complete()
+    del state["settled"]["36"]
+    state["enrolled"]["36"] = {"dropped": "a starter scored in another position"}
+    assert closure_reasons(native, state)
+    monkeypatch.setattr(conference_acceptance, "DROPPED", {"36": "a starter scored in another position"})
+    assert not closure_reasons(native, state)
+    state["enrolled"]["36"]["dropped"] = "another reason"
+    assert closure_reasons(native, state)
+
+
 def test_incomplete_edition_never_reads_captures_or_opens_accuracy_metrics():
     native, state = complete()
 

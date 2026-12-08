@@ -16,7 +16,7 @@ from app.modeling.dixon_coles import outcome_table
 from app.research import conference_acceptance
 from app.research.conference_candidate import average_numbers
 from app.research.conference_development import mixture
-from app.research.conference_recording import Archive, capture_allowed, seal, select_capture
+from app.research.conference_recording import AMENDED_FROM, DROPPED, Archive, capture_allowed, seal, select_capture
 from app.research.european_alignment import align
 from app.research.european_cases import admitted_starters, digest, football_row, is_main, read
 from app.research.european_facts import venue
@@ -44,7 +44,7 @@ query($after:String){football{competition(slug:"uefa-europa-conference-league"){
 """
 SQUAD_QUERY = """
 query($slug:String!,$after:String){football{club(slug:$slug){slug
- activePlayers(first:50,after:$after){nodes{slug position activeClub{slug}}
+ activePlayers(first:50,after:$after){nodes{slug position cardPositions activeClub{slug}}
  pageInfo{hasNextPage endCursor}}
 }}}
 """
@@ -118,6 +118,15 @@ def forecast_players(
     km = keeper.KeeperModel(**candidate["keeper"])
     om = {pos: outfield.OutfieldModel(**model) for pos, model in candidate["outfield"].items()}
     result = {}
+
+    def forecast(at: str, numbers: Any, home: bool, dec: float, mean: float) -> dict[str, float | None]:
+        if at == "GK":
+            return {"prediction": km.predict(numbers, None).start, "ablation": candidate["noFdr"]["GK"]["mean"]}
+        if at in om:
+            bare = np.clip(np.dot(candidate["noFdr"][at]["coef"], [1, float(home), dec, mean]), 0, 100)
+            return {"prediction": om[at].predict(numbers, home, dec, mean, None), "ablation": float(bare)}
+        return {"prediction": None, "ablation": None}
+
     for i, (team, players) in enumerate(squads.items()):
         home = i == 0
         numbers = keeper.GameNumbers(
@@ -143,19 +152,19 @@ def forecast_players(
                 and when(g["date"]) < now
             ]
             dec, mean, form, starts = own_before(own, lock or now)
-            score, bare = None, None
-            if pos == "GK":
-                score, bare = km.predict(numbers, None).start, candidate["noFdr"]["GK"]["mean"]
-            elif pos in om:
-                score = om[pos].predict(numbers, home, dec, mean, None)
-                bare = float(np.clip(np.dot(candidate["noFdr"][pos]["coef"], [1, float(home), dec, mean]), 0, 100))
+
+            # Sorare scores a player in one of his card positions, not always his profile's (amendment 1, 8 Dec 2026).
+            positions = dict.fromkeys(
+                [pos, *(SORARE_POSITION.get(p, "UNK") for p in player.get("cardPositions") or [])]
+            )
+            by_position = {at: forecast(at, numbers, home, dec, mean) for at in positions if at != "UNK"}
             result[slug] = {
                 "pos": pos,
                 "team": team,
-                "prediction": score,
+                **(by_position.get(pos) or forecast(pos, numbers, home, dec, mean)),
                 "baseline": form,
-                "ablation": bare,
                 "ownStarts": starts,
+                "byPosition": by_position,
             }
     return result
 
@@ -168,6 +177,8 @@ def settle_players(
     rows = []
     for player in starters:
         saved = snapshot["players"].get(player["slug"])
+        if saved and player["pos"] != saved["pos"] and player["pos"] in saved.get("byPosition", {}):
+            saved = {**saved, "pos": player["pos"], **saved["byPosition"][player["pos"]]}
         if (
             not saved
             or saved["pos"] != player["pos"]
@@ -176,6 +187,7 @@ def settle_players(
             or saved["ablation"] is None
         ):
             raise ValueError("Starter role/actual side not completely captured before lock")
+        saved = {k: v for k, v in saved.items() if k != "byPosition"}
         rows.append({**saved, "player": player["slug"], "score": float(player["score"]), "week": week, "game": game})
     return rows
 
@@ -324,11 +336,11 @@ def run(client: Any, archive: Archive, folder: Path) -> dict[str, Any]:
             for name in ("conference_recorder.py", "conference_recording.py", "conference_acceptance.py")
         }
     )
-    if state.get("recordingVersion", version) != version and state["captures"]:
+    if state.get("recordingVersion", version) not in {version, *AMENDED_FROM["recording"]} and state["captures"]:
         raise ValueError("Recording implementation changed after prospective forecasts; review before continuing")
     state["recordingVersion"] = version
     protocol = hashlib.sha256(PROTOCOL.read_bytes()).hexdigest()
-    if state.get("protocolSha256", protocol) != protocol and state["captures"]:
+    if state.get("protocolSha256", protocol) not in {protocol, *AMENDED_FROM["protocol"]} and state["captures"]:
         raise ValueError("Prospective acceptance protocol changed after capture")
     state["protocolSha256"] = protocol
     calendars = european_sources.calendars(started)
@@ -454,8 +466,16 @@ def run(client: Any, archive: Archive, folder: Path) -> dict[str, Any]:
                 )
             except (ValueError, KeyError, TypeError, SorareError) as error:
                 state["errors"].append({"game": ident, "stage": "capture", "reason": str(error)[:240]})
+    for ident, reason in DROPPED.items():
+        if ident in enrolled and ident not in state["settled"]:
+            enrolled[ident]["dropped"] = reason
     for ident, enrollment in enrolled.items():
-        if ident not in native or enrollment.get("preFreezeLock") or ident in state["settled"]:
+        if (
+            ident not in native
+            or enrollment.get("preFreezeLock")
+            or enrollment.get("dropped")
+            or ident in state["settled"]
+        ):
             continue
         if native[ident].get("status") != "FINISHED":
             continue

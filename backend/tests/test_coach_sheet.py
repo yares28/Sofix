@@ -127,3 +127,43 @@ def test_build_keys_each_league_club_by_its_team_code_with_its_players_named_and
     keeper = next(p for p in sheets["GET"]["coach"]["players"] if p["slug"] == "g-0")
     assert (keeper["name"], keeper["pic"]) == ("David Soria", "https://assets.sorare.com/card.png")
     assert next(p for p in sheets["GET"]["coach"]["players"] if p["slug"] == "g-1")["name"] == "G"
+
+
+def test_each_change_is_logged_with_who_went_off_the_score_then_and_the_opponent() -> None:
+    players = _eleven(
+        HOME,
+        "g",
+        **{
+            "g-2": _player(HOME, "DEF", True, 60, _point(0, 1), _point(60, 2)),
+            "sub": _player(HOME, "FWD", False, 30, _point(60, 2), _point(90, 2)),
+        },
+    )
+    away = _eleven(
+        AWAY, "s", **{"s-9": _player(AWAY, "FWD", True, 90, _point(0, 1), _point(30, 1, "goals"), _point(90, 2))}
+    )
+    sheet = coach_sheet.club_sheet([_game({**players, **away}, goals=(0, 1))], HOME)
+    assert sheet["log"] == [
+        {
+            "minute": 60,
+            "on": "sub",
+            "off": "g-2",
+            "state": "behind",
+            "score": "0-1",
+            "date": "2026-11-01",
+            "comp": "laliga-es",
+            "vs": "Sevilla FC",
+            "home": True,
+        }
+    ]
+    assert next(p for p in sheet["players"] if p["slug"] == "g-2")["offs"] == [60]
+
+
+def test_the_usual_eleven_takes_the_most_used_formation_and_each_place_s_most_frequent_player() -> None:
+    first = _game({**_eleven(HOME, "g"), **_eleven(AWAY, "s")}, date="2026-11-01")
+    swapped = {**{k: v for k, v in _eleven(HOME, "g").items() if k != "g-3"}, "x-3": _player(HOME, "DEF", True, 90)}
+    second = _game({**swapped, **_eleven(AWAY, "s")}, date="2026-11-08")
+    third = _game({**_eleven(HOME, "g"), **_eleven(AWAY, "s")}, date="2026-11-15")
+    xi = coach_sheet.club_sheet([first, second, third], HOME)["xi"]
+    assert xi["games"] == 3 and len(xi["lines"]) == 11
+    assert [slot["slug"] for line in xi["lines"] for slot in line].count("g-3") == 1
+    assert next(slot for line in xi["lines"] for slot in line if slot["slug"] == "g-3")["times"] == 2

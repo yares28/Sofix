@@ -104,13 +104,78 @@ def _side(game: Mapping[str, Any], club: str) -> dict[str, Any] | None:
                 on.append({"slug": slug, "pos": player.get("pos"), "minute": minute})
     starters = [s for s, p in players.items() if p.get("started")]
     booked = {s for s in starters if any(period == 1 for _, period, _ in _events(players[s], "yellow_card"))}
-    return {"off": off, "on": on, "starters": starters, "booked": booked, "role": role, "players": players}
+    lines = [list(line) for line in xi.get("start") or []] if xi.get("available") else []
+    return {
+        "off": off,
+        "on": on,
+        "starters": starters,
+        "booked": booked,
+        "role": role,
+        "players": players,
+        "lines": lines,
+    }
 
 
 def _state(goals: Mapping[str, list[int]], club: str, minute: int) -> str:
     mine = sum(1 for m in goals[club] if m < minute)
     theirs = sum(1 for team, ms in goals.items() if team != club for m in ms if m < minute)
     return "ahead" if mine > theirs else "behind" if mine < theirs else "level"
+
+
+def _score(goals: Mapping[str, list[int]], club: str, minute: int) -> str:
+    mine = sum(1 for m in goals[club] if m < minute)
+    theirs = sum(1 for team, ms in goals.items() if team != club for m in ms if m < minute)
+    return f"{mine}-{theirs}"
+
+
+def _pairs(ons: list[dict[str, Any]], offs: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any] | None]]:
+    """Who came on for whom at one minute: each side sorted from keeper to forward, matched in order."""
+    ons = sorted(ons, key=lambda p: RANK.get(p["pos"], 0))
+    offs = sorted(offs, key=lambda p: RANK.get(p["pos"], 0))
+    if len(ons) != len(offs):
+        return [(p, None) for p in ons]
+    return list(zip(ons, offs, strict=True))
+
+
+def _usual_xi(lineups: list[list[list[str]]]) -> dict[str, Any] | None:
+    """The most used formation and, for each of its places, the player who filled it most often."""
+    shaped = [(roles.formation_of(lines), lines) for lines in lineups]
+    counts = Counter(shape for shape, _ in shaped if shape)
+    if not counts:
+        return None
+    shape, games = counts.most_common(1)[0]
+    occupants: dict[tuple[int, int], Counter[str]] = defaultdict(Counter)
+    template: list[list[str]] = []
+    for found, lines in shaped:
+        if found != shape:
+            continue
+        template = lines
+        for i, line in enumerate(lines):
+            for j, slug in enumerate(line):
+                occupants[(i, j)][slug] += 1
+    slot_roles = roles.roles_of(template)
+    # each place goes to its most frequent player, the most certain places first, no player twice
+    chosen: dict[tuple[int, int], tuple[str, int]] = {}
+    used: set[str] = set()
+    for times, slot, slug in sorted(
+        ((times, slot, slug) for slot, counter in occupants.items() for slug, times in counter.items()),
+        key=lambda t: (-t[0], t[1], t[2]),
+    ):
+        if slot not in chosen and slug not in used:
+            chosen[slot] = (slug, times)
+            used.add(slug)
+    return {
+        "formation": shape,
+        "games": games,
+        "lines": [
+            [
+                {"slug": chosen[(i, j)][0], "times": chosen[(i, j)][1], "role": slot_roles.get(slug)}
+                for j, slug in enumerate(line)
+                if (i, j) in chosen
+            ]
+            for i, line in enumerate(template)
+        ],
+    }
 
 
 def _lean(on: list[dict[str, Any]], off: list[dict[str, Any]]) -> str | None:
@@ -133,6 +198,9 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
     rotation: dict[str, list[int]] = {"europe": [], "rest": []}
     last_xi: set[str] | None = None
     europe_since = False
+    log: list[dict[str, Any]] = []
+    lineups: list[list[list[str]]] = []
+    rotation_games: list[dict[str, Any]] = []
     for game in games:
         side = _side(game, club)
         if side is None:
@@ -143,10 +211,16 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
         if league:
             xi = set(side["starters"])
             if last_xi is not None and len(xi) == 11 and len(last_xi) == 11:
-                rotation["europe" if europe_since else "rest"].append(len(last_xi - xi))
+                changed = len(last_xi - xi)
+                rotation["europe" if europe_since else "rest"].append(changed)
+                rotation_games.append(
+                    {"date": str(game.get("date") or "")[:10], "changed": changed, "europe": europe_since}
+                )
             last_xi, europe_since = xi, False
         else:
             europe_since = True
+        if side["lines"]:
+            lineups.append(side["lines"])
         changes += len(side["on"])
         before_hour += sum(1 for p in side["on"] if p["minute"] < HOUR)
         at_break += any(p["minute"] in (45, 46) for p in side["on"])
@@ -177,6 +251,25 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
             )
             entry["on"].append(sub["minute"])
         goals = _goals(game)
+        home = (game.get("home") or {}).get("slug") == club
+        opponent = (game.get("away" if home else "home") or {}).get("name")
+        for minute in sorted({p["minute"] for p in side["on"]}):
+            ons = [p for p in side["on"] if p["minute"] == minute]
+            offs = [p for p in side["off"] if abs(p["minute"] - minute) <= 1 or (minute == 46 and p["minute"] == 45)]
+            for came, went in _pairs(ons, offs):
+                log.append(
+                    {
+                        "minute": minute,
+                        "on": came["slug"],
+                        "off": went["slug"] if went else None,
+                        "state": _state(goals, club, minute) if goals is not None else None,
+                        "score": _score(goals, club, minute) if goals is not None else None,
+                        "date": str(game.get("date") or "")[:10],
+                        "comp": game.get("comp"),
+                        "vs": opponent,
+                        "home": home,
+                    }
+                )
         if goals is not None:
             for minute in sorted({p["minute"] for p in side["on"]}):
                 ons = [p for p in side["on"] if p["minute"] == minute]
@@ -196,6 +289,8 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
             "starts": entry["starts"],
             "off": _spread(entry["off"]),
             "on": _spread(entry["on"]),
+            "offs": sorted(entry["off"]),
+            "ons": sorted(entry["on"]),
         }
         for slug, entry in by_player.items()
     ]
@@ -214,6 +309,9 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
         "states": {state: dict(counts) for state, counts in states.items()},
         "booked": booked,
         "rotation": {k: {"games": len(v), "changed": sum(v)} for k, v in rotation.items()},
+        "rotationGames": rotation_games,
+        "log": log,
+        "xi": _usual_xi(lineups),
     }
 
 

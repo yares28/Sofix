@@ -93,36 +93,44 @@ def test_build_names_roles_last_starts_and_shards() -> None:
     assert me["cards"] == CARDS and me["buy"][0][0] == "classic"
 
 
-def test_profiles_reads_one_aliased_question_and_skips_a_refused_one() -> None:
+def test_profiles_ask_one_players_root_and_skip_a_refused_question() -> None:
+    """Sorare refuses a root field asked twice ("Duplicated root field: anyPlayer", seen 8 Dec 2026): one `players(slugs:)` a chunk."""
+
     class Client:
         def __init__(self) -> None:
-            self.calls = 0
+            self.asked: list[str] = []
 
         def query(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
-            self.calls += 1
-            if variables["p0"] == "bad":
+            self.asked.append(query)
+            assert query.count("players(slugs:") == 1 and "anyPlayer" not in query
+            if "bad" in variables["s"]:
                 raise desk.SorareError("refused")
             return {
-                "p0": {
-                    "age": 31,
-                    "shirtNumber": 14,
-                    "country": {"name": "Spain"},
-                    "cardPositions": ["Defender", "Midfielder"],
-                    "cardSupply": [
-                        {"season": {"startYear": 2026}, "limited": 1000},
-                        {"season": {"startYear": 2019}, "limited": 0},
-                    ],
-                    "l5": 62.7,
-                    "l15": 0,
-                    "commonPlayer": {"a": {"eurCents": 3857}, "b": None},
-                }
+                "players": [
+                    {
+                        "slug": "llo",
+                        "age": 31,
+                        "shirtNumber": 14,
+                        "country": {"name": "Spain"},
+                        "cardPositions": ["Defender", "Midfielder"],
+                        "cardSupply": [
+                            {"season": {"startYear": 2026}, "limited": 1000},
+                            {"season": {"startYear": 2019}, "limited": 0},
+                        ],
+                        "l5": 62.7,
+                        "l15": 0,
+                        "commonPlayer": {"a": {"eurCents": 3857}, "b": None},
+                    }
+                ]
             }
 
+    client = Client()
     old, desk.CHUNK = desk.CHUNK, 1
     try:
-        found = desk.profiles(Client(), ["llo", "bad"])
+        found = desk.profiles(client, ["llo", "bad"])
     finally:
         desk.CHUNK = old
+    assert len(client.asked) == 2
     assert list(found) == ["llo"]
     assert found["llo"] == {
         "l5": 63,

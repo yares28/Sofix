@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 ROLES_KEY = "player_roles"
 DESK_PREFIX = "player_desk:"
 CACHE = "desk_cache.json"
+PRICE_FIELDS = ("eurIn", "eurClassic", "l15", "cardPositions")
 CHUNK = 40  # players a question: a profile is light, the key allows 30,000 complexity
 CARD_CHUNK = 20  # card seasons a question
 LAST_STARTS = 10
@@ -65,10 +66,8 @@ def _aliased(query: Callable[[int], str], items: list[Any], size: int) -> Iterab
         yield chunk, query(len(chunk))
 
 
-def profile_query(n: int) -> str:
-    params = ",".join(f"$p{i}:String!" for i in range(n))
-    fields = " ".join(f"p{i}: anyPlayer(slug:$p{i}) {{ {PROFILE} }}" for i in range(n))
-    return f"query({params}){{ {fields} }}"
+# One `players(slugs:)` root a question: Sorare refuses a root field asked twice, aliased or not ("Duplicated root field: anyPlayer").
+PROFILE_QUERY = f"query($s:[String!]!){{ players(slugs:$s) {{ slug {PROFILE} }} }}"
 
 
 def card_query(n: int) -> str:
@@ -107,15 +106,16 @@ def _avg(value: Any) -> int | None:
 def profiles(client: Any, slugs: list[str]) -> dict[str, dict[str, Any]]:
     """Each player's Sorare profile. A question Sorare refuses leaves its players without one (the page shows what it has)."""
     out: dict[str, dict[str, Any]] = {}
-    for chunk, query in _aliased(profile_query, slugs, CHUNK):
+    for start in range(0, len(slugs), CHUNK):
+        chunk = slugs[start : start + CHUNK]
         try:
-            answer = client.query(query, {f"p{i}": slug for i, slug in enumerate(chunk)})
+            answer = client.query(PROFILE_QUERY, {"s": chunk})
         except SorareError as exc:
             logger.warning("player desk: %d profiles left out (%s)", len(chunk), str(exc)[:120])
             continue
-        for i, slug in enumerate(chunk):
-            node = answer.get(f"p{i}") or {}
-            if not node:
+        for node in answer.get("players") or []:
+            slug = (node or {}).get("slug")
+            if not slug:
                 continue
             common = node.get("commonPlayer") or {}
             out[slug] = {
@@ -371,8 +371,8 @@ def load_cache(folder: Path) -> dict[str, Any]:
     try:
         found = json.loads((folder / CACHE).read_text("utf-8"))
     except (OSError, ValueError):
-        return {"crests": {}, "cards": {}, "scores": {}}
-    return {key: found.get(key) or {} for key in ("crests", "cards", "scores")}
+        return {"crests": {}, "cards": {}, "scores": {}, "profiles": {}}
+    return {key: found.get(key) or {} for key in ("crests", "cards", "scores", "profiles")}
 
 
 def run(
@@ -382,6 +382,10 @@ def run(
     cache = load_cache(folder)
     games = _his_games(rows.values())
     profile = profiles(client, sorted(games))
+    # each player's price and form, kept for the Team page's card picks (a player Sorare did not answer keeps his last)
+    cache["profiles"].update(
+        {s: {k: me[k] for k in PRICE_FIELDS if me.get(k) not in (None, [])} for s, me in profile.items()}
+    )
     clubs = sorted({(g.get(side) or {}).get("slug") for g in rows.values() for side in ("home", "away")} - {None})
     missing = [c for c in clubs if c not in cache["crests"]]
     cache["crests"].update(crests(client, missing))

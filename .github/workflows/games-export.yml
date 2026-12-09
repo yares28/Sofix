@@ -4,6 +4,8 @@ name: Keep every LaLiga game
 # all-around points, minutes, every stat, the official elevens (app/jobs/export_games.py). The score engine is built on it
 # (plans/score-engine.md E0). Read only from Sorare's public API, newest games first; nothing is read from or written to Neon.
 # A cold cache fills over a few runs; after that a run reads the last day's games in a minute or two.
+# Then each of their players' card prices, one median a day per card season (app/jobs/price_history.py, plans/score-timelines.md J1),
+# kept in the Actions cache and on R2.
 on:
   # Timed by the outside clock, not GitHub (whose timer runs hours late): "47 5 * * *" UTC in clock/timetable.json.
   workflow_dispatch:
@@ -18,12 +20,16 @@ concurrency:
 jobs:
   export:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: backend
     env:
       SORARE_API_KEY: ${{ secrets.SORARE_API_KEY }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -60,3 +66,31 @@ jobs:
         with:
           path: backend/.cache/sorare_games*
           key: sorare-games-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Restore the card prices kept so far
+        if: always() && hashFiles('backend/.cache/sorare_games.jsonl') != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: backend/.cache/prices
+          key: card-prices-${{ github.run_id }}
+          restore-keys: card-prices-
+
+      # Exit 1 is Sorare still refusing after its waits: what was read is kept and the next run goes on from there.
+      - name: Read the card prices not kept yet
+        if: always() && hashFiles('backend/.cache/sorare_games.jsonl') != ''
+        run: |
+          set +e
+          python -m app.jobs.price_history --games .cache/sorare_games.jsonl --dir .cache/prices --seconds 1200
+          code=$?
+          if [ "$code" -eq 1 ]; then
+            echo "::notice::Sorare refused for now; the next run goes on from here."
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Keep the prices
+        if: always() && hashFiles('backend/.cache/prices/laliga-es.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: backend/.cache/prices
+          key: card-prices-${{ github.run_id }}-${{ github.run_attempt }}

@@ -642,3 +642,13 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   below) and one line on the player page ("Back 2 starts, 125% of his old level", "Out 9 games, 68 a start before", or the gem's
   numbers). The store keeps three months, so "6 starts in the 10 games before" becomes the same share of the games kept when
   fewer than 10 are; club games count the league and Europe.
+- **J1, card prices kept (10 Dec 2026).** `app/jobs/price_history.py`, a step of the daily LaLiga games job (`games-export.yml`,
+  with the key): every player with a LaLiga game from 2024/25 on, each season he played, the Limited sales of that season's card
+  (`tokenPrices(season:)`) kept as one median a day and the number of sales, in the job's Actions cache and on R2
+  (`prices/laliga-es.json.gz`). A card season closes on the next 1 September. A cold store fills over a few runs; the J and R
+  replays (`j_points.py`, `j_prices.py` kept for the record) read it once it holds 2024-2026. The keyless fetch was stopped: Sorare
+  limits it per IP, which made sorare.com refuse the owner's browser during a live gameweek.
+- **D part 2, the team goals he is part of (10 Dec 2026), data.** `app/sorare/goal_share.py`, published by the timelines job as
+  `goal_share` (R2): for every LaLiga player this season, his minutes on the pitch, his team's goals in them and the ones he scored
+  or set up (games whose goals do not add up are left out, a game without his timeline is not recorded). First figures: Yamal
+  part of 15 of the 27 goals Barcelona scored with him on (3.3 a 90), Mbappé 13 of 27, Oyarzabal 2 of 8. On Stats after its canvas.

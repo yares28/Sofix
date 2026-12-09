@@ -260,7 +260,7 @@ Difficulty is the main football-planning page. It contains:
 **Next** shows the selected gameweek as match cards. **Next 3/5/8** aggregates future games from that week. Finished
 fixtures remain visible for review but do not inflate future totals.
 
-### Six lenses
+### Lenses
 
 | Lens | Tile answers | Ranking total answers |
 |---|---|---|
@@ -270,6 +270,12 @@ fixtures remain visible for review but do not inflate future totals.
 | Record | How has this club historically done at this model price? | Average actual points in comparable price bands |
 | Vs odds | How has it historically done at this bookmaker price? | Average actual points in comparable market bands |
 | Odds | What is the fair bookmaker win chance? | Market expected points per priced future game |
+| Points | How many Sorare points does this opponent give away to the picked role? | The opponent's figures summed over the run |
+
+Points (LaLiga only) has a Role menu beside it: strikers, wingers, attacking, central and holding midfielders, wing-backs,
+full-backs, centre-backs or keepers. A tile is the all-around points a 90 (decisive actions, goals conceded and clean sheets
+left out) the opponent has given away this season to starters of 60+ minutes in that role, pulled toward the league's figure
+for its first games. Clubs differ steadily for the back line; for attackers and midfielders it is mostly noise (checked on three seasons).
 
 Record and Vs odds are descriptive checks, not hidden inputs to the forecast. They use five seasons, require at least
 five club matches and shrink toward an eight-game prior. Odds totals are averaged per priced future match so a club

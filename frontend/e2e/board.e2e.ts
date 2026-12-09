@@ -152,6 +152,30 @@ test("the Record lens ranks clubs by how far they beat their price", async ({ pa
   await expect(ladder.locator(".list-rows > li .list-num").first()).toHaveText(/^([+−]\d+ pts|level) gap against the league/); // + the spoken unit
 });
 
+test("the Points lens colours each game by what the opponent gives away to the picked role", async ({ page, request }) => {
+  const served = await servedGrid(request);
+  await page.goto("/difficulty?h=3");
+  const lenses = group(page, "Grid lens");
+  await expect(lenses.getByRole("button", { name: "Points", exact: true })).toHaveCount(1); // one choice for every role
+  const role = page.locator("#grid").getByLabel("Role the points are given away to");
+  await expect(role).toHaveCount(0);
+  await lenses.getByRole("button", { name: "Points", exact: true }).click();
+  await expect(page).toHaveURL(/lens=pts_st/);
+  await expect(role).toHaveValue("pts_st");
+  await role.selectOption({ label: "Full-backs" });
+  await expect(page).toHaveURL(/lens=pts_fb/);
+  await expect(page.locator("#grid .legend")).toContainText("Gives away most");
+  const opening = column(openingMatchday);
+  const team = served.teams.find((t) => t.cells[opening]?.length === 1 && t.cells[opening]![0]!.points)!;
+  const cell = team.cells[opening]![0]!;
+  const bucket = scaleBucket(cell.points!.fb!, served.lens_scales.points!.fb!);
+  const row = page.locator("#grid tbody tr").filter({ has: page.getByRole("link", { name: team.name, exact: true }) });
+  await expect(row.locator(`[class*="f${bucket}"]`).first()).toBeVisible();
+  await page.reload(); // a link keeps the role
+  await expect(page.locator("#grid").getByLabel("Role the points are given away to")).toHaveValue("pts_fb");
+  await expect(lenses.getByRole("button", { name: "Points", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("very wide screens keep the layout: no sideways scroll, tiles fit, rows still line up", async ({ page }) => {
   for (const width of [1920, 2560]) {
     await page.setViewportSize({ width, height: 1200 });

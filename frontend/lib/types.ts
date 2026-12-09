@@ -24,7 +24,8 @@ export type Venue = GridCell["venue"];
 export type FixtureStatus = GridCell["status"];
 export type DifficultyLabel = CellPrediction["label"];
 export type Bucket = CellPrediction["bucket"]; // 1 = easiest
-export type Lens = keyof Schemas["LensScales"];
+export type Lens = NonNullable<FixtureGrid["lenses"]>[number];
+export type PointsLens = Extract<Lens, `pts_${string}`>;
 export type RunStatus = RefreshRun["status"];
 
 /** The API's response envelope (generated per payload type as ApiResponse_X_; one generic here). */

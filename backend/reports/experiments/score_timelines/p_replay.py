@@ -24,7 +24,9 @@ from app.research import sofix_v1_release as release  # noqa: E402
 from app.sorare import outfield, sofix_v1  # noqa: E402
 import importlib.util  # noqa: E402  (roles.py lives on main, not on the research branch)
 
-_spec = importlib.util.spec_from_file_location("roles", "C:/Users/Yaya/Desktop/PROJECTS/FixtureDiff/backend/app/sorare/roles.py")
+_spec = importlib.util.spec_from_file_location(
+    "roles", "C:/Users/Yaya/Desktop/PROJECTS/FixtureDiff/backend/app/sorare/roles.py"
+)
 roles = importlib.util.module_from_spec(_spec)
 sys.modules["roles"] = roles
 _spec.loader.exec_module(roles)
@@ -32,8 +34,17 @@ _spec.loader.exec_module(roles)
 GAMES, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 K = 8.0
 GROUPS = {"wide": {"RW", "RM", "LW", "LM"}, "striker": {"ST"}, "fullback": {"RB", "LB", "RWB", "LWB"}}
-FACES = {"RW": {"LB", "LWB"}, "RM": {"LB", "LWB"}, "LW": {"RB", "RWB"}, "LM": {"RB", "RWB"},
-         "RB": {"LW", "LM"}, "RWB": {"LW", "LM", "LWB"}, "LB": {"RW", "RM"}, "LWB": {"RW", "RM", "RWB"}, "ST": {"CB"}}
+FACES = {
+    "RW": {"LB", "LWB"},
+    "RM": {"LB", "LWB"},
+    "LW": {"RB", "RWB"},
+    "LM": {"RB", "RWB"},
+    "RB": {"LW", "LM"},
+    "RWB": {"LW", "LM", "LWB"},
+    "LB": {"RW", "RM"},
+    "LWB": {"RW", "RM", "RWB"},
+    "ST": {"CB"},
+}
 raw = [json.loads(x) for x in GAMES.read_bytes().splitlines() if x.strip()]
 raw.sort(key=lambda g: (g["date"], g["id"]))
 
@@ -100,8 +111,13 @@ for date, slug, role, opp, _ in faced:
 slugs = []
 for g in raw:
     for slug, row in g["players"].items():
-        if (row.get("played") is True and type(row.get("started")) is bool and row.get("score") is not None
-                and row.get("ver") == 7 and row.get("pos") in sofix_v1.POSITIONS):
+        if (
+            row.get("played") is True
+            and type(row.get("started")) is bool
+            and row.get("score") is not None
+            and row.get("ver") == 7
+            and row.get("pos") in sofix_v1.POSITIONS
+        ):
             slugs.append((g["date"], slug))
 ctx = json.loads((WT / "data/raw/score-foundation/football.json").read_bytes())["context"]
 cases = release.cases(raw, ctx)
@@ -125,8 +141,16 @@ def rows_for(model, test):
             continue
         d, mean = outfield.own_record([p["score"] for p in r.past if p["started"]])
         o = field[r.pos].outcome(r.numbers, r.home, d, mean)
-        out.append({"g": group_of(m[0]), "y": r.score, "plain": o.if_plain, "rec": m[1], "duel": m[2],
-                    "week": r.when.isocalendar()[:2]})
+        out.append(
+            {
+                "g": group_of(m[0]),
+                "y": r.score,
+                "plain": o.if_plain,
+                "rec": m[1],
+                "duel": m[2],
+                "week": r.when.isocalendar()[:2],
+            }
+        )
     return out
 
 
@@ -136,7 +160,10 @@ def fit(rows, f):
         xs = np.array([f(r) for r in rows if r["g"] == g and f(r) is not None])
         ys = np.array([r["y"] - r["plain"] for r in rows if r["g"] == g and f(r) is not None])
         xm = xs.mean() if len(xs) else 0.0
-        b[g] = (float((xs - xm) @ (ys - ys.mean()) / (((xs - xm) @ (xs - xm)) + 1e-9)) if len(xs) > 30 else 0.0, float(xm))
+        b[g] = (
+            float((xs - xm) @ (ys - ys.mean()) / (((xs - xm) @ (xs - xm)) + 1e-9)) if len(xs) > 30 else 0.0,
+            float(xm),
+        )
     return b
 
 
@@ -163,8 +190,13 @@ for start, end in release.PHASES:
                 wk = np.array(list(weeks.values()))
                 rng = np.random.default_rng(7)
                 boot = [int(rng.choice(wk, len(wk)).sum()) for _ in range(1000)]
-                ph[f"{name}:{g}"] = {"n": len(rr), "slope": round(b[g][0], 3), "v3": int((np.abs(y - base) <= 7).sum()),
-                                     "with": int((np.abs(y - c) <= 7).sum()), "band": [int(np.percentile(boot, 5)), int(np.percentile(boot, 95))]}
+                ph[f"{name}:{g}"] = {
+                    "n": len(rr),
+                    "slope": round(b[g][0], 3),
+                    "v3": int((np.abs(y - base) <= 7).sum()),
+                    "with": int((np.abs(y - c) <= 7).sum()),
+                    "band": [int(np.percentile(boot, 5)), int(np.percentile(boot, 95))],
+                }
     print(json.dumps(ph), flush=True)
     report.append(ph)
     prev = rows

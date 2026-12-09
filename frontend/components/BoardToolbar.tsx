@@ -1,7 +1,9 @@
 "use client";
 
-import { LENS_COPY, type Horizon } from "../lib/grid";
+import { useState } from "react";
+import { LENS_COPY, isPoints, lensOptions, type Horizon } from "../lib/grid";
 import type { GridMatchday, Lens } from "../lib/types";
+import RoleMenu from "./RoleMenu";
 import SegmentedControl from "./SegmentedControl";
 
 const HORIZONS: { value: Horizon; label: string }[] = [
@@ -29,6 +31,11 @@ interface Props {
 export default function BoardToolbar(props: Props) {
   const { lens, horizon, first, last, query } = props;
   const copy = LENS_COPY[lens];
+  const [picked, setPicked] = useState(false); // Points picked here, not opened from a link
+  const pickLens = (next: Lens) => {
+    setPicked(isPoints(next) && !isPoints(lens));
+    props.onLens(next);
+  };
   const single = horizon === "next"; // match cards: no lens, legend or team search
   const range = !first || !last ? "—" : first.number === last.number ? `GW${first.number}` : `GW${first.number} – GW${last.number}`;
   return (
@@ -39,7 +46,8 @@ export default function BoardToolbar(props: Props) {
       </div>
       <div className="toolbar-controls">
         <SegmentedControl<Horizon> label="Grid horizon" value={horizon} onChange={props.onHorizon} options={HORIZONS} />
-        {!single && <SegmentedControl<Lens> label="Grid lens" value={lens} onChange={props.onLens} options={props.lenses.map((value) => ({ value, label: LENS_COPY[value].label }))} />}
+        {!single && <SegmentedControl<Lens> label="Grid lens" value={lens} onChange={pickLens} options={lensOptions(props.lenses, lens)} />}
+        {!single && <RoleMenu lens={lens} lenses={props.lenses} onLens={props.onLens} reveal={picked} />}
         {!single && (
           <div className="legend">
             <span className="visually-hidden">Colour key, {copy.label} lens:</span>

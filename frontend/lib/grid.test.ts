@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VIEW, cellBucket, horizonSize, cellLabel, columnTotal, formatDay, formatEdge, formatKickoff, formatLensValue, formatShortKickoff,
-  PRICE_OPTIONS, VIEW_PATH, decimalOdds, legacyBoardUrl, lensValue, lensesOf, mostPointsComing, playedValue, recordCopy, runValue, scheduleSwing, marketLabels, marketLines, openingColumn, overviewWindow, parseViewState, positionPicks, selectedColumn, windowLabel, relativeTime, runStats, scaleBucket, serializeViewState, sortTeams, windowRange,
+  PRICE_OPTIONS, VIEW_PATH, decimalOdds, lensOptions, lensScale, legacyBoardUrl, lensValue, lensesOf, mostPointsComing, playedValue, recordCopy, runValue, scheduleSwing, marketLabels, marketLines, openingColumn, overviewWindow, parseViewState, positionPicks, selectedColumn, windowLabel, relativeTime, runStats, scaleBucket, serializeViewState, sortTeams, windowRange,
 } from "./grid";
 import type { Bucket, CellRecord, DifficultyLabel, FixtureGrid, GridCell, GridTeam, LensScale } from "./types";
 
@@ -444,5 +444,33 @@ describe("lenses a board can colour (B4)", () => {
     expect(parseViewState(params, new Set(), lensesOf({ lenses: ["overall", "attack", "defence", "record"] })).lens).toBeUndefined();
     expect(parseViewState(params, new Set(), lensesOf({ lenses: null })).lens).toBe("odds");
     expect(parseViewState(new URLSearchParams("lens=record"), new Set(), lensesOf({ lenses: ["overall", "attack", "defence", "record"] })).lens).toBe("record");
+  });
+});
+
+describe("the Points lens", () => {
+  const FB: LensScale = { cuts: [25.9, 21.0, 19.2, 17.0], higher_is_easier: true };
+  it("colours and totals a game by what the opponent gives away to the picked role, and nothing once it is played", () => {
+    const leaky = cell({ points: { fb: 27.0, st: 12.0 } });
+    const tight = cell({ points: { fb: 15.5 } });
+    expect(lensValue(leaky, "pts_fb")).toBe(27.0);
+    expect(cellBucket(leaky, "pts_fb", FB)).toBe(1); // gives away most: easiest
+    expect(cellBucket(tight, "pts_fb", FB)).toBe(5);
+    expect(cellBucket(tight, "pts_st", FB)).toBeNull(); // no figure for that role yet
+    expect(lensValue(cell({ points: { fb: 27.0 }, status: "finished" }), "pts_fb")).toBeNull();
+    expect(columnTotal([leaky, tight], "pts_fb")).toBeCloseTo(42.5); // a double week counts both, like xG
+    expect(formatLensValue(27.04, "pts_fb")).toBe("27.0");
+    expect(cellLabel(leaky, "Getafe", 17, "Sevilla", "pts_fb")).toContain("Sevilla give away 27.0 all-around points a 90 to full-backs");
+  });
+  it("folds every role into one Points choice that keeps the picked role, and reads each role's scale", () => {
+    const lenses = ["overall", "attack", "pts_st", "pts_fb"] as const;
+    expect(lensOptions(lenses, "overall").map((o) => o.label)).toEqual(["Overall", "Attack", "Points"]);
+    expect(lensOptions(lenses, "overall").at(-1)?.value).toBe("pts_st");
+    expect(lensOptions(lenses, "pts_fb").at(-1)?.value).toBe("pts_fb");
+    expect(lensOptions(["overall"], "overall").map((o) => o.label)).toEqual(["Overall"]);
+    const scales = { lens_scales: { overall: OVERALL, attack: ATTACK, defence: ATTACK, odds: ATTACK, record: ATTACK, market_record: ATTACK, points: { fb: FB } } };
+    expect(lensScale(scales, "pts_fb")).toBe(FB);
+    expect(lensScale(scales, "attack")).toBe(ATTACK);
+    expect(parseViewState(new URLSearchParams("lens=pts_fb"), new Set(), ["overall", "pts_fb"])).toEqual({ lens: "pts_fb" });
+    expect(parseViewState(new URLSearchParams("lens=pts_fb"), new Set(), ["overall"])).toEqual({});
   });
 });

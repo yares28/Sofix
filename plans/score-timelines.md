@@ -582,3 +582,9 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   0.42; strikers 0.35, 0.13, 0.30 (1.5-1.8 points); wingers 0.31, 0.50, 0.02; central and holding midfielders −0.13 to 0.35;
   keepers 0.40, −0.50, 0.36. So the lens holds for the back line and is mostly noise for attackers and midfielders. Not yet
   checked: how much of the back line's split is the opponent's strength, which the Attack and Defence lenses already show.
+- **K, built (9 Dec 2026), every role (owner's ask):** `app/sorare/role_points.py` turns this season's kept LaLiga games into
+  block `role_points` (R2 only, written by the timelines job): per role group and club, all-around points a 90 given away,
+  pulled toward the league by 8 starts. The grid puts the opponent's figures on each LaLiga game still to come (`points`)
+  with a scale per group; Difficulty's lenses gain one "Points" choice and a Role menu (`lens=pts_fb` and so on). On the
+  2026/27 games kept so far (107): league figures run 16.6 (keepers) to 24.8 (attacking midfielders); wing-backs 7.7 on only
+  67 starts, many of them forwards pushed back.

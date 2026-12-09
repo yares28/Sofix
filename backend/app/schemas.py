@@ -10,7 +10,9 @@ Outcome = Literal["W", "D", "L"]
 Venue = Literal["H", "A"]
 CellStatus = Literal["scheduled", "live", "finished", "postponed"]
 LensName = Literal["overall", "attack", "defence"]
-Lens = Literal["overall", "attack", "defence", "odds", "record", "market_record"]
+# The Points lens, one per role group (app/sorare/role_points.py GROUPS): all-around points a 90 the opponent gives away.
+PointsLens = Literal["pts_st", "pts_w", "pts_am", "pts_cm", "pts_dm", "pts_wb", "pts_fb", "pts_cb", "pts_gk"]
+Lens = Literal["overall", "attack", "defence", "odds", "record", "market_record", PointsLens]
 Bucket = Literal[1, 2, 3, 4, 5]  # 1 = easiest; a literal so the generated TypeScript type is exact
 
 
@@ -136,6 +138,8 @@ class GridCell(BaseModel):
     record: CellRecord | None = None
     record_price: CellRecord | None = None
     opening: CellOpening | None = None  # null when the committed projection is missing or from another season
+    # Games still to come in LaLiga: the opponent's all-around points a 90 given away to each role group (sorare/role_points.py)
+    points: dict[str, float] | None = None
 
 
 class TeamDecisives(BaseModel):
@@ -191,6 +195,7 @@ class LensScales(BaseModel):
     odds: LensScale  # bookmakers' win chance; only games with a market are rated
     record: LensScale  # how far the club beats the price we give it; every fixture
     market_record: LensScale  # the same, banded by the bookmakers' price; priced games only
+    points: dict[str, LensScale] | None = None  # the Points lens per role group (st, w, ...); LaLiga only
 
 
 RunStatus = Literal["running", "succeeded", "failed", "abandoned"]
@@ -235,5 +240,7 @@ class FixtureGrid(BaseModel):
                 "record": any(c.record for c in cells),
                 "market_record": any(c.record_price for c in cells),
             }
-            self.lenses = ["overall", "attack", "defence", *(lens for lens, seen in found.items() if seen)]
+            groups = sorted({g for c in cells for g in c.points or {}})
+            points = [f"pts_{g}" for g in ("st", "w", "am", "cm", "dm", "wb", "fb", "cb", "gk") if g in groups]
+            self.lenses = ["overall", "attack", "defence", *(lens for lens, seen in found.items() if seen), *points]  # type: ignore[list-item]
         return self

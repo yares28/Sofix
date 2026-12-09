@@ -3,7 +3,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTileTooltip } from "../hooks/useTileTooltip";
 import {
-  LENS_COPY, formatDay, lensesOf, sortTeams, withPinsFirst, type Horizon, type SortKey, type SortState,
+  LENS_COPY, formatDay, lensScale, lensesOf, sortTeams, withPinsFirst, type Horizon, type SortKey, type SortState,
 } from "../lib/grid";
 import type { FixtureGrid, GridCell, GridTeam, Lens } from "../lib/types";
 import BoardToolbar from "./BoardToolbar";
@@ -62,7 +62,7 @@ export default function DifficultyGrid({ grid, start, end, lens, horizon, pins, 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query); // typing stays responsive; rows update right after
   const columns = grid.matchdays.slice(start, end);
-  const scale = grid.lens_scales[lens];
+  const scale = lensScale(grid, lens);
   const copy = LENS_COPY[lens];
 
   // A gameweek sort only applies while that column is visible.

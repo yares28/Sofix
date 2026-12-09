@@ -1,10 +1,10 @@
-import { cellBucket } from "../lib/grid";
+import { cellBucket, lensScale } from "../lib/grid";
 import type { FixtureGrid, GridCell, Lens } from "../lib/types";
 
 /** One game as a small coloured chip: opponent and venue. */
 export function FixtureChip({ grid, cell, lens }: { grid: FixtureGrid; cell: GridCell | null; lens: Lens }) {
   if (!cell) return <span className="strip-chip blank">—</span>;
-  const bucket = cellBucket(cell, lens, grid.lens_scales[lens]);
+  const bucket = cellBucket(cell, lens, lensScale(grid, lens));
   return (
     <span className={`strip-chip ${bucket ? `f${bucket}` : "muted"}`}>
       {grid.teams.find(t => t.code === cell.opponent_code)?.source_code ?? cell.opponent_code}

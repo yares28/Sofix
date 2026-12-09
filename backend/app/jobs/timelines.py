@@ -36,7 +36,7 @@ from app.jobs.export_games import _formation, refresh_list
 from app.jobs.export_history import RateLimited, _Patient
 from app.logging_config import configure_logging
 from app.services import r2
-from app.sorare import coach_sheet, misses, player_desk
+from app.sorare import coach_sheet, misses, player_desk, role_points
 from app.sorare.client import SorareClient, SorareError
 from app.sorare.model import SORARE_POSITION
 
@@ -384,6 +384,8 @@ def main(argv: list[str] | None = None) -> int:
             result["setPieces"] = len(filled)
             # each LaLiga club's coach sheet and Team page (app/sorare/coach_sheet.py, app/sorare/team_page.py)
             result["coach"] = coach_sheet.run(rows, now, player_desk.load_cache(args.dir))
+            # the points each club gives away to each role, for the difficulty board's Points lens (app/sorare/role_points.py)
+            result["rolePoints"] = role_points.run(rows, now)
     summary = index(rows)
     if r2.configured():
         result["uploaded"] = upload(args.dir, result["months"])

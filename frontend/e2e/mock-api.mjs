@@ -76,7 +76,25 @@ const withOpening = (data) => ({
     })),
   })),
 });
-const grid = { ...recorded, data: withOpening(moved(recorded.data)) };
+// The Points lens: what each opponent gives away to strikers and full-backs, a fixed made-up figure per club (the
+// recording predates the lens). Played games carry none, as on the real board.
+const given = (code, role) => 10 + ([...code].reduce((sum, c) => sum + c.charCodeAt(0), 0) * (role === "st" ? 7 : 11)) % 17;
+const withPoints = (data) => ({
+  ...data,
+  lenses: ["overall", "attack", "defence", "odds", "record", "market_record", "pts_st", "pts_fb"],
+  lens_scales: {
+    ...data.lens_scales,
+    points: { st: { cuts: [23, 20, 16, 13], higher_is_easier: true }, fb: { cuts: [23, 20, 16, 13], higher_is_easier: true } },
+  },
+  teams: data.teams.map((team) => ({
+    ...team,
+    cells: team.cells.map((column) => column.map((cell) =>
+      cell.status === "scheduled" || cell.status === "live"
+        ? { ...cell, points: { st: given(cell.opponent_code, "st"), fb: given(cell.opponent_code, "fb") } }
+        : cell)),
+  })),
+});
+const grid = { ...recorded, data: withPoints(withOpening(moved(recorded.data))) };
 
 // Two LaLiga rounds Sorare has not opened get an early plan the job kept apart (`read_models` key `sorare_ahead:<round>`):
 // the week being planned, built again as an early plan for that round, with one plan.

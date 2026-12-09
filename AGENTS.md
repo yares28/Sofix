@@ -139,7 +139,8 @@ Not done here: pull requests, waiting for CI or for a refresh, review subagents,
 - The home Sorare section and Play put the signed-in owner's actual Sorare lineups at the top of their selected Sorare
   GW, including weeks with no saved Sofix plan. That private read is fixture-level through the extension; never infer it
   from the public plan.
-- Six lenses: Overall, Attack, Defence, Record, Vs odds, Odds. Backend owns bucket/label/scales.
+- Seven lenses: Overall, Attack, Defence, Record, Vs odds, Odds, Points (LaLiga; one per role group, picked in a Role menu).
+  Backend owns bucket/label/scales.
 - Labels: Very favourite, Favourite, Even, Underdog, Big underdog. Tiles do not show bucket numbers.
 - Model lenses sum future values; Record/Vs odds/Odds compare per-eligible-game averages.
 - Finished fixtures stay for review but leave future totals/scales.

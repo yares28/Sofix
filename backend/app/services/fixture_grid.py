@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from statistics import median
-from typing import cast
+from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
@@ -40,6 +40,7 @@ from app.services.postmortem import surprise_of
 from app.services.scoring import LABEL_THRESHOLDS, LABELS, difficulty_label, label_bucket
 from app.services.team_registry import by_code
 from app.services.timeutil import as_utc
+from app.sorare import role_points
 from app.sorare.team_decisives import expected_decisives
 from app.sorare.team_decisives import load as load_decisive_rates
 from app.sorare.team_decisives import load_groups as load_decisive_groups
@@ -234,7 +235,19 @@ def lens_scales(cells: list[GridCell]) -> LensScales:
         odds=quantile_scale([cell.market.win for cell in cells if cell.market]),
         record=quantile_scale([cell.record.edge for cell in cells if cell.record]),
         market_record=quantile_scale([cell.record_price.edge for cell in cells if cell.record_price]),
+        points={
+            group: quantile_scale([cell.points[group] for cell in cells if cell.points and group in cell.points])
+            for group in role_points.GROUPS
+            if any(cell.points and group in cell.points for cell in cells)
+        }
+        or None,
     )
+
+
+def given_away(given: dict[str, dict[str, Any]], code: str) -> dict[str, float] | None:
+    """One opponent's all-around points a 90 given away to each role group, or None when the job has none for it."""
+    out = {g: float(r["clubs"][code][0]) for g, r in given.items() if code in (r.get("clubs") or {})}
+    return out or None
 
 
 def build_fixture_grid(db: Session) -> FixtureGrid | None:
@@ -278,6 +291,7 @@ def build_fixture_grid(db: Session) -> FixtureGrid | None:
     decisive_rates = load_decisive_rates(settings.team_decisives_path)
     decisive_groups = load_decisive_groups(settings.team_decisives_path)
     opening = load_opening_projection(settings.opening_projection_path, season)
+    given = role_points.load()  # each role group's figures by club, from the timelines job (R2)
     cells: dict[int, list[list[GridCell]]] = {team_id: [[] for _ in numbers] for team_id in teams}
     for fx in fixtures:
         if fx.matchday is None:
@@ -324,6 +338,9 @@ def build_fixture_grid(db: Session) -> FixtureGrid | None:
                     record=cell_record(pred, "record") if rated else None,
                     record_price=cell_record(pred, "record_price") if status == "scheduled" else None,
                     opening=opening_odds(opening, teams[team_id], teams[opponent_id], venue),
+                    points=given_away(given, team_code(teams[opponent_id]))
+                    if status in {"scheduled", "live"}
+                    else None,
                 )
             )
 

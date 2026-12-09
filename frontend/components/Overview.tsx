@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import {
-  mostPointsComing, overviewWindow, positionPicks, runStats, scheduleSwing, sortTeams, windowLabel as labelFor, type Horizon, type RunStats, type TableMode,
+  isPoints, mostPointsComing, overviewWindow, positionPicks, runStats, scheduleSwing, sortTeams, windowLabel as labelFor, type Horizon, type RunStats, type TableMode,
 } from "../lib/grid";
 import type { FixtureGrid, GridTeam, Lens } from "../lib/types";
 import ExpectedPointsCard from "./ExpectedPointsCard";
@@ -42,7 +42,7 @@ export default function Overview(props: Props) {
   const over = useMemo(() => {
     const statsFor = (which: Lens) =>
       new Map(grid.teams.map((team) => [team.code, boardStats(grid, team, start, end, which)]));
-    const byLens: Record<Lens, Map<string, RunStats>> = {
+    const byLens = {
       overall: statsFor("overall"),
       attack: statsFor("attack"),
       defence: statsFor("defence"),
@@ -50,15 +50,18 @@ export default function Overview(props: Props) {
       record: statsFor("record"),
       market_record: statsFor("market_record"),
     };
+    // The Points lens has one figure per role: only the picked one is worked out.
+    const current = isPoints(lens) ? statsFor(lens) : byLens[lens];
     // The swing baseline is the club's own level over everything it has left from the same gameweek.
     const rest = props.baseline ? new Map(Object.entries(props.baseline)) : new Map(
       grid.teams.map((team) => [team.code, runStats(team, start, grid.matchdays.length, "overall", grid.lens_scales.overall, finished)]),
     );
     const rank = (which: Lens) =>
-      sortTeams(grid.teams, { key: { kind: "total" }, dir: "asc" }, start, end, which, byLens[which], finished);
+      sortTeams(grid.teams, { key: { kind: "total" }, dir: "asc" }, start, end, which, current, finished);
     return {
       byLens,
-      ranked: grid.competition === "ALL" ? topClubs(grid.teams, byLens[lens]) : rank(lens),
+      current,
+      ranked: grid.competition === "ALL" ? topClubs(grid.teams, current) : rank(lens),
       runs: mostPointsComing(grid.teams, byLens.overall),
       swings: scheduleSwing(grid.teams, byLens.overall, rest),
       picks: positionPicks(grid.teams, byLens.attack, byLens.defence, 5),
@@ -105,7 +108,7 @@ export default function Overview(props: Props) {
       <ExpectedPointsCard
         grid={grid}
         ranked={over.ranked}
-        stats={over.byLens[lens]}
+        stats={over.current}
         start={start}
         end={end}
         lens={lens}

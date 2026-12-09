@@ -78,6 +78,8 @@ const CellSchema = z.object({
   opening: z
     .object({ win: probability, draw: probability, loss: probability, xg_for: z.number().min(0), xg_against: z.number().min(0) })
     .nullish(),
+  // LaLiga games still to come: the opponent's all-around points a 90 given away to each role group (the Points lens).
+  points: z.record(z.string(), z.number()).nullish(),
 });
 
 const LensScaleSchema = z.object({ cuts: z.array(z.number()).length(4), higher_is_easier: z.boolean() });
@@ -95,8 +97,16 @@ export const FixtureGridSchema = z.object({
     odds: LensScaleSchema,
     record: LensScaleSchema,
     market_record: LensScaleSchema,
+    points: z.record(z.string(), LensScaleSchema).nullish(),
   }),
-  lenses: z.array(z.enum(["overall", "attack", "defence", "odds", "record", "market_record"])).nullish(),
+  lenses: z
+    .array(
+      z.enum([
+        "overall", "attack", "defence", "odds", "record", "market_record",
+        "pts_st", "pts_w", "pts_am", "pts_cm", "pts_dm", "pts_wb", "pts_fb", "pts_cb", "pts_gk",
+      ]),
+    )
+    .nullish(),
   matchdays: z.array(z.object({ number: z.number().int(), date_from: isoDate, date_to: isoDate, finished: z.boolean() })),
   teams: z.array(
     z.object({

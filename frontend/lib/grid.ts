@@ -1,4 +1,4 @@
-import type { Bucket, CellMarket, CellRecord, FixtureGrid, GridCell, GridMatchday, GridTeam, Lens, LensScale } from "./types";
+import type { Bucket, CellMarket, CellRecord, FixtureGrid, GridCell, GridMatchday, GridTeam, Lens, LensScale, PointsLens } from "./types";
 
 export type { Bucket };
 export type SortKey = { kind: "team" } | { kind: "total" } | { kind: "matchday"; column: number };
@@ -26,7 +26,36 @@ interface LensCopy {
   totalLong: string; // spoken / sentence form
 }
 
-export const LENS_COPY: Record<Lens, LensCopy> = {
+/** The Points lens, one per role group (backend/app/sorare/role_points.py), in the role picker's order. */
+export const POINTS_ROLES: Record<PointsLens, string> = {
+  pts_st: "Strikers",
+  pts_w: "Wingers",
+  pts_am: "Attacking midfielders",
+  pts_cm: "Central midfielders",
+  pts_dm: "Holding midfielders",
+  pts_wb: "Wing-backs",
+  pts_fb: "Full-backs",
+  pts_cb: "Centre-backs",
+  pts_gk: "Keepers",
+};
+export type BaseLens = Exclude<Lens, PointsLens>;
+export const isPoints = (lens: Lens): lens is PointsLens => lens.startsWith("pts_");
+const roleKey = (lens: PointsLens) => lens.slice(4);
+
+/** A lens control's choices: the board's lenses, with every role's Points lens folded into one "Points" choice. */
+export function lensOptions(lenses: readonly Lens[], lens: Lens): { value: Lens; label: string }[] {
+  const points = lenses.filter(isPoints);
+  const base = lenses.filter((l) => !isPoints(l)).map((value) => ({ value, label: LENS_COPY[value].label }));
+  return points.length ? [...base, { value: isPoints(lens) ? lens : points[0]!, label: "Points" }] : base;
+}
+
+/** A lens's scale: the board's own, or the picked role's for Points (sent by the API like every other). */
+export function lensScale(grid: Pick<FixtureGrid, "lens_scales">, lens: Lens): LensScale {
+  if (!isPoints(lens)) return grid.lens_scales[lens];
+  return grid.lens_scales.points?.[roleKey(lens)] ?? NEUTRAL_SCALE;
+}
+
+const BASE_COPY: Record<BaseLens, LensCopy> = {
   overall: {
     label: "Overall",
     hint: "Tiles: result difficulty 0–100, coloured by how often clubs actually win at that difficulty, home or away. Total: expected points",
@@ -77,6 +106,23 @@ export const LENS_COPY: Record<Lens, LensCopy> = {
   },
 };
 
+export const LENS_COPY: Record<Lens, LensCopy> = {
+  ...BASE_COPY,
+  ...(Object.fromEntries(
+    Object.entries(POINTS_ROLES).map(([lens, role]) => [
+      lens,
+      {
+        label: "Points",
+        hint: `Tiles: the all-around points a 90 each opponent has given away to ${role.toLowerCase()} this season. Total: their sum over the run`,
+        easy: "Gives away most",
+        hard: "Gives away least",
+        total: "Pts",
+        totalLong: `all-around points a 90 given away to ${role.toLowerCase()}`,
+      },
+    ]),
+  ) as Record<PointsLens, LensCopy>),
+};
+
 /** Lenses whose run total is a mean per rated game rather than a sum: prices and rates don't add up. */
 const AVERAGED = new Set<Lens>(["odds", "record", "market_record"]);
 
@@ -90,6 +136,10 @@ export function scaleBucket(value: number, scale: LensScale): Bucket {
 
 /** A tile's bucket. Overall uses the API's label-derived bucket so colour and label always agree. */
 export function cellBucket(cell: GridCell, lens: Lens, scale: LensScale): Bucket | null {
+  if (isPoints(lens)) {
+    const value = lensValue(cell, lens);
+    return value === null ? null : scaleBucket(value, scale);
+  }
   if (lens === "odds") return cell.market ? scaleBucket(cell.market.win, scale) : null; // needs a price, not a prediction
   if (lens === "record" || lens === "market_record") {
     const value = lensValue(cell, lens);
@@ -105,6 +155,7 @@ export function lensValue(cell: GridCell, lens: Lens): number | null {
   // A played game keeps the forecast it had before kickoff (for the review), but nothing on the board
   // rates it any more: colours, totals and cut points are all about the games still to come.
   if (cell.status === "finished") return null;
+  if (isPoints(lens)) return cell.points?.[roleKey(lens)] ?? null;
   if (lens === "odds") return cell.market?.win ?? null;
   if (lens === "record") return cell.record?.edge ?? null; // needs a past record, not a prediction
   if (lens === "market_record") return cell.record_price?.edge ?? null;
@@ -122,6 +173,7 @@ export function lensValue(cell: GridCell, lens: Lens): number | null {
  */
 export function runValue(cell: GridCell, lens: Lens): number | null {
   if (cell.status === "finished") return null; // history, not a game still to come (see lensValue)
+  if (isPoints(lens)) return lensValue(cell, lens); // points a 90 add up over a run like xG
   if (lens === "odds") return cell.market?.expected_points ?? null;
   // An edge is a rate, not a quantity: it averages over a run instead of adding up (see columnTotal).
   if (lens === "record" || lens === "market_record") return lensValue(cell, lens);
@@ -244,6 +296,7 @@ const NEUTRAL_SCALE: LensScale = { cuts: [0, 0, 0, 0], higher_is_easier: true };
 export function formatLensValue(value: number, lens: Lens): string {
   if (lens === "overall") return String(Math.round(value));
   if (lens === "attack") return value.toFixed(2);
+  if (isPoints(lens)) return value.toFixed(1);
   // An edge is a gap between two rates, so it reads in points and always carries its sign.
   if (lens === "record" || lens === "market_record") return formatEdge(value);
   return `${Math.round(value * 100)}%`; // defence: clean-sheet chance; odds: win chance
@@ -588,6 +641,7 @@ export const PRICE_OPTIONS: Record<Lens, PriceOption[]> = (() => {
     { label: "Both score", short: "both teams to score", probability: (m) => m.both_score },
   ];
   return {
+    ...(Object.fromEntries(Object.keys(POINTS_ROLES).map((lens) => [lens, result])) as Record<PointsLens, PriceOption[]>),
     overall: result,
     odds: result,
     record: result,
@@ -673,6 +727,10 @@ export function cellLabel(cell: GridCell, team: string, matchday: number, oppone
   }
   if (lens === "odds") {
     parts.push(cell.market ? `bookmakers' win price ${decimalOdds(cell.market.win)}` : "not priced by bookmakers yet");
+  }
+  if (isPoints(lens)) {
+    const value = lensValue(cell, lens);
+    parts.push(value === null ? `no points figure for ${opponent} yet` : `${opponent} give away ${value.toFixed(1)} all-around points a 90 to ${POINTS_ROLES[lens].toLowerCase()}`);
   }
   if (lens === "record" || lens === "market_record") {
     const record = lens === "record" ? cell.record : cell.record_price;

@@ -1,5 +1,5 @@
 import type { FixtureGrid, GridMatchday, GridTeam, Lens } from "./types";
-import { runStats, runValue, type RunStats } from "./grid";
+import { lensScale, runStats, runValue, type RunStats } from "./grid";
 import { validDay } from "./competitions";
 
 const madridDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -23,7 +23,7 @@ export function teamHref(team: Pick<GridTeam, "code" | "source_code" | "source_c
 }
 
 export function boardStats(grid: FixtureGrid, team: GridTeam, start: number, end: number, lens: Lens): RunStats {
-  const stats = runStats(team, start, end, lens, grid.lens_scales[lens], grid.matchdays.map(md => md.finished));
+  const stats = runStats(team, start, end, lens, lensScale(grid, lens), grid.matchdays.map(md => md.finished));
   if (grid.competition === "ALL") {
     const games = team.cells.slice(start, end).flat().filter(c => c.status !== "finished");
     if (!games.some(c => runValue(c, lens) !== null)) return { ...stats, total: null };

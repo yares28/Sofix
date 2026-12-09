@@ -1589,7 +1589,16 @@
                     "defence",
                     "odds",
                     "record",
-                    "market_record"
+                    "market_record",
+                    "pts_st",
+                    "pts_w",
+                    "pts_am",
+                    "pts_cm",
+                    "pts_dm",
+                    "pts_wb",
+                    "pts_fb",
+                    "pts_cb",
+                    "pts_gk"
                   ]
                 },
                 "type": "array"
@@ -1782,6 +1791,20 @@
                 "type": "null"
               }
             ]
+          },
+          "points": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
           }
         },
         "type": "object",
@@ -2051,6 +2074,20 @@
           },
           "market_record": {
             "$ref": "#/components/schemas/LensScale"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/LensScale"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
           }
         },
         "type": "object",

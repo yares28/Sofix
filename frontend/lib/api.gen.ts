@@ -761,7 +761,7 @@ export interface components {
             /** Teams */
             teams: components["schemas"]["GridTeam"][];
             /** Lenses */
-            lenses?: ("overall" | "attack" | "defence" | "odds" | "record" | "market_record")[] | null;
+            lenses?: ("overall" | "attack" | "defence" | "odds" | "record" | "market_record" | "pts_st" | "pts_w" | "pts_am" | "pts_cm" | "pts_dm" | "pts_wb" | "pts_fb" | "pts_cb" | "pts_gk")[] | null;
         };
         /** GridCell */
         GridCell: {
@@ -805,6 +805,10 @@ export interface components {
             record?: components["schemas"]["CellRecord"] | null;
             record_price?: components["schemas"]["CellRecord"] | null;
             opening?: components["schemas"]["CellOpening"] | null;
+            /** Points */
+            points?: {
+                [key: string]: number;
+            } | null;
         };
         /** GridMatchday */
         GridMatchday: {
@@ -890,6 +894,10 @@ export interface components {
             odds: components["schemas"]["LensScale"];
             record: components["schemas"]["LensScale"];
             market_record: components["schemas"]["LensScale"];
+            /** Points */
+            points?: {
+                [key: string]: components["schemas"]["LensScale"];
+            } | null;
         };
         /** ModelNote */
         ModelNote: {

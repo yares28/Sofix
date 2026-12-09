@@ -18,7 +18,7 @@ and a check, so a session can work through it alone and stop only where you have
 store at once (Sorare keeps 3 months; September's games are expiring), then points per 90 on Stats, the live chance with the minutes
 left, roles (back three/five and every role), the Team page's team dynamics (*shipped 9 Dec 2026; after a goal (N) and the depth chart (Q) built 9 Dec*), minutes, goal share and game script in xS (*replayed against v3 9 Dec 2026: none passed, xS unchanged;
 plans/score-timelines.md Results*), the player page's "how he scores" and its
-buy/sell verdict (only if its 2024-2026 sales replay passes), a Sorare points lens on Difficulty, cap gems and the comeback desk
+buy/sell verdict (only if its 2024-2026 sales replay passes), a Sorare points lens on Difficulty (*built 9 Dec 2026, every role*), cap gems and the comeback desk
 (only if their 2023-2026 replays pass), team goals on Stats; with them the live insurance call in Arcade, matchups (*research did not pass, 9 Dec 2026*), bad-luck dips in the verdict, tired legs in minutes, and the card position on the player page (where he scores more, which of his cards to buy).
 
 20 Nov, first: **Arcade you can trust** ([plans/arcade-trust.md](arcade-trust.md), TODO.md "Arcade audit: every tab against the main

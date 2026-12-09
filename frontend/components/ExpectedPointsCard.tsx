@@ -3,11 +3,12 @@
 import Link from "./FootballLink";
 import { Fragment, useState, type CSSProperties } from "react";
 import {
-  LENS_COPY, PRICE_OPTIONS, lensesOf, cellBucket, decimalOdds, formatTotal, marketLabels, marketLines, playedValue, type Horizon, type PriceOption, type RunStats,
+  LENS_COPY, POINTS_ROLES, PRICE_OPTIONS, isPoints, lensOptions, lensScale, lensValue, lensesOf, cellBucket, decimalOdds, formatTotal, marketLabels, marketLines, playedValue, type Horizon, type BaseLens, type PriceOption, type RunStats,
 } from "../lib/grid";
 import type { FixtureGrid, GridCell, GridMatchday, GridTeam, Lens } from "../lib/types";
 import Crest from "./Crest";
 import { FixtureChip } from "./FixtureChips";
+import RoleMenu from "./RoleMenu";
 import SegmentedControl from "./SegmentedControl";
 import BoardPagination from "./BoardPagination";
 import { teamHref } from "../lib/allDifficulty";
@@ -34,14 +35,14 @@ const HORIZONS: { value: OverviewHorizon; label: string }[] = [
   { value: "5", label: "Next 5" },
   { value: "8", label: "Next 8" },
 ];
-const TITLES: Record<Lens, string> = {
+const TITLES: Record<BaseLens, string> = {
   overall: "Expected points", attack: "Expected goals", defence: "Expected clean sheets", odds: "Market odds",
   record: "Wins vs its rating", market_record: "Wins vs its odds",
 };
-const COLUMNS: Record<Lens, string> = {
+const COLUMNS: Record<BaseLens, string> = {
   overall: "xPts", attack: "xG", defence: "xCS", odds: "Mkt/gm", record: "Gap", market_record: "Gap",
 };
-const CHANCE: Record<Lens, string> = {
+const CHANCE: Record<BaseLens, string> = {
   overall: "Win chance · market", odds: "Win chance · market", attack: "Scoring chance · market", defence: "Clean-sheet chance · market",
   record: "Win chance · market", market_record: "Win chance · market",
 };
@@ -63,6 +64,7 @@ export default function ExpectedPointsCard(props: Props) {
   const option = options[choice.options === options ? choice.index : 0] ?? options[0]!;
   const priced = (column: number) => grid.teams.some((team) => (team.cells[column] ?? []).some((cell) => cell.market));
   const labels = marketLabels(lens);
+  const points = isPoints(lens); // tiles show the role's figure, not a price
 
   // On the Next horizon the clubs that have already played sit under a line, still showing what the board
   // expected of them, instead of dropping to the bottom with a dash next to every other blank club.
@@ -85,36 +87,43 @@ export default function ExpectedPointsCard(props: Props) {
   return (
     <section className="card bento-card ladder-card" aria-labelledby="ladder-title">
       <header className="bento-head list-head">
-        <h2 id="ladder-title" className="bento-title">{TITLES[lens]}</h2>
+        {isPoints(lens) ? (
+          <span className="ladder-title-row">
+            <h2 id="ladder-title" className="bento-title">Points given away<span className="visually-hidden"> to {POINTS_ROLES[lens].toLowerCase()}</span></h2>
+            <RoleMenu lens={lens} lenses={lensesOf(grid)} onLens={props.onLens} />
+          </span>
+        ) : (
+          <h2 id="ladder-title" className="bento-title">{TITLES[lens]}</h2>
+        )}
         <div className="bento-controls">
           <SegmentedControl<OverviewHorizon> label="Horizon" value={props.horizon} onChange={props.onHorizon} options={HORIZONS} />
-          <SegmentedControl<Lens> label="Lens" value={lens} onChange={props.onLens} options={lensesOf(grid).map((value) => ({ value, label: LENS_COPY[value].label }))} />
+          <SegmentedControl<Lens> label="Lens" value={lens} onChange={props.onLens} options={lensOptions(lensesOf(grid), lens)} />
         </div>
       </header>
 
       <div className="list-columns ladder-row">
         <span className="list-rank" aria-hidden="true">#</span>
         <span aria-hidden="true">Club</span>
-        <span className="list-num" aria-hidden="true">{COLUMNS[lens]}</span>
+        <span className="list-num" aria-hidden="true">{isPoints(lens) ? "Pts" : COLUMNS[lens]}</span>
         {single && !all ? (
           <span className="ladder-games next-line" style={{ "--prices": labels.length } as CSSProperties} aria-hidden="true">
             <span>{gameweeks[0] ? `GW${gameweeks[0].number}` : ""}</span>
             {labels.map((label, i) => (
               <span key={label} className={`price ${i === 0 ? "lead" : ""}`}>{label}</span>
             ))}
-            <span className="mkt-head">{CHANCE[lens]}</span>
+            <span className="mkt-head">{isPoints(lens) ? CHANCE.overall : CHANCE[lens]}</span>
           </span>
         ) : (
           <span className="ladder-games tiles-head" data-count={gameweeks.length}>
             <span className="gw-labels" aria-hidden="true">
               {gameweeks.map((md, i) => (
-                <span key={md.number} className={priced(start + i) ? "" : "unpriced"}>
+                <span key={md.number} className={points || priced(start + i) ? "" : "unpriced"}>
                   GW{md.number}
-                  {!all && gameweeks.length <= 3 && !priced(start + i) && <span className="unpriced-note"> · not priced</span>}
+                  {!all && !points && gameweeks.length <= 3 && !priced(start + i) && <span className="unpriced-note"> · not priced</span>}
                 </span>
               ))}
             </span>
-            {!all && <label className="price-menu">
+            {!all && !points && <label className="price-menu">
               <span>Price</span>
               <select
                 value={options.indexOf(option)}
@@ -232,10 +241,13 @@ function Tiles({ grid, columns, lens, option }: { grid: FixtureGrid; columns: Gr
       {columns.map((cells, i) => {
         const cell = shown(cells);
         if (!cell) return <span key={`blank-${i}`} className="tile blank" />;
-        const bucket = cellBucket(cell, lens, grid.lens_scales[lens]);
-        const price = cell.market
-          ? decimalOdds(option.probability(cell.market))
-          : cell.status === "finished" ? "FT" : cell.status === "postponed" ? "PPD" : cell.status === "live" ? "Live" : "";
+        const bucket = cellBucket(cell, lens, lensScale(grid, lens));
+        const figure = isPoints(lens) ? lensValue(cell, lens) : null;
+        const price = figure !== null
+          ? figure.toFixed(1)
+          : cell.market && !isPoints(lens)
+            ? decimalOdds(option.probability(cell.market))
+            : cell.status === "finished" ? "FT" : cell.status === "postponed" ? "PPD" : cell.status === "live" ? "Live" : "";
         return (
           <span key={cell.fixture_id} className={`tile ${bucket ? `f${bucket}` : "muted"}`}>
             <span className="tile-opp">
@@ -256,6 +268,11 @@ function inWords(columns: GridCell[][], gameweeks: GridMatchday[], names: Map<st
     .map((cells, i) => {
       const games = cells.map((cell) => {
         const opponent = `${cell.competition ? `${COMPETITIONS[competitionOf(cell.competition)]}, ` : ""}${cell.venue === "H" ? "home to" : "away to"} ${names.get(cell.opponent_code) ?? cell.opponent_code}`;
+        if (isPoints(lens)) {
+          const figure = lensValue(cell, lens);
+          const state = { finished: "played", live: "live now", postponed: "postponed", scheduled: "no figure yet" }[cell.status];
+          return `${opponent}, ${figure === null ? state : `gives away ${figure.toFixed(1)} points a 90 to ${POINTS_ROLES[lens].toLowerCase()}`}`;
+        }
         if (!cell.market) {
           const state = { finished: "played", live: "live now", postponed: "postponed", scheduled: "not priced yet" }[cell.status];
           return `${opponent}, ${state}`;
@@ -274,7 +291,7 @@ function MixedTiles({ grid, columns, lens }: { grid: FixtureGrid; columns: GridC
   return <span className="ladder-games mixed-tiles" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
     {columns.map((cells, i) => <span className="mixed-week" key={i}>
       {cells.length ? cells.map(cell => {
-        const bucket = cellBucket(cell, lens, grid.lens_scales[lens]);
+        const bucket = cellBucket(cell, lens, lensScale(grid, lens));
         const opponent = grid.teams.find(t => t.code === cell.opponent_code);
         const competition = COMPETITIONS[competitionOf(cell.competition)];
         return <span key={cell.fixture_id} className={`tile ${bucket ? `f${bucket}` : "muted"}`}

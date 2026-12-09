@@ -575,3 +575,10 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   - Duels lost or dribbles won: wingers +7, 0, −2; strikers +2, −1, −4; full-backs +7, −2, +2; no band above zero.
   - The slope for what he allows is positive in every period and group (a leaky full-back does lift his winger), but by too
     little to move a score across the 7-point line. Two of 18 cells have a band above zero, neither repeats.
+- **K, first check (9 Dec 2026), before building the lens:** `k_check.py` in the same folder. For each season, all-around points
+  a 90 (starts of 60 minutes or more) given away by each club to each role, with each club's games split in half (alternate
+  games): does the same club come out leaky in both halves? Correlation between the halves, 2023/24, 2024/25, 2025/26:
+  full-backs 0.74, 0.64, 0.41 (clubs differ by 3.7-4.4 points a 90); centre-backs 0.62, 0.40, 0.38; wing-backs 0.34, 0.66,
+  0.42; strikers 0.35, 0.13, 0.30 (1.5-1.8 points); wingers 0.31, 0.50, 0.02; central and holding midfielders −0.13 to 0.35;
+  keepers 0.40, −0.50, 0.36. So the lens holds for the back line and is mostly noise for attackers and midfielders. Not yet
+  checked: how much of the back line's split is the opponent's strength, which the Attack and Defence lenses already show.

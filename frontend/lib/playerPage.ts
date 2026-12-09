@@ -18,7 +18,9 @@ export function planPlayer(data: Sorare, slug: string, weekId?: string): Playing
 }
 
 export function identityOf(slug: string, planned: PlayingPlayer | null, market: MarketPlayer | null): Identity {
-  if (planned) return { name: planned.name, pos: planned.pos, club: planned.club, crest: planned.crest, pic: planned.pic };
+  // his card wherever one exists (owner's rule, 2 Oct 2026): a plan may carry only his photo while the market has his card
+  const card = [planned?.pic, market?.pic].find((url) => !!url && /\/card(data)?\//.test(url));
+  if (planned) return { name: planned.name, pos: planned.pos, club: planned.club, crest: planned.crest, pic: card ?? planned.pic };
   if (market) return { name: market.name, pos: market.pos === "UNK" ? null : market.pos, club: market.club, crest: market.crest, pic: market.pic };
   return { name: nameFromSlug(slug), pos: null, club: null, crest: null, pic: null };
 }

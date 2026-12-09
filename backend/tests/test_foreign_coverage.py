@@ -135,6 +135,17 @@ def test_blocks_keep_player_details_small_and_forecasts_bound_to_their_own_week(
     assert sum(len(b["market"]) for k, b in blocks.items() if k.startswith("players:PL:")) == 619
 
 
+def test_a_european_player_is_drawn_as_his_real_card_where_one_is_known_not_his_photo():
+    photo = "https://assets.sorare.com/playerpicture/a/picture/trimmed-1.png"
+    card = "https://assets.sorare.com/card/c/picture/tinified-1.png"
+    row = {"slug": "daniel-olmo-carvajal", "name": "Dani Olmo", "club": "Barcelona", "pic": photo, "pos": "MID"}
+    other = {**row, "slug": "someone-else"}
+    blocks = f.blocks({"CL": {"competition": "CL", "market": [row, other]}}, art={"daniel-olmo-carvajal": card})
+    found = {p["slug"]: p["pic"] for b in blocks.values() for p in b.get("market") or []}
+    assert found == {"daniel-olmo-carvajal": card, "someone-else": photo}  # his page and Squads read these
+    assert {p["slug"]: p["pic"] for p in blocks["player_index"]["players"]}["daniel-olmo-carvajal"] == card
+
+
 def test_squad_coaches_are_not_indexed_as_unknown_position_players(monkeypatch):
     clubs = [{"slug": f"club-{i}"} for i in range(20)]
     client = SimpleNamespace(query=lambda *args: {"football": {"competition": {"teams": {"nodes": clubs}}}})

@@ -38,7 +38,7 @@ export const ScoutingSchema = z.object({
   gems: z.array(Gem),
   comebacks: z.array(Comeback),
   record: z.object({
-    gems: z.object({ edge: z.tuple([z.number(), z.number()]), every: z.tuple([z.number(), z.number()]), starts: z.number(), seasons: z.string() }),
+    gems: z.object({ edge: z.tuple([z.number(), z.number()]), every: z.tuple([z.number(), z.number()]).optional(), starts: z.number(), seasons: z.string() }),
     comebacks: z.object({
       level: z.tuple([z.number(), z.number()]), returns: z.number(), seasons: z.string(),
       /** The card's price at the return against before the break (mean, median %), and over the 60 days after a few good starts. */

@@ -960,14 +960,14 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "7 Dec: publish.py adds each card's predicted role (FF eleven, else his usual role) to cards, playing players and score records; jobs/sorare.py reads the R2-only player_roles block; selection logic unchanged",
+        "date": "2026-12-09",
+        "note": "9 Dec 2026: the job now passes card art to the European player blocks (pictures only; selection unchanged)",
         "files": {
           "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "f1579b229abc3b2bf1213e20c77d7f13f08ed26d7a3d65e0233c84baed8df199",
+          "backend/app/jobs/sorare.py": "2eaca2a88b5a350ad6e4e132d0f0c3bd59cab6664fb2ffb689aae7005327750b",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
           "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
         }

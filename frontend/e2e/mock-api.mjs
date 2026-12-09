@@ -478,8 +478,9 @@ const server = createServer((req, res) => {
   // lineup marks his card; one comeback back two starts with his card's price, one still out.
   if (req.method === "GET" && url.pathname === "/api/scouting") {
     const market = sorareFixture.data.market ?? [];
-    const last = [["B", 30], ["B", 28], ["S", 55], ["B", 31], ["B", 25], ["B", 33], ["S", 61], ["B", 29], ["B", 30], ["B", 27]];
-    const gems = ["pedri-2026", ...market.slice(0, 13).map((p) => p.slug)].map((slug, i) => ({ slug, pos: "MID", level: 52 - i * 0.4, cost: 40, gap: 12 - i * 0.4, starts: 3, last }));
+    const last = [["B", 30, 20], ["B", 28, 15], ["S", 55, 90], ["B", 31, 25], ["B", 25, 9], ["B", 33, 30], ["S", 61, 84], ["B", 29, 18], ["B", 30, 22], ["B", 27, 12]];
+    // the cheapest card falls with each gem: the last one is the cheapest (Cheapest card order puts it first)
+    const gems = ["pedri-2026", ...market.slice(0, 13).map((p) => p.slug)].map((slug, i) => ({ slug, pos: "MID", level: 52 - i * 0.4, cost: 40, gap: 12 - i * 0.4, starts: 3, per90: 18, eur: 4.5 - i * 0.3, listed: true, last }));
     const comebacks = [
       { slug: market[20].slug, pos: "DEF", level: 50, missed: 5, out: "2026-10-04", back: "2026-11-08", since: [55, 60], share: 115, price: { before: 10, now: 7.5, change: -25 } },
       { slug: market[21].slug, pos: "FWD", level: 58, missed: 6, out: "2026-10-18", back: null, since: [], share: null },

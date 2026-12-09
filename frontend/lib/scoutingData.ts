@@ -7,7 +7,7 @@ const API_BASE = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 
 const cachedScouting = cache(
   async (): Promise<unknown> => (await readModel<unknown>("scouting"))?.payload ?? null,
-  ["scouting-v1"],
+  ["scouting-v2"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );
 

@@ -963,7 +963,9 @@ def run(
     if lab and lab["strategies"] and fetched < datetime.fromisoformat(lab["gameweek"]["lock"]):
         put(db, f"{sorare_publish.STRATEGY_PREFIX}{lab['gameweek']['slug']}", lab, now)
         summary["strategies"] = {s["key"]: len(s["lineups"]) for s in lab["strategies"]}
-    for key, block in foreign_coverage.blocks(foreign_markets, foreign_kept.get("player_index")).items():
+    for key, block in foreign_coverage.blocks(
+        foreign_markets, foreign_kept.get("player_index"), art.urls if art else None
+    ).items():
         put(db, key, block, now)
     # What each source says about every Arcade game in the next 48 hours, frozen at its kick-off (plans/arcade-trust.md step 7).
     markets = [payload.get("market") or [], *((m.get("market") or []) for m in foreign_markets.values())]

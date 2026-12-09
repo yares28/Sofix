@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -182,7 +183,16 @@ def shard(slug: str) -> str:
     return f"{sum(ord(c) for c in slug) % 16:x}"
 
 
-def blocks(markets: dict[str, dict[str, Any]], previous: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+def blocks(
+    markets: dict[str, dict[str, Any]], previous: dict[str, Any] | None = None, art: Mapping[str, str] | None = None
+) -> dict[str, dict[str, Any]]:
+    """Each league's player blocks and the directory; a player whose real card is known (`card_art`) is drawn as it, not as
+    Sorare's photo (owner's rule, 2 Oct 2026: a LaLiga player in the Champions League showed his photo on his page)."""
+    if art:
+        markets = {
+            code: {**m, "market": [{**p, "pic": art.get(p["slug"]) or p.get("pic") or ""} for p in m["market"]]}
+            for code, m in markets.items()
+        }
     out = {}
     directory = {p["slug"]: p for p in (previous or {}).get("players") or [] if p.get("league") not in markets}
     for code, market in markets.items():

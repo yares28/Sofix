@@ -56,7 +56,7 @@ PRICES = (
 
 # What the replays found (plans/score-timelines.md Results H v2 and I), shown beside the views.
 RECORD = {
-    "gems": {"edge": [9.1, 9.5], "every": [1.4, 1.9], "starts": 304, "seasons": "2024-2026"},
+    "gems": {"edge": [9.1, 9.5], "every": [1.4, 1.9], "starts": 304, "seasons": "2025-2026"},
     "comebacks": {"level": [97, 103], "returns": 266, "seasons": "2023-2026", "dip": [-9, -18], "afterProof": -21},
 }
 

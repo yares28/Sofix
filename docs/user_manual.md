@@ -847,8 +847,10 @@ listed in-season Limited card) whose level as a starter is 8+ above their L10 (w
 a usual starter's score in their position. The level comes from every minute he played, off the bench too: his all-around points
 a minute times a starter's minutes, plus 35 and his goals-and-assists bonus a game, each pulled toward his position's figure while
 he has few minutes, so he need not have started often. The first
-is shown big, the rest as cards, twelve a page; each has its gap, a bar from his L10 to his level as a starter, his last ten
-appearances (filled: a start) and Futbol Fantasy's start chance and his price; order by start chance or by gap, filter by position.
+is shown big, the rest as cards, twelve a page; each leads with Futbol Fantasy's start chance and his cheapest card, then his gap, a
+bar from his L10 to his level as a starter and his last ten appearances as bars (a start filled; the first gem also gives each score
+and its minutes). Order by biggest gap (first), start chance, cheapest card or level as a starter; filter by position. A player still
+out of Comebacks shows his games out, since when and his score a start before (9 Dec 2026).
 On 2025-2026 such starts beat their L10 by 9.1 to 9.5 points (every start: 1.4 to 1.9). On Play, a gem's card in a lineup that counts L10 wears a small green
 gem. **Comebacks** ("Buy them on the way back"): regulars back from four or more club games out in their club's last six games, with
 their share of their old level, their starts since against it and their card's price against before the break; regulars still out

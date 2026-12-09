@@ -606,3 +606,24 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   50.2 / 50.7, and the players it shows had scored 50.8 from their return. The gain is the wait, not the desk's test. The 56-75
   it never shows played at 91-95% of their old level. Isco: Nov 2025 return (12 games out, 75.5 before, 54.6 after) never shown;
   Dec 2024 (17 out) shown from 2 Feb 2025, 68.1 after.
+- **H v2, cheap starters, passed and built (9 Dec 2026).** `h2_replay.py` / `h2_replay.json`: every LaLiga outfield start from 2024
+  on, with his last 10 appearances; his cap cost is their average (his L10). A substitute-kind player (6+ of the 10 off the bench)
+  beats it when he starts by +5.2 [4.3, 6.1], +5.1 [4.2, 6.0] and +7.3 [5.2, 9.3] (2024/25, 2025/26, 2026/27; 1,000 player
+  resamples), regular starters by +0.4, +0.2 and +0.4. Calling a gem when his level as a starter (own starts pulled to the
+  position's starter level by 4 starts' worth) is 5+ above the L10: +6.7 [5.6, 7.9] on 473 starts, +7.2 [5.9, 8.4] on 395,
+  +9.2 [6.7, 11.6] on 99 (10+ above cost in 32%, 34%, 43%). Requiring 3+ own starts changes nothing (+6.6, +7.0, +7.9). Built:
+  `app/sorare/scouting.py` (block `scouting`, R2 only, the timelines job; Sorare's L10 added to the player desk), Stats' **Gems**
+  view (each gem as his card with his L10 against his level as a starter, his last ten appearances, Futbol Fantasy's start chance
+  and his price; most likely to start first) and a gem mark on his card in Play's lineups that count L10 (a cap or an average
+  bonus). On today's kept games: 34 gems.
+- **I v2, the card's price on the way back, passed as a buying moment and built (9 Dec 2026).** `i_prices.py` fetched the Limited
+  sales around every return (Sorare's public `tokenPrices`, 1,133 dates); `i_price_replay.py` / `i_price_replay.json`. A price
+  is the median of the first 8 sales in 10 days of that date's in-season card. While a regular is out his card loses 8.6% on
+  average [−14.8, −2.3] (median 17.6%; 184 returns), 41% after 16+ games out. Bought at the return it holds (60 days later
+  −5% [−14, +4]); bought at the desk's moment (2-3 good starts) it loses 21% [−28.5, −13.6] in 60 days, and points per euro do
+  not improve (+7.8% [−0.6, +17.3]). With the curve (back at 97-103% from the first start) the best version is to buy on the way
+  back. Built: Stats' **Comebacks** view ("Buy them on the way back": regulars back in their club's last 6 games with their
+  share of the old level, their starts since against it and their card's price now against before the break; regulars still out
+  below) and one line on the player page ("Back 2 starts, 125% of his old level", "Out 9 games, 68 a start before", or the gem's
+  numbers). The store keeps three months, so "6 starts in the 10 games before" becomes the same share of the games kept when
+  fewer than 10 are; club games count the league and Europe.

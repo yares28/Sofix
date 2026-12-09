@@ -36,7 +36,7 @@ from app.jobs.export_games import _formation, refresh_list
 from app.jobs.export_history import RateLimited, _Patient
 from app.logging_config import configure_logging
 from app.services import r2
-from app.sorare import coach_sheet, misses, player_desk, role_points
+from app.sorare import coach_sheet, misses, player_desk, role_points, scouting
 from app.sorare.client import SorareClient, SorareError
 from app.sorare.model import SORARE_POSITION
 
@@ -386,6 +386,11 @@ def main(argv: list[str] | None = None) -> int:
             result["coach"] = coach_sheet.run(rows, now, player_desk.load_cache(args.dir))
             # the points each club gives away to each role, for the difficulty board's Points lens (app/sorare/role_points.py)
             result["rolePoints"] = role_points.run(rows, now)
+            # cap gems and comebacks, the Stats page's scouting views (app/sorare/scouting.py)
+            kept = player_desk.load_cache(args.dir)["profiles"]
+            result["scouting"] = scouting.run(
+                rows, {s: p["l10"] for s, p in kept.items() if p.get("l10")}, now, patient
+            )
     summary = index(rows)
     if r2.configured():
         result["uploaded"] = upload(args.dir, result["months"])

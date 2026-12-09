@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 ROLES_KEY = "player_roles"
 DESK_PREFIX = "player_desk:"
 CACHE = "desk_cache.json"
-PRICE_FIELDS = ("eurIn", "eurClassic", "l15", "cardPositions")
+PRICE_FIELDS = ("eurIn", "eurClassic", "l10", "l15", "cardPositions")
 CHUNK = 40  # players a question: a profile is light, the key allows 30,000 complexity
 CARD_CHUNK = 20  # card seasons a question
 LAST_STARTS = 10
@@ -46,7 +46,7 @@ LEAGUE = {"laliga-es": "LL", "premier-league-gb-eng": "PL", "bundesliga-de": "BL
 
 PROFILE = (
     "... on Player { slug age shirtNumber country { name } cardPositions cardSupply { season { startYear } limited }"
-    " l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE) l15: averageScore(type: LAST_FIFTEEN_SO5_AVERAGE_SCORE)"
+    " l10: averageScore(type: LAST_TEN_PLAYED_SO5_AVERAGE_SCORE) l5: averageScore(type: LAST_FIVE_SO5_AVERAGE_SCORE) l15: averageScore(type: LAST_FIFTEEN_SO5_AVERAGE_SCORE)"
     " l40: averageScore(type: LAST_FORTY_SO5_AVERAGE_SCORE)"
     " commonPlayer(rarity: limited) { a: marketValue(rarity: limited, seasonEligibility: IN_SEASON) { eurCents }"
     " b: marketValue(rarity: limited, seasonEligibility: CLASSIC) { eurCents } } }"
@@ -120,6 +120,7 @@ def profiles(client: Any, slugs: list[str]) -> dict[str, dict[str, Any]]:
             common = node.get("commonPlayer") or {}
             out[slug] = {
                 "l5": _avg(node.get("l5")),
+                "l10": _avg(node.get("l10")),
                 "l15": _avg(node.get("l15")),
                 "l40": _avg(node.get("l40")),
                 "age": node.get("age"),

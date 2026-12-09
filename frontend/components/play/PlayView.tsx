@@ -1,3 +1,4 @@
+import { GemsProvider } from "../stats/GemMark";
 import Link from "../navigation/NavigationLink";
 import type { GameweekPlan, Plan, PlanBy, Sorare } from "../../lib/play";
 import {
@@ -72,7 +73,10 @@ export default function PlayView({
   rebuildable = false,
   alternatives = false,
   rewards = null,
+  gems = [],
 }: {
+  /** The cap gems of the week (Stats' Gems view): their cards get a mark in lineups that count L10. */
+  gems?: string[];
   alternatives?: boolean;
   rewards?:PlayRewardBlock|null;
   /** Pro lineups rebuilt on the announced elevens, and whether this view offers "Load from Sorare" (the week being played, Sofix's plans). */
@@ -117,6 +121,7 @@ export default function PlayView({
   const main = plan ? plan.lineups.filter((lineup) => after || !isLongShot(lineup)) : [];
   const longShots = plan && !after ? plan.lineups.filter((lineup) => isLongShot(lineup)) : [];
   return (
+    <GemsProvider slugs={gems}>
     <main className={`pl-main${alternatives ? " pl-alternatives" : ""}`}>
       {alternatives ? <div className="pl-workspace-bar"><StrategyViews plans plansHref={href({})} resultsHref={`/audit/strategies?${results}`} /><Link className="pl-go" href={planAddress({ w: weekId, gw: id, alternatives: false })} prefetch={false}>Recommended plan<LinkPending /></Link></div> : null}
       {!alternatives && week.projected ? <PlayComparison {...comparison} yours={enteredPortfolio([], new Map())} state="early" /> : null}
@@ -233,6 +238,7 @@ export default function PlayView({
       {missions && !after ? <MissionsGlance plans={missions.plans} day={missions.day} current={missions.status === "today"} href="/missions" /> : null}
       <Folds week={week} />
     </main>
+    </GemsProvider>
   );
 }
 

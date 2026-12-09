@@ -10,6 +10,8 @@ import { loadPlayerForecasts, loadProjectedWeek, loadSorare } from "../../../lib
 import { identityOf, nextGameIn, planPlayer, type NextGame } from "../../../lib/playerPage";
 import { crestFor, peers, rankGroups } from "../../../lib/playerDesk";
 import { loadPlayerDesk } from "../../../lib/playerDeskData";
+import { scoutLine } from "../../../lib/scouting";
+import { loadScouting } from "../../../lib/scoutingData";
 import { loadXsAhead } from "../../../lib/xsAhead";
 import { loadPlayerGames, loadPlayerSheets } from "../../../lib/playerGames";
 import { loadSystem } from "../../../lib/system";
@@ -35,7 +37,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
   const query = await searchParams;
   const single = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const foreignRead = loadForeignPlayer(slug);
-  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug])]);
+  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead, scouting] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug]), loadScouting()]);
   const sheet = sheets.players[slug] ?? null;
   const week = weekContext(grid, data, new Date(), { w: single("w"), gw: single("gw") });
   const forecasts = data && week.current?.gw ? await loadPlayerForecasts(data, week.current.gw) : null;
@@ -83,6 +85,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           sheet={sheet}
           asOf={sheets.asOf}
           desk={desk.entry}
+          scout={scoutLine(scouting, slug)}
           role={role}
           ahead={games}
           ranks={ranks}

@@ -134,6 +134,7 @@ def test_profiles_ask_one_players_root_and_skip_a_refused_question() -> None:
     assert list(found) == ["llo"]
     assert found["llo"] == {
         "l5": 63,
+        "l10": None,
         "l15": None,
         "l40": None,
         "age": 31,

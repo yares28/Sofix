@@ -474,6 +474,18 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/player-sheets") return send(res, 200, { success: true, data: playerSheets });
   if (req.method === "GET" && url.pathname === "/api/stat-charts") return send(res, 200, { success: true, data: statCharts() });
   if (req.method === "GET" && url.pathname === "/api/my-weeks") return send(res, 200, { success: true, data: state.myWeeks ?? [] });
+  // Stats' scouting views (lib/scoutingData.ts): 14 gems from the market (a lead and two pages), Pedri among them so Play's capped
+  // lineup marks his card; one comeback back two starts with his card's price, one still out.
+  if (req.method === "GET" && url.pathname === "/api/scouting") {
+    const market = sorareFixture.data.market ?? [];
+    const last = [["B", 30], ["B", 28], ["S", 55], ["B", 31], ["B", 25], ["B", 33], ["S", 61], ["B", 29], ["B", 30], ["B", 27]];
+    const gems = ["pedri-2026", ...market.slice(0, 13).map((p) => p.slug)].map((slug, i) => ({ slug, pos: "MID", level: 52 - i * 0.4, cost: 40, gap: 12 - i * 0.4, starts: 3, last }));
+    const comebacks = [
+      { slug: market[20].slug, pos: "DEF", level: 50, missed: 5, out: "2026-10-04", back: "2026-11-08", since: [55, 60], share: 115, price: { before: 10, now: 7.5, change: -25 } },
+      { slug: market[21].slug, pos: "FWD", level: 58, missed: 6, out: "2026-10-18", back: null, since: [], share: null },
+    ];
+    return send(res, 200, { success: true, data: { at: new Date().toISOString(), gems, comebacks, record: { gems: { edge: [6.7, 9.2], regular: [0.2, 0.4], starts: 967, seasons: "2024-2026" }, comebacks: { level: [97, 103], returns: 266, seasons: "2023-2026", dip: [-9, -18], afterProof: -21 } } } });
+  }
   // Why xS missed (lib/missesData.ts): Sofix v2 and v0 over two gameweeks; v1 and v3 checked against nothing yet.
   if (req.method === "GET" && url.pathname === "/api/xs-misses") {
     const lock = (n) => new Date(Date.now() - n * DAY).toISOString();

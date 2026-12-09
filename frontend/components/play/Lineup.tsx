@@ -1,4 +1,5 @@
 import Link from "../navigation/NavigationLink";
+import { GemMark } from "../stats/GemMark";
 import { matchHref, matchOfCard, playerHref } from "../../lib/links";
 import type { Lineup as LineupData, PlayCard, PlayingPlayer } from "../../lib/play";
 import { SCORE_SOURCE_NAME, cardScore, cashLabel, chanceLabel, essenceLabel, essenceName, paysNote, startChance } from "../../lib/play";
@@ -167,7 +168,7 @@ function Sheet({ lineup, after, index, hindsight, players }: { lineup: LineupDat
 
       <div className="pl-grid" style={{ ["--n" as string]: String(Math.min(lineup.starters.length, 7)) }}>
         {lineup.starters.map((card, i) => (
-          <SheetCard key={card.slug} card={card} lineup={lineup} after={after} position={i} match={matchOfCard(card, players)} />
+          <SheetCard key={card.slug} card={card} lineup={lineup} after={after} position={i} match={matchOfCard(card, players)} costed={!!lineup.cap || capBonus !== null} />
         ))}
       </div>
 
@@ -282,7 +283,8 @@ function Sheet({ lineup, after, index, hindsight, players }: { lineup: LineupDat
   );
 }
 
-function SheetCard({ card, lineup, after, position, match }: { card: PlayCard; lineup: LineupData; after: boolean; position: number; match: number | null }) {
+/** `costed`: the competition counts the cards' L10 (a cap, or a bonus under an average total), so a cap gem gets his mark. */
+function SheetCard({ card, lineup, after, position, match, costed }: { card: PlayCard; lineup: LineupData; after: boolean; position: number; match: number | null; costed: boolean }) {
   const score = cardScore(card);
   const value = after ? card.actual : score.value;
   const out = after && card.actual === null;
@@ -295,6 +297,7 @@ function SheetCard({ card, lineup, after, position, match }: { card: PlayCard; l
         <Silhouette className="pl-sil" />
         <SorareImage src={card.pic} alt="" fill />
         {card.captain ? <span className="pl-cap">C</span> : null}
+        {costed ? <GemMark player={card.player ?? card.slug} /> : null}
         <span className={`pl-rib ${ribbonClass(after ? card.actual : score.value)}`}>
           {value === null ? "DNP" : Math.round(value)}
         </span>

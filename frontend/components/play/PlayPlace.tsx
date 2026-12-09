@@ -1,3 +1,4 @@
+import { loadScouting } from "../../lib/scoutingData";
 import { redirect } from "next/navigation";
 import LiveRefresh from "../LiveRefresh";
 import { connection } from "next/server";
@@ -103,13 +104,14 @@ export default async function PlayPlace({ searchParams, alternatives = false }: 
   const scored = !requestedAfter && !showing.projected && Date.parse(showing.gameweek.lock) <= Date.now();
   // Load from Sorare: the week being planned, and a locked one still being played, whose Pro lineups change until their first kickoff
   const rebuildable = !sorareAsked && !lens && ((!showing.projected && !showing.played && showing.gameweek.id === data.nextId) || playing);
-  const [alt, frozen, missions, scores, rebuild, rewards] = await Promise.all([
+  const [alt, frozen, missions, scores, rebuild, rewards, scouting] = await Promise.all([
     sorareAsked ? loadSorareAlt(showing.gameweek.slug) : lens ? loadSorareLens(showing.gameweek.slug, lens) : null,
     alternatives || showing.projected ? null : loadFrozenPlan(showing.gameweek.slug, data),
     today ? missionsToday(data, missionsModel, undefined, new Date(), pool) : null,
     scored ? loadPlanActuals(showing) : undefined,
     rebuildable ? loadProRebuild(showing.gameweek.slug) : null,
     alternatives||showing.projected?null:loadPlayRewards(showing.gameweek.slug),
+    loadScouting(),
   ]);
   const by: PlanBy = sorareAsked ? "sorare" : (lens ?? "sofix");
   const recorded=frozen?.gameweek.slug===showing.gameweek.slug?frozen:null;
@@ -147,6 +149,7 @@ export default async function PlayPlace({ searchParams, alternatives = false }: 
         weekId={single("w")}
         dates={shown ? weekDates(shown, alternatives ? "all" : "play") : null}
         title={shown ? weekName(shown) : null}
+        gems={scouting?.gems.map((g) => g.slug) ?? []}
       />
     </>
   );

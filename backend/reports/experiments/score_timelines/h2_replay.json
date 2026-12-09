@@ -1,0 +1,434 @@
+{
+ "2024": {
+  "sub": {
+   "starts": 707,
+   "players": 196,
+   "edge": 5.2,
+   "band": [
+    4.3,
+    6.1
+   ],
+   "ten_up": 0.303,
+   "cost": 41.2,
+   "actual": 46.4
+  },
+  "mixed": {
+   "starts": 1808,
+   "players": 306,
+   "edge": 3.4,
+   "band": [
+    2.8,
+    4.0
+   ],
+   "ten_up": 0.303,
+   "cost": 44.4,
+   "actual": 47.8
+  },
+  "regular": {
+   "starts": 4486,
+   "players": 308,
+   "edge": 0.4,
+   "band": [
+    0.1,
+    0.7
+   ],
+   "ten_up": 0.284,
+   "cost": 48.8,
+   "actual": 49.2
+  },
+  "gem_0": {
+   "starts": 668,
+   "players": 193,
+   "edge": 5.5,
+   "band": [
+    4.6,
+    6.5
+   ],
+   "ten_up": 0.304,
+   "cost": 40.7,
+   "actual": 46.3
+  },
+  "gem_0_own3": {
+   "starts": 592,
+   "players": 179,
+   "edge": 5.2,
+   "band": [
+    4.3,
+    6.2
+   ],
+   "ten_up": 0.297,
+   "cost": 40.9,
+   "actual": 46.2
+  },
+  "gem_5": {
+   "starts": 473,
+   "players": 170,
+   "edge": 6.7,
+   "band": [
+    5.6,
+    7.9
+   ],
+   "ten_up": 0.323,
+   "cost": 40.0,
+   "actual": 46.7
+  },
+  "gem_5_own3": {
+   "starts": 405,
+   "players": 150,
+   "edge": 6.6,
+   "band": [
+    5.4,
+    7.9
+   ],
+   "ten_up": 0.323,
+   "cost": 40.2,
+   "actual": 46.8
+  },
+  "gem_10": {
+   "starts": 114,
+   "players": 63,
+   "edge": 7.5,
+   "band": [
+    4.8,
+    9.8
+   ],
+   "ten_up": 0.333,
+   "cost": 39.8,
+   "actual": 47.3
+  },
+  "gem_10_own3": {
+   "starts": 80,
+   "players": 44,
+   "edge": 8.1,
+   "band": [
+    4.6,
+    11.6
+   ],
+   "ten_up": 0.35,
+   "cost": 40.6,
+   "actual": 48.7
+  }
+ },
+ "2025": {
+  "sub": {
+   "starts": 710,
+   "players": 188,
+   "edge": 5.1,
+   "band": [
+    4.2,
+    6.0
+   ],
+   "ten_up": 0.31,
+   "cost": 41.2,
+   "actual": 46.3
+  },
+  "mixed": {
+   "starts": 1851,
+   "players": 298,
+   "edge": 3.0,
+   "band": [
+    2.4,
+    3.6
+   ],
+   "ten_up": 0.298,
+   "cost": 45.2,
+   "actual": 48.2
+  },
+  "regular": {
+   "starts": 4490,
+   "players": 329,
+   "edge": 0.2,
+   "band": [
+    -0.1,
+    0.5
+   ],
+   "ten_up": 0.271,
+   "cost": 49.6,
+   "actual": 49.8
+  },
+  "gem_0": {
+   "starts": 657,
+   "players": 187,
+   "edge": 5.6,
+   "band": [
+    4.6,
+    6.5
+   ],
+   "ten_up": 0.317,
+   "cost": 40.7,
+   "actual": 46.3
+  },
+  "gem_0_own3": {
+   "starts": 582,
+   "players": 170,
+   "edge": 5.5,
+   "band": [
+    4.5,
+    6.5
+   ],
+   "ten_up": 0.314,
+   "cost": 40.9,
+   "actual": 46.3
+  },
+  "gem_5": {
+   "starts": 395,
+   "players": 147,
+   "edge": 7.2,
+   "band": [
+    5.9,
+    8.4
+   ],
+   "ten_up": 0.342,
+   "cost": 39.8,
+   "actual": 47.0
+  },
+  "gem_5_own3": {
+   "starts": 340,
+   "players": 128,
+   "edge": 7.0,
+   "band": [
+    5.7,
+    8.4
+   ],
+   "ten_up": 0.338,
+   "cost": 40.1,
+   "actual": 47.1
+  },
+  "gem_10": {
+   "starts": 85,
+   "players": 48,
+   "edge": 11.1,
+   "band": [
+    7.8,
+    14.5
+   ],
+   "ten_up": 0.447,
+   "cost": 37.9,
+   "actual": 49.0
+  },
+  "gem_10_own3": {
+   "starts": 51,
+   "players": 29,
+   "edge": 11.4,
+   "band": [
+    6.7,
+    16.1
+   ],
+   "ten_up": 0.471,
+   "cost": 38.7,
+   "actual": 50.1
+  }
+ },
+ "2026": {
+  "sub": {
+   "starts": 168,
+   "players": 75,
+   "edge": 7.3,
+   "band": [
+    5.2,
+    9.3
+   ],
+   "ten_up": 0.393,
+   "cost": 41.9,
+   "actual": 49.2
+  },
+  "mixed": {
+   "starts": 434,
+   "players": 145,
+   "edge": 3.4,
+   "band": [
+    2.1,
+    4.8
+   ],
+   "ten_up": 0.336,
+   "cost": 45.7,
+   "actual": 49.1
+  },
+  "regular": {
+   "starts": 929,
+   "players": 192,
+   "edge": 0.4,
+   "band": [
+    -0.7,
+    1.4
+   ],
+   "ten_up": 0.279,
+   "cost": 50.4,
+   "actual": 50.8
+  },
+  "gem_0": {
+   "starts": 157,
+   "players": 70,
+   "edge": 7.9,
+   "band": [
+    6.0,
+    9.9
+   ],
+   "ten_up": 0.408,
+   "cost": 41.5,
+   "actual": 49.4
+  },
+  "gem_0_own3": {
+   "starts": 130,
+   "players": 60,
+   "edge": 7.1,
+   "band": [
+    4.7,
+    9.4
+   ],
+   "ten_up": 0.377,
+   "cost": 41.8,
+   "actual": 49.0
+  },
+  "gem_5": {
+   "starts": 99,
+   "players": 50,
+   "edge": 9.2,
+   "band": [
+    6.7,
+    11.6
+   ],
+   "ten_up": 0.434,
+   "cost": 40.0,
+   "actual": 49.3
+  },
+  "gem_5_own3": {
+   "starts": 77,
+   "players": 42,
+   "edge": 7.9,
+   "band": [
+    5.1,
+    10.9
+   ],
+   "ten_up": 0.377,
+   "cost": 40.3,
+   "actual": 48.2
+  },
+  "gem_10": {
+   "starts": 30,
+   "players": 18,
+   "edge": 10.7,
+   "band": [
+    7.9,
+    13.6
+   ],
+   "ten_up": 0.5,
+   "cost": 38.0,
+   "actual": 48.7
+  },
+  "gem_10_own3": {
+   "starts": 17,
+   "players": 9,
+   "edge": 8.6,
+   "band": [
+    4.6,
+    13.2
+   ],
+   "ten_up": 0.471,
+   "cost": 38.4,
+   "actual": 47.0
+  }
+ },
+ "ferran": [
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2024-08-17",
+   "kind": "sub",
+   "cost": 39.36,
+   "level": 50.530161736411735,
+   "own": 12,
+   "actual": 36.0
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2024-08-24",
+   "kind": "sub",
+   "cost": 39.68,
+   "level": 49.67544634015222,
+   "own": 13,
+   "actual": 46.7
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2024-08-27",
+   "kind": "sub",
+   "cost": 40.83,
+   "level": 49.510143765699326,
+   "own": 14,
+   "actual": 39.1
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2024-09-28",
+   "kind": "sub",
+   "cost": 41.14,
+   "level": 47.83236598792154,
+   "own": 14,
+   "actual": 62.3
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-01-26",
+   "kind": "sub",
+   "cost": 44.379999999999995,
+   "level": 51.818839185505844,
+   "own": 11,
+   "actual": 60.8
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-03-27",
+   "kind": "sub",
+   "cost": 49.29,
+   "level": 49.275583675583675,
+   "own": 9,
+   "actual": 63.6
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-04-05",
+   "kind": "sub",
+   "cost": 52.07000000000001,
+   "level": 50.298756270184846,
+   "own": 10,
+   "actual": 64.3
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-04-19",
+   "kind": "sub",
+   "cost": 54.42999999999999,
+   "level": 51.232172518839185,
+   "own": 11,
+   "actual": 72.4
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-04-22",
+   "kind": "sub",
+   "cost": 55.589999999999996,
+   "level": 52.55516173641173,
+   "own": 12,
+   "actual": 53.5
+  },
+  {
+   "slug": "ferran-torres-garcia",
+   "season": 2024,
+   "date": "2025-05-11",
+   "kind": "sub",
+   "cost": 56.9,
+   "level": 52.93641173641173,
+   "own": 12,
+   "actual": 84.1
+  }
+ ]
+}

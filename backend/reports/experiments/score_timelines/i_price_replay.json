@@ -1,0 +1,113 @@
+{
+ "returns": 266,
+ "dip_while_out": {
+  "cases": 184,
+  "mean": -0.086,
+  "median": -0.176,
+  "band": [
+   -0.148,
+   -0.023
+  ]
+ },
+ "dip_by_length": {
+  "4-7": {
+   "cases": 142,
+   "mean": -0.082,
+   "median": -0.17,
+   "band": [
+    -0.154,
+    -0.007
+   ]
+  },
+  "8-15": {
+   "cases": 34,
+   "mean": -0.023,
+   "median": -0.116,
+   "band": [
+    -0.161,
+    0.116
+   ]
+  },
+  "16+": {
+   "cases": 8,
+   "mean": -0.415,
+   "median": -0.439,
+   "band": [
+    -0.536,
+    -0.299
+   ]
+  }
+ },
+ "price_60_days_after_return": {
+  "cases": 178,
+  "mean": -0.053,
+  "median": -0.194,
+  "band": [
+   -0.139,
+   0.036
+  ]
+ },
+ "price_60_days_after_desk": {
+  "cases": 123,
+  "mean": -0.214,
+  "median": -0.332,
+  "band": [
+   -0.285,
+   -0.136
+  ]
+ },
+ "desk_price_against_return_price": {
+  "cases": 108,
+  "mean": 0.064,
+  "median": -0.089,
+  "band": [
+   -0.017,
+   0.149
+  ]
+ },
+ "points_per_euro_desk_against_return": {
+  "cases": 129,
+  "mean": 0.078,
+  "median": 0.009,
+  "band": [
+   -0.006,
+   0.173
+  ]
+ },
+ "isco": [
+  {
+   "slug": "francisco-roman-alarcon-suarez",
+   "back": "2024-03-17",
+   "missed": 5,
+   "level": 65.43333333333334,
+   "dip": 0.4114848793747876,
+   "ret_per_euro": 2.988926336061627,
+   "ret_60": -0.3093403948001926,
+   "desk_per_euro": 5.0481632653061235,
+   "desk_vs_back_price": -0.41020702936928266,
+   "desk_60": -0.23877551020408172,
+   "desk_gain": 0.6889553965916269
+  },
+  {
+   "slug": "francisco-roman-alarcon-suarez",
+   "back": "2024-12-07",
+   "missed": 17,
+   "level": 64.28333333333333,
+   "ret_per_euro": 6.4366729678638945,
+   "ret_60": 0.35822306238185253,
+   "desk_per_euro": 4.698867421718854,
+   "desk_vs_back_price": 0.41871455576559535,
+   "desk_60": 0.5449700199866754,
+   "desk_gain": -0.2699850613541046
+  },
+  {
+   "slug": "francisco-roman-alarcon-suarez",
+   "back": "2025-11-23",
+   "missed": 12,
+   "level": 75.51666666666667,
+   "dip": 1.1497029702970298,
+   "ret_per_euro": 2.0107379724181493,
+   "ret_60": -0.4469417833456153
+  }
+ ]
+}

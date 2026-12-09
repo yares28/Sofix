@@ -1,0 +1,102 @@
+/* Stats' scouting views (components/stats/ScoutView.tsx): cap gems and comebacks. They borrow Stats' hero (.sx-*, cards.css). */
+.sk-views { display: inline-flex; gap: 4px; margin: 18px 0 0; padding: 4px; border-radius: 14px; background: var(--hover); }
+.sk-views a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; color: var(--ink-seg); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.sk-views a:hover { color: var(--ink); }
+.sk-views a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(29, 29, 31, 0.12); }
+.sk-views a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sk-gems { --sx-accent: #13795b; }
+.sk-comebacks { --sx-accent: #1f5fc4; }
+.sk-title { margin: 0; font-size: 56px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+.sk-title::after { content: ""; display: block; width: 72px; height: 6px; margin-top: 14px; border-radius: 3px; background: var(--sx-accent); transform-origin: left; animation: sk-draw 0.7s var(--ease) both; }
+
+.sk-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; font-weight: 650; }
+.sk-name a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.sk-name a:hover { text-decoration: underline; }
+.sk .art { --shade: drop-shadow(0 10px 12px rgba(29, 29, 31, 0.28)); position: relative; display: block; aspect-ratio: 5 / 8; transition: transform 0.3s var(--ease); }
+.sk .art:hover { transform: translateY(-4px); }
+.sk .art img { width: 100%; height: 100%; object-fit: cover; filter: var(--shade); }
+.sk .art.sk-dim img { filter: var(--shade) grayscale(0.85); opacity: 0.75; }
+.sk-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* the cap meter: L10 (grey) to his level as a starter (accent), the stretch between in the accent's tint */
+.sk-meter { position: relative; display: block; height: 30px; margin: 6px 0 0; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat; }
+.sk-gap { position: absolute; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; min-width: 8px; background: color-mix(in srgb, var(--sx-accent) 26%, var(--surface)); transform-origin: left; animation: sk-draw 0.6s var(--ease) 0.15s both; }
+.sk-meter b { position: absolute; top: 50%; translate: calc(-100% - 8px) -50%; min-width: 30px; padding: 3px 6px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.sk-meter .sk-level { translate: 8px -50%; background: var(--sx-accent); color: #fff; box-shadow: 0 3px 10px color-mix(in srgb, var(--sx-accent) 40%, transparent); }
+.sk-legend { font-size: 12px; color: var(--ink-2); }
+
+.sk-dots { display: flex; gap: 5px; margin: 4px 0 0; }
+.sk-dots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.sk-dots i.on { background: var(--sx-accent); box-shadow: none; }
+
+/* the leading gem: his card big beside his gap */
+.sk-lead { display: grid; grid-template-columns: 200px minmax(0, 520px); align-items: center; gap: 44px; margin: 44px 0 0; padding: 36px 44px; border-radius: 28px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sx-accent) 12%, var(--surface)), var(--surface) 62%); box-shadow: inset 0 0 0 1px var(--line); animation: s5-rise 0.5s var(--ease) both; }
+.sk-lead .art { --shade: drop-shadow(0 18px 18px rgba(29, 29, 31, 0.34)) drop-shadow(0 0 30px color-mix(in srgb, var(--sx-accent) 40%, transparent)); }
+.sk-lead-body { display: flex; flex-direction: column; gap: 10px; }
+.sk-lead .sk-name { font-size: 20px; }
+.sk-big { display: flex; align-items: baseline; gap: 12px; margin: 0; color: color-mix(in srgb, var(--sx-accent) 82%, var(--ink)); font-size: 88px; line-height: 1; font-weight: 750; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.sk-big small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
+.sk-lead .sk-meter { height: 36px; }
+.sk-lead .sk-meter b { font-size: 14px; padding: 4px 8px; }
+.sk-lead .sk-dots i { width: 12px; height: 12px; }
+.sk-lead .sk-facts { font-size: 14px; }
+
+.sk-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 30px 22px; }
+.sk-back { margin-top: 44px; }
+.sk-tile { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; animation: s5-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.sk-badge { position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 10px; background: var(--sx-accent); color: #fff; font-size: 16px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; box-shadow: 0 3px 10px color-mix(in srgb, var(--sx-accent) 40%, transparent); }
+.sk-share { margin: 0; color: color-mix(in srgb, var(--sx-accent) 82%, var(--ink)); font-size: 34px; line-height: 1; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sk-share small { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
+.sk-since { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 40px; background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 8px) 0 calc((1 - var(--lv)) * 40px) / 100% 1.5px no-repeat; }
+.sk-since i { flex: 1; max-width: 22px; height: calc(var(--h) * 100%); border-radius: 4px 4px 1px 1px; background: color-mix(in srgb, var(--sx-accent) 45%, var(--surface)); transform-origin: bottom; animation: sk-grow 0.55s var(--ease) both; }
+.sk-since i.up { background: var(--sx-accent); }
+.sk-out .sk-tile { opacity: 0.92; }
+.sk-pages { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 30px; font-size: 13px; color: var(--ink-2); }
+.sk-pages button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.sk-pages button:hover:not(:disabled) { background: var(--hover); }
+.sk-pages button:disabled { color: var(--ink-2); opacity: 0.5; cursor: default; }
+
+@keyframes sk-draw { from { transform: scaleX(0); } }
+@keyframes sk-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-title::after, .sk-gap, .sk-since i, .sk-lead, .sk-tile { animation: none; }
+}
+
+@media (max-width: 1100px) {
+  .sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .sk-views { margin-top: 10px; }
+  .sk-views a { padding: 0 12px; }
+  .sk-title { font-size: 34px; }
+  .sk-title::after { width: 48px; height: 5px; margin-top: 10px; }
+  .sk-lead { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; margin-top: 26px; padding: 20px 16px; border-radius: 20px; }
+  .sk-lead .sk-name { font-size: 15px; }
+  .sk-big { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 52px; }
+  .sk-big small { font-size: 12px; }
+  .sk-lead .sk-facts { font-size: 12px; }
+  .sk-lead .sk-dots i { width: 9px; height: 9px; }
+  .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; }
+  .sk-badge { font-size: 14px; }
+  .sk-share { font-size: 28px; }
+}
+
+/* the player page's line from the scouting views (components/players/PlayerView.tsx) */
+.pd-scout { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-top: 14px; padding: 4px 14px; border-radius: 16px; font-size: 14px; font-weight: 650; text-decoration: none; transition: filter 0.2s var(--ease); }
+.pd-scout::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pd-scout--gems { background: color-mix(in srgb, #13795b 12%, var(--surface)); color: #0f6149; }
+.pd-scout--comebacks { background: color-mix(in srgb, #1f5fc4 12%, var(--surface)); color: #1a4f9f; }
+.pd-scout:hover { filter: brightness(0.96); }
+.pd-scout:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* a cap gem's mark on his card in a capped lineup (components/stats/GemMark.tsx, Play) */
+.sk-mark { position: absolute; z-index: 2; bottom: 34px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #13795b; color: #fff; box-shadow: 0 2px 8px rgba(19, 121, 91, 0.45); }
+
+.sk-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sk-price b { font-size: 15px; font-weight: 700; }
+.sk-price .down { color: color-mix(in srgb, var(--sx-accent) 82%, var(--ink)); font-weight: 650; }
+.sk-price .up { color: var(--ink-2); font-weight: 600; }
+.sk-proof { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+.sk-proof::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sx-accent); }
+@media (max-width: 640px) { .sk-proof { font-size: 12px; } }

@@ -192,6 +192,7 @@ R2_ONLY = (
     "xs_misses",
     "team_dynamics:",
     "role_points",
+    "scouting",
 )
 SAME_UPLOAD = timedelta(seconds=1)  # R2 lists whole seconds; an upload is never earlier than its Neon write
 

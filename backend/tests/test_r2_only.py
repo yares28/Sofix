@@ -1,6 +1,6 @@
 from app.jobs import timelines
 from app.services import r2
-from app.sorare import coach_sheet, misses, player_desk, role_points
+from app.sorare import coach_sheet, misses, player_desk, role_points, scouting
 
 
 def test_every_block_the_timelines_job_writes_to_r2_alone_survives_the_sync() -> None:
@@ -13,5 +13,6 @@ def test_every_block_the_timelines_job_writes_to_r2_alone_survives_the_sync() ->
         player_desk.ROLES_KEY,
         f"{player_desk.DESK_PREFIX}a",
         role_points.KEY,
+        scouting.KEY,
     ]
     assert [k for k in keys if not k.startswith(r2.R2_ONLY)] == []

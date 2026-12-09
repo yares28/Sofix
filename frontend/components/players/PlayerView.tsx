@@ -9,7 +9,9 @@ import type { Identity, NextGame } from "../../lib/playerPage";
 import { gameFactors, sheetGroups, sheetTotal, shapeBars, type Sheet, type Window } from "../../lib/playerSheet";
 import { cardOf, ordinal, POSITION_WORD, ROLE_NAME, ROLE_SPOT, type DeskEntry, type RankGroup } from "../../lib/playerDesk";
 import { seasonSummary } from "../../lib/playerHistory";
+import type { ScoutLine } from "../../lib/scouting";
 import CardArt from "../cards/CardArt";
+import Link from "../navigation/NavigationLink";
 import SorareImage from "../play/SorareImage";
 import PlayerHistory from "./PlayerHistory";
 import type { PlayerHistory as History } from "../../lib/playerGames";
@@ -58,6 +60,7 @@ export default function PlayerView({
   history,
   now,
   desk = null,
+  scout = null,
   role = null,
   ahead = [],
   ranks = null,
@@ -74,6 +77,8 @@ export default function PlayerView({
   now: string;
   /** What the timelines job keeps on him (plans/score-timelines.md J, T): profile, last starts with crests, roles, card positions, best buy. */
   desk?: DeskEntry | null;
+  /** One line from Stats' scouting views: back from a break, still out, or a cap gem. */
+  scout?: ScoutLine | null;
   /** Where he plays in his next game ("RB"), else usually. */
   role?: string | null;
   /** His games ahead with Sofix's xS if he starts. */
@@ -161,6 +166,11 @@ export default function PlayerView({
                 {profile.eurIn ? <span className="pd-eur"><b>{euro(profile.eurIn)}</b><small>in-season card</small></span> : null}
                 {profile.eurClassic ? <span className="pd-eur pd-eur--grey"><b>{euro(profile.eurClassic)}</b><small>classic card</small></span> : null}
               </div>
+            ) : null}
+            {scout ? (
+              <Link className={`pd-scout pd-scout--${scout.view}`} href={`/stats?view=${scout.view}`} prefetch={false}>
+                {scout.text}
+              </Link>
             ) : null}
           </div>
 

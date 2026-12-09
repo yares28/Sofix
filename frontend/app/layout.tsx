@@ -25,6 +25,7 @@ import "./squads.css";
 import "./pro.css";
 import "./navigation.css";
 import "./team.css";
+import "./scout.css";
 
 // Self-hosted at build time by next/font (no request to Google from the browser, so the CSP stays 'self').
 // Geist on every device (owner's pick, 5 Oct 2026).

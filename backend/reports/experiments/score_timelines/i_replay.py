@@ -198,5 +198,24 @@ report["isco"] = [
     for c in returns
     if c["slug"] == ISCO
 ]
+# The dates to price (i_prices.py fetches each card sale after them): out, back, the desk's moment (k = 2).
+if len(sys.argv) > 3:
+    points = []
+    for c in returns:
+        start = c["back"] - c["missed"]
+        m = desk(c, 2)
+        points.append(
+            {
+                "slug": c["slug"],
+                "out": c["run"][start]["date"],
+                "back": c["run"][c["back"]]["date"],
+                "desk": c["run"][m]["date"] if m is not None and m < len(c["run"]) else None,
+                "level": c["level"],
+                "missed": c["missed"],
+                "next_back": next_starts(c["run"], c["back"]),
+                "next_desk": next_starts(c["run"], m) if m is not None else [],
+            }
+        )
+    json.dump(points, open(sys.argv[3], "w"), indent=1)
 json.dump(report, open(OUT, "w"), indent=1)
 print(json.dumps(report, indent=1))

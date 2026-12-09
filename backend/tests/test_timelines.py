@@ -125,3 +125,33 @@ def test_run_keeps_one_file_a_month_and_goes_on_where_it_stopped(tmp_path: Path)
         "players": 4,
         "recorded": 2,
     }
+
+
+def test_set_pieces_are_kept_and_games_read_before_them_are_filled_once(tmp_path: Path) -> None:
+    roster = copy.deepcopy(FIX["roster"])
+    for score in roster["playerGameScores"]:
+        if score["anyPlayer"]["slug"] == "jude-bellingham":
+            score["anyPlayerGameStats"] |= {"cornerTaken": 3, "setPieceTaken": 5}
+    row = timelines.read_game(Sorare(roster), FIX["game"], "laliga-es", NOW)
+    assert row["sp"] is True and row["players"]["jude-bellingham"]["sp"] == {"corners": 3, "setPieces": 5}
+    assert "sp" not in row["players"]["thibaut-courtois"]
+
+    old = copy.deepcopy(row)
+    del old["sp"]
+    for player in old["players"].values():
+        player.pop("sp", None)
+    rows = {old["id"]: old}
+    sorare = Sorare(roster)
+    months = timelines.fill_set_pieces(sorare, tmp_path, rows, {"real-madrid-madrid"})
+    assert months == {"laliga-es/2026-12"} and len(sorare.calls) == 1
+    kept = timelines.load(tmp_path)[old["id"]]
+    assert kept["sp"] is True and kept["players"]["jude-bellingham"]["sp"]["corners"] == 3
+    assert kept["players"]["jude-bellingham"]["tl"] == old["players"]["jude-bellingham"]["tl"]
+
+    again = Sorare(roster)
+    assert timelines.fill_set_pieces(again, tmp_path, timelines.load(tmp_path), {"real-madrid-madrid"}) == set()
+    assert again.calls == []
+    assert (
+        timelines.fill_set_pieces(again, tmp_path, {old["id"]: old}, {"getafe-getafe-madrid"}) == set()
+    )  # not that club's
+    assert again.calls == []

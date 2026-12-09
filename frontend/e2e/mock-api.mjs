@@ -50,6 +50,7 @@ const sorare = { ...sorareFixture, data: moved(sorareFixture.data) };
 // services/fixture_grid.py does, so the Table's Predicted view has them.
 const projection = JSON.parse(readFileSync(new URL("../../backend/artifacts/opening_projection.json", import.meta.url), "utf8"));
 // Decisive actions per game by kind, likewise from the committed file (sorare/team_decisives.py load_groups).
+const teamDynamicsFixture = JSON.parse(readFileSync(new URL("./fixtures/team-dynamics-GET.json", import.meta.url), "utf8"));
 const decisives = JSON.parse(readFileSync(new URL("../../backend/artifacts/team_decisives.json", import.meta.url), "utf8")).teams;
 const groups = (code) => {
   const row = decisives[code];
@@ -421,6 +422,10 @@ const server = createServer((req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/health") return send(res, 200, { ok: true });
+  // One LaLiga club's Team page block (team_dynamics:GET, the real one of 8 Dec 2026 without its hot-linked pictures); other clubs have none yet.
+  if (req.method === "GET" && url.pathname.startsWith("/api/team-dynamics/")) {
+    return url.pathname.endsWith("/GET") ? send(res, 200, { success: true, data: teamDynamicsFixture }) : send(res, 404, { success: false });
+  }
 
   if (req.method === "GET" && url.pathname === "/api/fixture-grid") {
     if (url.searchParams.get("competition") === "ALL") return send(res, 200, allFixture(grid.meta));

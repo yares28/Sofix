@@ -41,6 +41,11 @@ function europeanFixture(competition, meta, finished = false) {
     const decided=finished&&i===10&&j===11;
     for(const [me,them,venue,won] of [[i,j,"H",decided],[j,i,"A",false]]) teams[me].cells[r].push({fixture_id:50000+i*4+k,opponent_code:teams[them].code,venue,phase:"league",neutral:false,kickoff_utc:matchdays[r].date_from,date_confirmed:true,rescheduled:false,status:r<played?"finished":"scheduled",result:r>=played?null:!decided?{goals_for:0,goals_against:0,outcome:"D"}:won?{goals_for:1,goals_against:0,outcome:"W"}:{goals_for:0,goals_against:1,outcome:"L"},prediction:r<played?null:{difficulty:55,label:"Even",bucket:3,expected_points:1.35,probabilities:{win:.35,draw:.3,loss:.35},clean_sheet:.3,xg_for:1.5,xg_against:1.5}});
   }
+  // The Conference's last club is Getafe, so the Team page's European half has a LaLiga club to show (e2e/team.e2e.ts).
+  if (competition === "CONF") {
+    for (const cell of teams.flatMap((t) => t.cells.flat())) if (cell.opponent_code === "Q35") cell.opponent_code = "GET";
+    Object.assign(teams[35], { code: "GET", name: "Getafe" });
+  }
   // A leading long name and a three-character percentage reproduce the real mobile hero case.
   if (competition === "EL") for (const team of teams) for (const cell of team.cells.flat()) {
     if (!cell.prediction || (team.code !== "E00" && cell.opponent_code !== "E00")) continue;

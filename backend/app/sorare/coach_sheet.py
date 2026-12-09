@@ -26,7 +26,7 @@ from typing import Any
 
 from app.services import r2
 from app.services.team_registry import by_odds_name
-from app.sorare import card_art, roles
+from app.sorare import card_art, roles, team_page
 
 logger = logging.getLogger(__name__)
 
@@ -315,19 +315,30 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
     }
 
 
-def build(
-    rows: Mapping[str, Mapping[str, Any]], art: Mapping[str, Mapping[str, Any]] | None = None
-) -> dict[str, dict[str, Any]]:
-    """Every LaLiga club's sheet, keyed by its team code, with each player's name and card where known."""
-    games = sorted(rows.values(), key=lambda g: str(g.get("date") or ""))
+def league_clubs(rows: Mapping[str, Mapping[str, Any]]) -> dict[str, str]:
+    """Every LaLiga club of the kept games: its Sorare slug and the name the games give it (the latest)."""
     clubs: dict[str, str] = {}
-    for game in games:
+    for game in sorted(rows.values(), key=lambda g: str(g.get("date") or "")):
         if game.get("comp") == LEAGUE:
             for side in ("home", "away"):
                 team = game.get(side) or {}
                 if team.get("slug"):
                     clubs[team["slug"]] = team.get("name") or team["slug"]
+    return clubs
+
+
+def build(
+    rows: Mapping[str, Mapping[str, Any]],
+    art: Mapping[str, Mapping[str, Any]] | None = None,
+    desk: Mapping[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Every LaLiga club's sheet and Team page, keyed by its team code, with each player's name and card where known.
+
+    `desk`: the player desk's kept answers (crests, prices; app/sorare/player_desk.py)."""
+    games = sorted(rows.values(), key=lambda g: str(g.get("date") or ""))
+    clubs = league_clubs(rows)
     art = art or {}
+    pages = team_page.build(rows, clubs, art, desk or {})
     out: dict[str, dict[str, Any]] = {}
     for slug, name in clubs.items():
         info = by_odds_name(name)
@@ -342,7 +353,7 @@ def build(
                 w.capitalize() for w in player["slug"].split("-") if not w.isdigit()
             )
             player["pic"] = card.get("url")
-        out[info.code] = {"club": {"slug": slug, "name": name, "code": info.code}, "coach": sheet}
+        out[info.code] = {"club": {"slug": slug, "name": name, "code": info.code}, "coach": sheet, "page": pages[slug]}
     return out
 
 
@@ -350,12 +361,12 @@ def publish(sheets: Mapping[str, Mapping[str, Any]], now: datetime) -> int:
     return sum(1 for code, sheet in sheets.items() if r2.put_block(f"{PREFIX}{code}", dict(sheet), now))
 
 
-def run(rows: Mapping[str, Mapping[str, Any]], now: datetime) -> dict[str, Any]:
-    """Build every club's sheet from the kept games and publish it; R2 not set: nothing to write."""
+def run(rows: Mapping[str, Mapping[str, Any]], now: datetime, desk: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Build every club's sheet and page from the kept games and publish them; R2 not set: nothing to write."""
     if not r2.configured():
         return {"published": False}
     art = (r2.read(card_art.ART_KEY) or {}).get("players") or {}
-    sheets = build(rows, art)
+    sheets = build(rows, art, desk)
     written = publish(sheets, now)
     logger.info("coach sheets: %d clubs, %d written", len(sheets), written)
     return {"published": True, "clubs": len(sheets), "written": written}

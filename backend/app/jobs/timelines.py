@@ -65,8 +65,20 @@ query($id:ID!){ anyGame(id:$id){ ... on Game {
   homeFormation { startingLineupAvailable startingLineup { slug } bench { slug } }
   awayFormation { startingLineupAvailable startingLineup { slug } bench { slug } }
   playerGameScores { score scoringVersion positionTyped anyPlayer { slug }
-    anyPlayerGameStats { playedInGame ... on PlayerGameStats { gameStarted minsPlayed anyTeam { slug } } } } } } }
+    anyPlayerGameStats { playedInGame ... on PlayerGameStats { gameStarted minsPlayed anyTeam { slug }
+      cornerTaken setPieceTaken attFreekickTotal penaltyTaken attPenGoal } } } } } }
 """
+
+# Each player's set pieces of the game (the Team page's takers): corners, all set pieces, direct free kicks at goal, penalties
+# taken and scored. Kept only when not all zero; a game read before they were asked for has no `sp` flag (fill_set_pieces).
+SET_PIECES = {
+    "cornerTaken": "corners",
+    "setPieceTaken": "setPieces",
+    "attFreekickTotal": "freeKickShots",
+    "penaltyTaken": "pens",
+    "attPenGoal": "pensIn",
+}
+SET_PIECE_SECONDS = 420.0
 
 CHECKPOINT = "scoreTimeline { minute periodNumber score statChanges { stat statValue points totalScore } }"
 
@@ -94,6 +106,9 @@ def _roster(client: Any, game_id: str) -> tuple[dict[str, Any], dict[str, dict[s
             "score": score.get("score"),
             "ver": score.get("scoringVersion"),
         }
+        taken = {name: int(stats.get(field) or 0) for field, name in SET_PIECES.items() if stats.get(field)}
+        if taken:
+            players[score["anyPlayer"]["slug"]]["sp"] = taken
     xi = {"home": _formation(node.get("homeFormation")), "away": _formation(node.get("awayFormation"))}
     return xi, players
 
@@ -131,6 +146,7 @@ def read_game(client: Any, game: dict[str, Any], competition: str, now: datetime
         "xi": xi,
         "players": {slug: {**row, "tl": lines[slug]} for slug, row in players.items()},
         "readAt": _stamp(now),
+        "sp": True,
         # A game first read after its settling week needs no second look.
         "rechecked": _when(game["date"]) <= now - RECHECK,
     }
@@ -141,15 +157,63 @@ def recheck(client: Any, row: dict[str, Any], now: datetime) -> dict[str, Any]:
     xi, players = _roster(client, row["id"])
     before = {slug: player["score"] for slug, player in row["players"].items()}
     if {slug: player["score"] for slug, player in players.items()} == before:
-        return {**row, "rechecked": True}
+        return {**row, "players": _with_set_pieces(row["players"], players), "sp": True, "rechecked": True}
     lines = _timelines(client, row["id"], list(players))
     return {
         **row,
         "xi": xi,
         "players": {slug: {**player, "tl": lines[slug]} for slug, player in players.items()},
         "readAt": _stamp(now),
+        "sp": True,
         "rechecked": True,
     }
+
+
+def _with_set_pieces(kept: dict[str, dict[str, Any]], read: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """The kept players, each with the set pieces of the roster just read (none: no `sp`)."""
+    out = {}
+    for slug, player in kept.items():
+        rest = {k: v for k, v in player.items() if k != "sp"}
+        taken = (read.get(slug) or {}).get("sp")
+        out[slug] = {**rest, "sp": taken} if taken else rest
+    return out
+
+
+def fill_set_pieces(
+    client: Any,
+    folder: Path,
+    rows: dict[str, dict[str, Any]],
+    clubs: set[str],
+    *,
+    seconds: float = SET_PIECE_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> set[str]:
+    """Games kept before set pieces were asked for, of these clubs, newest first: the roster again, its set pieces merged in.
+
+    One question a game; what the time does not cover waits for the next run. Returns the months rewritten."""
+    months: set[str] = set()
+    started = clock()
+    todo = sorted(
+        (
+            row
+            for row in rows.values()
+            if not row.get("sp") and {(row.get("home") or {}).get("slug"), (row.get("away") or {}).get("slug")} & clubs
+        ),
+        key=lambda row: row["date"],
+        reverse=True,
+    )
+    for row in todo:
+        if clock() - started >= seconds:
+            break
+        try:
+            _, read = _roster(client, row["id"])
+        except (RateLimited, SorareError) as exc:
+            logger.warning("timelines: set pieces of %s wait for the next run (%s)", row["id"], str(exc)[:120])
+            break
+        rows[row["id"]] = {**row, "players": _with_set_pieces(row["players"], read), "sp": True}
+        _save(folder, rows, month_of(row))
+        months.add(month_of(row))
+    return months
 
 
 def due(
@@ -314,8 +378,12 @@ def main(argv: list[str] | None = None) -> int:
                 logger.warning("player desk: Sorare is still refusing; the blocks wait for the next run")
             # why each saved xS missed, from the same kept games (app/sorare/misses.py)
             result["misses"] = misses.run(rows, now)
-            # each LaLiga club's coach sheet for its Team page (app/sorare/coach_sheet.py)
-            result["coach"] = coach_sheet.run(rows, now)
+            # set pieces of the games kept before they were asked for, LaLiga clubs' games first in need (the Team page)
+            filled = fill_set_pieces(patient, args.dir, rows, set(coach_sheet.league_clubs(rows)))
+            result["months"] |= filled
+            result["setPieces"] = len(filled)
+            # each LaLiga club's coach sheet and Team page (app/sorare/coach_sheet.py, app/sorare/team_page.py)
+            result["coach"] = coach_sheet.run(rows, now, player_desk.load_cache(args.dir))
     summary = index(rows)
     if r2.configured():
         result["uploaded"] = upload(args.dir, result["months"])

@@ -9,6 +9,10 @@ import { loadGrid } from "../../../lib/api";
 import { loadSystem } from "../../../lib/system";
 import { findTeam } from "../../../lib/team";
 import { boardNote, competitionOf, leagueName } from "../../../lib/competitions";
+import TeamBoard from "../../../components/team/TeamBoard";
+import { EUROPE_GRID } from "../../../lib/teamDynamics";
+import { loadTeamDynamics } from "../../../lib/teamDynamicsData";
+import { teamView } from "../../../lib/teamPage";
 
 type Params = Promise<{ code: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -21,7 +25,13 @@ export async function generateMetadata({ params, searchParams }: { params: Param
 
 export default async function TeamPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   await connection();
-  const [{ code }, { grid, meta, error }, system, search] = await Promise.all([params, searchParams.then(p => loadGrid(competitionOf(p.league))), loadSystem(), searchParams]);
+  const [{ code }, search] = await Promise.all([params, searchParams]);
+  const league = competitionOf(search.league);
+  const valid = /^[A-Za-z0-9]{2,8}$/.test(code);
+  // A LaLiga club gets its full page: the kept games' block is read beside the grid, its European cup's grid once the block names it.
+  const dynamics = league === "PD" && valid ? loadTeamDynamics(code.toUpperCase()) : Promise.resolve(null);
+  const europe = dynamics.then((d) => (d?.page.europe && EUROPE_GRID[d.page.europe] ? loadGrid(EUROPE_GRID[d.page.europe]) : null));
+  const [{ grid, meta, error }, system, dyn, cup] = await Promise.all([loadGrid(league), loadSystem(), dynamics, europe]);
 
   if (!grid) {
     return (
@@ -36,14 +46,33 @@ export default async function TeamPage({ params, searchParams }: { params: Param
       </>
     );
   }
-  const team = /^[A-Za-z0-9]{2,8}$/.test(code) ? findTeam(grid, code) : null;
+  const team = valid ? findTeam(grid, code) : null;
   if (!team) notFound();
+  const back = `/difficulty?${new URLSearchParams(Object.entries(search).filter((entry): entry is [string, string] => typeof entry[1] === "string"))}`;
+  if (league === "PD") {
+    const cupGrid = cup?.grid ?? null;
+    const view = teamView(grid, cupGrid, cupGrid ? leagueName(cupGrid) : null, team.code);
+    if (view) {
+      return (
+        <>
+          <SiteNav meta={meta} system={system} />
+          <main className="team-page tp-page">
+            <Link href={back} className="back-link">
+              ← All fixtures
+            </Link>
+            {boardNote(meta) && <p className="footnote" role="note">{boardNote(meta)}</p>}
+            <TeamBoard view={view} dyn={dyn} />
+          </main>
+        </>
+      );
+    }
+  }
 
   return (
     <>
       <SiteNav meta={meta} system={system} />
       <main className="team-page">
-        <Link href={`/difficulty?${new URLSearchParams(Object.entries(search).filter((entry): entry is [string, string] => typeof entry[1] === "string"))}`} className="back-link">
+        <Link href={back} className="back-link">
           ← All fixtures
         </Link>
         <section className="team-hero">

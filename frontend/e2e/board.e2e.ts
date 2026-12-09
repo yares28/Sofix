@@ -533,7 +533,7 @@ test("team names open the team page", async ({ page }) => {
   // The dev server compiles /team/[code] the first time anyone asks for it, which can take a few seconds.
   await expect(page).toHaveURL(new RegExp(`/team/${team.code}$`), { timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1, name: team.name })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Home and away" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "LaLiga season" })).toBeVisible();
   await page.getByRole("link", { name: "← All fixtures" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Who has the kindest run" })).toBeVisible();
 });

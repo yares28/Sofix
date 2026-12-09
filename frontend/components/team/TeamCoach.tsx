@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import type { Coach, KeptGame } from "../../lib/teamDynamics";
-import { Card, Segmented, SorareCrest, clubName, day, minuteLabel, nameOf, type People } from "./bits";
+import { Card, Segmented, SorareCrest, clubName, day, minuteLabel, nameOf, pct, shortName, type People } from "./bits";
 
 const PER_PAGE = 8;
 const AXIS = [0, 15, 30, 46, 60, 75, 90];
@@ -130,12 +130,14 @@ export function UsualEleven({ coach, people }: { coach: Coach; people: People })
   if (!xi) return null;
   const me = pick ? byPlayer.get(pick) : undefined;
   const lines = xi.lines.length;
+  const depthOf = new Map((coach.depth ?? []).map((d) => [d.slug, d]));
+  const mine = pick ? depthOf.get(pick) : undefined;
   return (
     <section className="tp-panel tp-xi">
       <header className="tp-head">
         <h2>Usual eleven</h2>
         <span className="tp-pill">{xi.formation}</span>
-        <span className="tp-head-sub">{xi.games} games · badge: when he usually comes off</span>
+        <span className="tp-head-sub">{xi.games} games · badge: when he usually comes off · tap a player for who starts when he is out</span>
       </header>
       <div className="tp-xi-body">
         <div className="tp-pitch" role="group" aria-label={`Usual ${xi.formation}`}>
@@ -146,6 +148,7 @@ export function UsualEleven({ coach, people }: { coach: Coach; people: People })
               const along = ((j + 0.5) / line.length) * 100;
               const depth = lines > 1 ? 8 + (li / (lines - 1)) * 80 : 50;
               const tone = off === null ? "tp-chip-full" : off <= 60 ? "tp-chip-early" : "";
+              const next = depthOf.get(s.slug)?.stood[0]?.[0];
               return (
                 <button
                   key={s.slug}
@@ -153,9 +156,14 @@ export function UsualEleven({ coach, people }: { coach: Coach; people: People })
                   className="tp-xi-p"
                   style={{ "--along": `${100 - along}%`, "--depth": `${depth}%`, "--d": `${li * 90 + j * 40}ms` } as CSSProperties}
                   aria-pressed={pick === s.slug}
-                  aria-label={`${nameOf(people, s.slug)}, ${s.role ?? ""}, usually off ${off === null ? "never" : minuteLabel(off)}`}
+                  aria-label={`${nameOf(people, s.slug)}, ${s.role ?? ""}, usually off ${off === null ? "never" : minuteLabel(off)}${next ? `, when out: ${nameOf(people, next)}` : ""}`}
                   onClick={() => setPick(s.slug)}
                 >
+                  {next && (
+                    <span className="tp-xi-next" aria-hidden="true">
+                      <Card slug={next} people={people} />
+                    </span>
+                  )}
                   <Card slug={s.slug} people={people} />
                   <span className={`tp-chip ${tone}`}>{off === null ? "90′" : minuteLabel(off)}</span>
                 </button>
@@ -192,6 +200,7 @@ export function UsualEleven({ coach, people }: { coach: Coach; people: People })
               <li><i className="tp-ink" />off</li>
               <li><i className="tp-w" />on</li>
             </ul>
+            {mine && <Depth d={mine} people={people} />}
           </div>
         )}
       </div>
@@ -326,5 +335,50 @@ export function Situations({ coach, games, europe }: { coach: Coach; games: Kept
         <p className="tp-foot">each dot a starter; filled: new since the last game</p>
       </div>
     </section>
+  );
+}
+
+/** Feature Q: who started in his role when he was out (with his share of those games), and who came on for him. */
+function Depth({ d, people }: { d: NonNullable<Coach["depth"]>[number]; people: People }) {
+  const games = d.starts + d.out;
+  return (
+    <div className="tp-depth">
+      <div className="tp-depth-head">
+        <b>When he is out</b>
+        <span className="tp-sub">{d.out ? `${d.out} of ${games} games` : `started all ${games}`}</span>
+      </div>
+      {d.out > 0 &&
+        (d.stood.length ? (
+          <ol className="tp-depth-list">
+            {d.stood.map(([slug, n], i) => (
+              <li key={slug} style={{ "--d": `${i * 50}ms`, "--w": `${(n / d.out) * 100}%` } as CSSProperties}>
+                <Card slug={slug} people={people} className="tp-card-xs" />
+                <span className="tp-depth-name">{shortName(nameOf(people, slug))}</span>
+                <span className="tp-depth-bar" aria-hidden="true" />
+                <b>{pct(n / d.out)}</b>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <span className="tp-sub">another shape each time</span>
+        ))}
+      {d.on.length > 0 && (
+        <>
+          <div className="tp-depth-head">
+            <b>Comes on for him</b>
+          </div>
+          <ol className="tp-depth-on">
+            {d.on.map(([slug, n]) => (
+              <li key={slug} title={`${nameOf(people, slug)}, ${n} times`}>
+                <Card slug={slug} people={people} className="tp-card-xs" />
+                <span>
+                  {shortName(nameOf(people, slug))} <b>×{n}</b>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
   );
 }

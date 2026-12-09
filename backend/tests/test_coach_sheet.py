@@ -167,3 +167,29 @@ def test_the_usual_eleven_takes_the_most_used_formation_and_each_place_s_most_fr
     assert xi["games"] == 3 and len(xi["lines"]) == 11
     assert [slot["slug"] for line in xi["lines"] for slot in line].count("g-3") == 1
     assert next(slot for line in xi["lines"] for slot in line if slot["slug"] == "g-3")["times"] == 2
+
+
+def test_the_depth_chart_names_who_started_in_his_role_when_he_was_out_and_who_came_on_for_him() -> None:
+    def game(day: int, right_back: str, change: bool) -> dict[str, Any]:
+        players = _eleven(HOME, "g")
+        if right_back != "g-1":
+            del players["g-1"]
+            players[right_back] = _player(HOME, "DEF", True, 90)
+        if change:  # g-1 off at 70', r-1 on
+            players["g-1"] = _player(HOME, "DEF", True, 70, _point(0, 1), _point(70, 2))
+            players["r-1"] = _player(HOME, "DEF", False, 20, _point(70, 2), _point(90, 2))
+        out = _game(players, date=f"2026-10-0{day}")
+        out["xi"]["home"]["start"] = [
+            ["g-0"],
+            [right_back, "g-2", "g-3", "g-4"],
+            ["g-5", "g-6", "g-7", "g-8"],
+            ["g-9", "g-10"],
+        ]
+        return out
+
+    games = [game(1, "g-1", True), game(2, "g-1", False), game(3, "g-1", False), game(4, "x-1", False)]
+    sheet = coach_sheet.club_sheet(games, HOME)
+    rb = next(d for d in sheet["depth"] if d["slug"] == "g-1")
+    assert (rb["role"], rb["starts"], rb["out"]) == ("RB", 3, 1)
+    assert rb["stood"] == [["x-1", 1]] and rb["on"] == [["r-1", 1]]
+    assert next(d for d in sheet["depth"] if d["slug"] == "g-2")["stood"] == []  # never out

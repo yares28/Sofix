@@ -47,6 +47,8 @@ test("a LaLiga club's page switches between LaLiga, Europe and both, and every c
   await expect(pitch).toHaveCount(11);
   await pitch.first().click();
   await expect(pitch.first()).toHaveAttribute("aria-pressed", "true");
+  // The depth chart: who starts in his place when he is out.
+  await expect(page.locator(".tp-depth").getByText("When he is out")).toBeVisible();
 
   // With and without: the second tab lists other players.
   const first = page.locator(".tp-ww-rows li").first();

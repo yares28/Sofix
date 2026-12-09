@@ -16,7 +16,7 @@ and a check, so a session can work through it alone and stop only where you have
 
 6 Dec, first: **score timelines** ([score-timelines.md](score-timelines.md), TODO.md "Score timelines"), in its §9 order: the
 store at once (Sorare keeps 3 months; September's games are expiring), then points per 90 on Stats, the live chance with the minutes
-left, roles (back three/five and every role), the Team page's team dynamics (*shipped 9 Dec 2026; after a goal (N) built 9 Dec*), the depth chart (Q), minutes, goal share and game script in xS (each
+left, roles (back three/five and every role), the Team page's team dynamics (*shipped 9 Dec 2026; after a goal (N) and the depth chart (Q) built 9 Dec*), minutes, goal share and game script in xS (each
 judged against v3 on the replay, with the Audit's causes of misses as the yardstick), the player page's "how he scores" and its
 buy/sell verdict (only if its 2024-2026 sales replay passes), a Sorare points lens on Difficulty, cap gems and the comeback desk
 (only if their 2023-2026 replays pass), team goals on Stats; with them the live insurance call in Arcade, matchups (only if its research passes), bad-luck dips in the verdict, tired legs in minutes, and the card position on the player page (where he scores more, which of his cards to buy).

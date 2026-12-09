@@ -178,6 +178,57 @@ def _usual_xi(lineups: list[list[list[str]]]) -> dict[str, Any] | None:
     }
 
 
+DEPTH = 3  # stand-ins shown for each place
+
+
+def depth(sides: list[Mapping[str, Any]], xi: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Feature Q, the depth chart: for each player of the usual eleven, in the club's games with known lines, who started in his
+    role when he did not start (his share of those games is his start % then) and who came on for him when he was taken off.
+
+    Two regulars of one role out together share their stand-ins: each is counted for both."""
+    if not xi:
+        return []
+    regulars = [p for line in xi["lines"] for p in line]
+    by_role: dict[str | None, set[str]] = defaultdict(set)
+    for p in regulars:
+        by_role[p["role"]].add(p["slug"])
+    out = {p["slug"]: {"starts": 0, "out": 0, "stood": Counter(), "on": Counter()} for p in regulars}
+    for side in sides:
+        if not side["lines"]:
+            continue
+        starters = set(side["starters"])
+        role = side["role"]
+        ons: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        offs: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for p in side["on"]:
+            ons[p["minute"]].append(p)
+        for p in side["off"]:
+            offs[p["minute"]].append(p)
+        came_for = {off["slug"]: on["slug"] for m in ons for on, off in _pairs(ons[m], offs.get(m, [])) if off}
+        for p in regulars:
+            me = out[p["slug"]]
+            if p["slug"] in starters:
+                me["starts"] += 1
+                if p["slug"] in came_for:
+                    me["on"][came_for[p["slug"]]] += 1
+            else:
+                me["out"] += 1
+                for slug in starters:
+                    if role.get(slug) == p["role"] and slug not in by_role[p["role"]]:
+                        me["stood"][slug] += 1
+    return [
+        {
+            "slug": p["slug"],
+            "role": p["role"],
+            "starts": out[p["slug"]]["starts"],
+            "out": out[p["slug"]]["out"],
+            "stood": [[s, n] for s, n in sorted(out[p["slug"]]["stood"].items(), key=lambda x: (-x[1], x[0]))[:DEPTH]],
+            "on": [[s, n] for s, n in sorted(out[p["slug"]]["on"].items(), key=lambda x: (-x[1], x[0]))[:DEPTH]],
+        }
+        for p in regulars
+    ]
+
+
 def _lean(on: list[dict[str, Any]], off: list[dict[str, Any]]) -> str | None:
     """A change's direction: the players brought on against the players taken off at the same minute."""
     if not on or len(on) != len(off):
@@ -200,12 +251,14 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
     europe_since = False
     log: list[dict[str, Any]] = []
     lineups: list[list[list[str]]] = []
+    sides: list[dict[str, Any]] = []
     rotation_games: list[dict[str, Any]] = []
     for game in games:
         side = _side(game, club)
         if side is None:
             continue
         played += 1
+        sides.append(side)
         league = game.get("comp") == LEAGUE
         # rotation: starters changed since the club's last LaLiga game, with or without a European game between
         if league:
@@ -311,7 +364,8 @@ def club_sheet(games: list[Mapping[str, Any]], club: str) -> dict[str, Any]:
         "rotation": {k: {"games": len(v), "changed": sum(v)} for k, v in rotation.items()},
         "rotationGames": rotation_games,
         "log": log,
-        "xi": _usual_xi(lineups),
+        "xi": (xi := _usual_xi(lineups)),
+        "depth": depth(sides, xi),
     }
 
 

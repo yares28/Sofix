@@ -327,7 +327,7 @@ ranks, what its starters score in Sorare points and how it plays, when and how t
 of minutes), card picks by points per euro, the run-in against the two clubs above and below it, set pieces, with and without each
 player, after a goal (the club's Sorare points from 15 minutes before a goal to 15 after it, beside the competition's and its own pace; each line's and regular's points in the 15 minutes after the club scores or concedes, against
 their own pace, grey until the range rules out the competition's figure, and how often it replies or concedes again within 20
-minutes), the coach's changes game by game, the usual eleven with each player's exit minute, and the coach's habits. The figures from
+minutes), the coach's changes game by game, the usual eleven with each player's exit minute and its depth chart (behind each regular, who starts in his role when he is out; tap him for each stand-in's share of those games and who comes on for him), and the coach's habits. The figures from
 kept games come from the timelines job's `team_dynamics:<CODE>` block; until it is published the page says so. Other leagues keep
 the fixture page above.
 

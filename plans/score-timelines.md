@@ -520,7 +520,7 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   `test_roles.py`, `misses.test.ts`, `audit.e2e.ts` ("why xS missed").
 - **E, the Team page (9 Dec 2026):** `app/sorare/team_page.py` (with the coach sheet, `coach_sheet.py`) publishes each LaLiga club's
   `team_dynamics:<CODE>` (R2 only) from the kept games; `/team/[code]` draws the approved v4 board for LaLiga, Europe and both. Set
-  pieces are kept per game. Not yet: a player's absence moving a teammate's xS (after the Audit check), the depth chart (Q).
+  pieces are kept per game. Not yet: a player's absence moving a teammate's xS (after the Audit check).
 - **N, after a goal (9 Dec 2026):** in each club's block, `afterGoal` per competition: all-around points a 90 in the 15 minutes after
   the club scores and after it concedes, for the team, each line and its eleven regulars, against the group's own pace (the
   competition's usual rate for each position and quarter of an hour, scaled by the group's own points over it in minutes with no
@@ -533,3 +533,10 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   give, so most are noise until the store grows. Found with it: `r2.sync` deleted every R2-only block not on `R2_ONLY`, so
   `team_dynamics:*` and `xs_misses` never stayed on production; both are listed now (`tests/test_r2_only.py`). Tests:
   `test_team_page.py`, `team.e2e.ts`.
+- **Q, the depth chart (9 Dec 2026):** `coach_sheet.depth`, in each club's coach sheet (`depth`): for each player of the usual
+  eleven, over the club's games with known lines, his starts, the games he did not start, who started in his role then (top three,
+  each with his share of those games) and who came on for him (changes paired by minute, keeper to forward). Two regulars of one
+  role out together share their stand-ins. On the Team page the usual eleven fans each regular's first stand-in behind his card
+  (not on phones) and the picked player's panel lists "When he is out" and "Comes on for him". Start % elsewhere is unchanged until
+  the Audit's start rates judge it. Local data: Real Madrid, Diomande starts 5 of Vinícius's 6 games out; Rüdiger every game a
+  centre-back is out. Tests: `test_coach_sheet.py` (depth), `team.e2e.ts`.

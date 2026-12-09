@@ -41,6 +41,18 @@ export const CoachSchema = z.object({
       lines: z.array(z.array(z.object({ slug: z.string(), times: z.number(), role: z.string().nullable() }))),
     })
     .nullable(),
+  depth: z
+    .array(
+      z.object({
+        slug: z.string(),
+        role: z.string().nullable(),
+        starts: z.number(),
+        out: z.number(),
+        stood: z.array(z.tuple([z.string(), z.number()])),
+        on: z.array(z.tuple([z.string(), z.number()])),
+      }),
+    )
+    .optional(),
 });
 
 const SquadPlayer = z.object({

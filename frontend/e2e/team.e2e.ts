@@ -57,11 +57,12 @@ test("a LaLiga club's page switches between LaLiga, Europe and both, and every c
   // After a goal: every line has a row, and "They concede" swaps in the other figures and keeps the counts of replies.
   const after = page.locator(".tp-ag");
   await expect(heading("After a goal")).toBeVisible();
-  await expect(after.locator(".tp-ag-rows").first().locator("li")).toHaveCount(5);
-  const scoring = await after.locator(".tp-ag-body").textContent();
+  await expect(after.getByRole("list", { name: "By line" }).locator("li")).toHaveCount(4);
+  await expect(after.getByRole("img", { name: /points a 90 around the goal/ })).toBeVisible();
+  const scoring = await after.locator(".tp-ag-main").textContent();
   await after.getByRole("button", { name: /^They concede/ }).click();
-  await expect(after.locator(".tp-ag-body")).not.toHaveText(scoring!);
-  await expect(after.getByText(/of 12 goals conceded/).first()).toBeVisible();
+  await expect(after.locator(".tp-ag-main")).not.toHaveText(scoring!);
+  await expect(after.getByText("of 12 conceded").first()).toBeVisible();
 
   await mode.getByRole("button", { name: /^Both/ }).click(); // every section on screen for the checks below
   expect(await smallText(page, 11)).toEqual([]);

@@ -244,7 +244,7 @@ export default function TeamBoard({ view, dyn }: { view: TeamView; dyn: TeamDyna
             <AfterChange games={games} />
           </div>
           {comp.afterGoal && comp.afterGoal.games > 0 && (
-            <AfterGoal after={comp.afterGoal} people={dyn.page.people} where={mode === "E" && eu ? "Europe" : mode === "B" ? "LaLiga and Europe" : "LaLiga"} />
+            <AfterGoal after={comp.afterGoal} people={dyn.page.people} where={mode === "E" && eu ? "Europe" : mode === "B" ? "LaLiga and Europe" : "LaLiga"} name={clubName(view.club.name)} />
           )}
           <WhoPlays comp={comp} people={dyn.page.people} />
           <div className={`tp-row ${showLeague ? "tp-row-picks" : "tp-row-one"}`}>

@@ -527,7 +527,9 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   goal in the 15 before; measured against the competition's raw rate, Real Madrid read +12 after scoring only because it outscores
   the league all game); a 5-95% band from 200 redraws of the club's games; `clear` when the band leaves out the competition's
   figure and comes from two games or more, else the page reads "too few goals yet"; replies and second goals within 20 minutes of
-  a goal conceded by 75'. Local data, 10-11 LaLiga games a club: about one figure in five is clear, twice what chance alone would
+  a goal conceded by 75'; and the pulse, points a 90 a player in five-minute bins from 15 minutes before each goal to 15
+  after it, beside the competition's and the club's own pace (local data: every side peaks in the five minutes before it scores,
+  about 64 a 90 against a usual 19). Local data, 10-11 LaLiga games a club: about one figure in five is clear, twice what chance alone would
   give, so most are noise until the store grows. Found with it: `r2.sync` deleted every R2-only block not on `R2_ONLY`, so
   `team_dynamics:*` and `xs_misses` never stayed on production; both are listed now (`tests/test_r2_only.py`). Tests:
   `test_team_page.py`, `team.e2e.ts`.

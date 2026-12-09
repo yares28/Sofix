@@ -430,7 +430,11 @@ export function AfterChange({ games }: { games: KeptGame[] }) {
   );
 }
 
-const LINE_NAMES: Record<string, string> = { all: "Whole team", GK: "Keepers", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" };
+const LINE_NAMES: Record<string, string> = { GK: "Keepers", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" };
+const PULSE_TICKS = ["−15′", "−10′", "−5′", "Goal", "+5′", "+10′", "+15′"];
+
+const tone = (e: AfterEffect | null) => (!e?.clear ? "" : e.d > 0 ? "tp-good" : "tp-bad");
+const share = (n: number, of: number) => (of ? n / of : null);
 
 /** One figure on a shared scale: its likely range, the competition's figure as a tick, its own as a dot. */
 function AfterTrack({ e, league, max }: { e: AfterEffect; league: number | null; max: number }) {
@@ -445,50 +449,96 @@ function AfterTrack({ e, league, max }: { e: AfterEffect; league: number | null;
   );
 }
 
-const tone = (e: AfterEffect) => (!e.clear ? "" : e.d > 0 ? "tp-good" : "tp-bad");
-const spread = (list: (AfterEffect | null)[], league: (number | null)[]) =>
-  Math.max(10, ...list.flatMap((e) => (e ? [Math.abs(e.lo), Math.abs(e.hi), Math.abs(e.d)] : [])), ...league.map((v) => Math.abs(v ?? 0)));
-const share = (n: number, of: number) => (of ? n / of : null);
+/** Points a 90 for each player on the pitch, five minutes at a time, from 15 minutes before a goal to 15 after it. */
+function Pulse({ mine, league, pace, name, where }: { mine: (number | null)[]; league: (number | null)[]; pace: number | null; name: string; where: string }) {
+  const values = [...mine, ...league, pace].filter((v): v is number => v !== null);
+  const top = Math.max(10, ...values) * 1.18;
+  const x = (i: number) => ((i * 5 + 2.5) / 30) * 100;
+  const y = (v: number) => 100 - (v / top) * 100;
+  const points = (list: (number | null)[]) =>
+    list.flatMap((v, i) => (v === null ? [] : [`${x(i)},${y(v)}`])).join(" ");
+  const drawn = mine.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v !== null);
+  const label = drawn.map((p) => `${PULSE_TICKS[p.i]} to ${PULSE_TICKS[p.i + 1]}: ${fmt(p.v)}`).join(", ");
+  return (
+    <div className="tp-ag-pulse">
+      <ul className="tp-legend" aria-hidden="true">
+        <li><i className="tp-ag-key-me" />{name}</li>
+        <li><i className="tp-ag-key-league" />{where}</li>
+        {pace !== null && <li><i className="tp-ag-key-pace" />own pace {fmt(pace, 0)}</li>}
+      </ul>
+      <div className="tp-ag-plot" role="img" aria-label={`${name}, points a 90 around the goal: ${label}`}>
+        {pace !== null && (
+          <span className="tp-ag-pace" style={{ top: `${y(pace)}%` }} />
+        )}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {drawn.length > 1 && <polygon className="tp-ag-area" points={`${x(drawn[0]!.i)},100 ${points(mine)} ${x(drawn[drawn.length - 1]!.i)},100`} />}
+          <polyline className="tp-ag-league" points={points(league)} vectorEffect="non-scaling-stroke" />
+          <polyline className="tp-ag-line" points={points(mine)} vectorEffect="non-scaling-stroke" pathLength={1} />
+        </svg>
+        <span className="tp-ag-goal">
+          <b>Goal</b>
+        </span>
+        {drawn.map(({ v, i }) => (
+          <span key={i} className="tp-ag-node" style={{ left: `${x(i)}%`, top: `${y(v)}%`, "--d": `${200 + i * 60}ms` } as CSSProperties}>
+            <b>{fmt(v, 0)}</b>
+          </span>
+        ))}
+      </div>
+      <div className="tp-ag-axis" aria-hidden="true">
+        {PULSE_TICKS.map((t, i) => (
+          <span key={t} style={{ left: `${(i / 6) * 100}%` }} className={i === 3 ? "tp-ag-axis-goal" : ""}>
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-export function AfterGoal({ after, people, where }: { after: AfterGoalFigures; people: People; where: string }) {
+function ReplyTile({ label, n, of, league, good, kind, where }: { label: string; n: number; of: number; league: number | null; good: boolean; kind: "reply" | "again"; where: string }) {
+  return (
+    <div className="tp-cell tp-ag-reply">
+      <div className="tp-label">{label}</div>
+      {of ? (
+        <>
+          <div className="tp-ag-reply-fig">
+            <span className={`tp-big ${good ? "tp-good" : "tp-bad"}`}>{n}</span>
+            <span className="tp-sub">of {of} conceded</span>
+          </div>
+          <ol className="tp-ag-dots" aria-hidden="true">
+            {Array.from({ length: of }, (_, i) => (
+              <li key={i} className={i < n ? `tp-ag-dot-${kind}` : ""} style={{ "--d": `${i * 25}ms` } as CSSProperties} />
+            ))}
+          </ol>
+          <div className="tp-sub">{where} {league === null ? "–" : pct(league)}</div>
+        </>
+      ) : (
+        <div className="tp-sub">no goal conceded before 75′</div>
+      )}
+    </div>
+  );
+}
+
+export function AfterGoal({ after, people, where, name }: { after: AfterGoalFigures; people: People; where: string; name: string }) {
   const [side, setSide] = useState<"scored" | "conceded">("scored");
   const goals = side === "scored" ? after.goals[0] : after.goals[1];
-  const lines = after.team.map((r) => ({ group: r.group, e: r[side], league: after.league[side][r.group]?.d ?? null }));
+  const team = after.team.find((r) => r.group === "all")?.[side] ?? null;
+  const lines = after.team
+    .filter((r) => r.group !== "all")
+    .map((r) => ({ group: r.group, e: r[side], league: after.league[side][r.group]?.d ?? null }));
   const players = after.players
     .map((r) => ({ slug: r.group, e: r[side] }))
     .filter((r): r is { slug: string; e: AfterEffect } => r.e !== null)
     .sort((a, b) => b.e.d - a.e.d);
-  const lineMax = spread(lines.map((l) => l.e), lines.map((l) => l.league));
-  const playerMax = spread(players.map((p) => p.e), []);
+  const lineMax = Math.max(10, ...lines.flatMap(({ e, league }) => (e ? [Math.abs(e.lo), Math.abs(e.hi), Math.abs(league ?? 0)] : [])));
   const mine = after.replies;
   const them = after.leagueReplies;
-  const replies = [
-    { label: "Reply within 20′", n: mine.replied, good: (share(mine.replied, mine.of) ?? 0) >= (share(them.replied, them.of) ?? 0), league: share(them.replied, them.of) },
-    { label: "Concede again within 20′", n: mine.again, good: (share(mine.again, mine.of) ?? 0) <= (share(them.again, them.of) ?? 0), league: share(them.again, them.of) },
-  ];
-  const counts = (
-    <div className="tp-after-cells">
-      {replies.map((r) => (
-        <div key={r.label} className="tp-cell">
-          <div className="tp-label">{r.label}</div>
-          {mine.of ? (
-            <>
-              <span className={`tp-big ${r.good ? "tp-good" : "tp-bad"}`}>{r.n}</span> <span className="tp-sub">of {mine.of} goals conceded · {where} {r.league === null ? "–" : pct(r.league)}</span>
-            </>
-          ) : (
-            <span className="tp-sub">no goal conceded before 75′</span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
+  const replyRate = share(them.replied, them.of);
+  const againRate = share(them.again, them.of);
   return (
     <section className="tp-panel tp-ag">
       <header className="tp-ww-head">
-        <div>
-          <h2>After a goal</h2>
-          <p className="tp-head-sub">Sorare points a 90 in the next 15 minutes, against their own pace</p>
-        </div>
+        <h2>After a goal</h2>
         <Segmented
           label="After"
           value={side}
@@ -500,48 +550,44 @@ export function AfterGoal({ after, people, where }: { after: AfterGoalFigures; p
         />
       </header>
       {goals === 0 ? (
-        <>
-          <p className="tp-sub">{side === "scored" ? "No goal scored" : "No goal conceded"} in the kept games yet.</p>
-          {counts}
-        </>
+        <p className="tp-sub tp-ag-none">{side === "scored" ? "No goal scored" : "No goal conceded"} in the kept games yet.</p>
       ) : (
-        <div className="tp-ag-body" key={side}>
-          <div className="tp-ag-left">
-            <ol className="tp-ag-rows" aria-label="By line">
-              {lines.map(({ group, e, league }, i) => (
-                <li key={group} className={e?.clear ? "" : "tp-ag-faint"} style={{ "--d": `${i * 30}ms` } as CSSProperties}>
-                  <span className="tp-ww-name">
-                    <b>{LINE_NAMES[group] ?? group}</b>
-                    <span>{!e ? "no minutes" : e.clear ? `own pace ${fmt(e.base, 0)}` : "too few goals yet"}</span>
-                  </span>
-                  {e ? <AfterTrack e={e} league={league} max={lineMax} /> : <span />}
-                  <b className={`tp-ww-diff ${e ? tone(e) : ""}`}>{e ? signed(e.d) : "–"}</b>
-                </li>
-              ))}
-            </ol>
-            {counts}
+        <div className="tp-ag-main" key={side}>
+          <div className="tp-ag-hero">
+            <div className="tp-ag-head">
+              <span className={`tp-huge ${team?.clear ? tone(team) : "tp-ag-unclear"}`}>{team ? signed(team.d) : "–"}</span>
+              <div>
+                <b>Sorare points a 90 in the 15′ after</b>
+                <span className="tp-sub">{team?.clear ? `against their own pace of ${fmt(team.base, 0)}` : "too few goals yet to tell from their own pace"}</span>
+              </div>
+            </div>
+            <Pulse mine={after.pulse[side]} league={after.leaguePulse[side]} pace={after.pace} name={name} where={where} />
           </div>
-          <ol className="tp-ag-rows tp-ag-people" aria-label="Regulars">
+          <ol className="tp-ag-lines" aria-label="By line">
+            {lines.map(({ group, e, league }, i) => (
+              <li key={group} className="tp-cell" style={{ "--d": `${i * 40}ms` } as CSSProperties}>
+                <div className="tp-label">{LINE_NAMES[group] ?? group}</div>
+                <span className={`tp-ag-fig ${tone(e)}`}>{e ? signed(e.d) : "–"}</span>
+                {e && <AfterTrack e={e} league={league} max={lineMax} />}
+                <span className="tp-sub">{!e ? "no minutes" : e.clear ? `own pace ${fmt(e.base, 0)}` : "too few goals yet"}</span>
+              </li>
+            ))}
+          </ol>
+          <ol className="tp-ag-cards" aria-label="Regulars">
             {players.map(({ slug, e }, i) => (
-              <li key={slug} className={e.clear ? "" : "tp-ag-faint"} style={{ "--d": `${i * 30}ms` } as CSSProperties}>
-                <Card slug={slug} people={people} className="tp-card-xs" />
-                <span className="tp-ww-name">
-                  <b>{shortName(nameOf(people, slug))}</b>
-                  {e.clear && <span>{e.n} games</span>}
-                </span>
-                <AfterTrack e={e} league={null} max={playerMax} />
-                <b className={`tp-ww-diff ${tone(e)}`}>{signed(e.d)}</b>
+              <li key={slug} style={{ "--d": `${i * 35}ms` } as CSSProperties} title={e.clear ? `${e.n} games` : "too few goals yet"}>
+                <Card slug={slug} people={people} className="tp-ag-card" />
+                <b className="tp-ag-name">{shortName(nameOf(people, slug))}</b>
+                <span className={`tp-ag-pill ${e.clear ? (e.d > 0 ? "tp-ag-pill-up" : "tp-ag-pill-down") : ""}`}>{signed(e.d)}</span>
               </li>
             ))}
           </ol>
         </div>
       )}
-      <ul className="tp-legend">
-        <li><i className="tp-ag-dot-key" />theirs</li>
-        <li><i className="tp-ag-tick-key" />{where}</li>
-        <li><i className="tp-ag-band-key" />likely range</li>
-        <li>grey: too few goals yet to tell from {where}</li>
-      </ul>
+      <div className="tp-ag-replies">
+        <ReplyTile label="Reply within 20′" n={mine.replied} of={mine.of} league={replyRate} good={(share(mine.replied, mine.of) ?? 0) >= (replyRate ?? 0)} kind="reply" where={where} />
+        <ReplyTile label="Concede again within 20′" n={mine.again} of={mine.of} league={againRate} good={(share(mine.again, mine.of) ?? 0) <= (againRate ?? 0)} kind="again" where={where} />
+      </div>
     </section>
   );
 }

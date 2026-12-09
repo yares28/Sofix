@@ -578,17 +578,13 @@ def build(
 Cell = dict[tuple[str, str, str, int], list[float]]  # (slug, position, after what, stage) -> [points, minutes]
 
 
-def windows(game: Mapping[str, Any]) -> dict[str, Cell] | None:
-    """Each side's minutes on the pitch, labelled by the latest goal in the 15 before them (`none` without one) and the game's
-    quarter-hour, with the points of each checkpoint spread over its minutes. None when the goals do not add up to the result."""
-    goals = sheet._goals(game)
-    if goals is None:
-        return None
-    marks = sorted((m, team) for team, minutes in goals.items() for m in minutes)
-    out: dict[str, Cell] = {team: defaultdict(lambda: [0.0, 0.0]) for team in goals}
+def _spread(game: Mapping[str, Any], teams: Iterable[str]) -> Iterable[tuple[str, str, str, int, float]]:
+    """(team, player, position, minute, points) for every minute a player of these sides was on, each checkpoint's points
+    (the goal and the clean sheet left out) spread evenly over the minutes before it."""
+    teams = set(teams)
     for slug, player in (game.get("players") or {}).items():
         team = player.get("team")
-        if team not in out:
+        if team not in teams:
             continue
         pos = str(player.get("pos") or "MID")
         timeline = player.get("tl") or []
@@ -600,12 +596,71 @@ def windows(game: Mapping[str, Any]) -> dict[str, Cell] | None:
                 c.get("totalScore") or 0 for c in b.get("statChanges") or [] if c.get("stat") not in NOT_EFFORT
             ) / (hi - lo)
             for minute in range(lo, hi):
-                recent = [x for x in marks if minute - AFTER < x[0] <= minute]
-                kind = "none" if not recent else ("scored" if max(recent)[1] == team else "conceded")
-                cell = out[team][(slug, pos, kind, min(minute // 15, 5))]
-                cell[0] += share
-                cell[1] += 1
+                yield team, slug, pos, minute, share
+
+
+def windows(game: Mapping[str, Any]) -> dict[str, Cell] | None:
+    """Each side's minutes on the pitch, labelled by the latest goal in the 15 before them (`none` without one) and the game's
+    quarter-hour. None when the goals do not add up to the result."""
+    goals = sheet._goals(game)
+    if goals is None:
+        return None
+    marks = sorted((m, team) for team, minutes in goals.items() for m in minutes)
+    out: dict[str, Cell] = {team: defaultdict(lambda: [0.0, 0.0]) for team in goals}
+    for team, slug, pos, minute, share in _spread(game, goals):
+        recent = [x for x in marks if minute - AFTER < x[0] <= minute]
+        kind = "none" if not recent else ("scored" if max(recent)[1] == team else "conceded")
+        cell = out[team][(slug, pos, kind, min(minute // 15, 5))]
+        cell[0] += share
+        cell[1] += 1
     return out
+
+
+Pulse = dict[str, list[list[float]]]  # after what -> six five-minute bins around the goal -> [points, player-minutes]
+
+
+def pulse(game: Mapping[str, Any], goals: Mapping[str, list[int]]) -> dict[str, Pulse]:
+    """Each side's points a player-minute from 15 minutes before each goal to 15 after it, in five-minute bins, by whether
+    the side scored it or conceded it (the minute of the goal opens the first bin after it)."""
+    minutes: dict[str, dict[int, list[float]]] = {team: defaultdict(lambda: [0.0, 0.0]) for team in goals}
+    for team, _, _, minute, share in _spread(game, goals):
+        cell = minutes[team][minute]
+        cell[0] += share
+        cell[1] += 1
+    out: dict[str, Pulse] = {}
+    for team, per in minutes.items():
+        bins = {kind: [[0.0, 0.0] for _ in range(6)] for kind in KINDS_AFTER}
+        for scorer, at in ((t, m) for t, ms in goals.items() for m in ms):
+            kind = "scored" if scorer == team else "conceded"
+            for offset in range(-AFTER, AFTER):
+                cell = per.get(at + offset)
+                if cell:
+                    b = bins[kind][(offset + AFTER) // 5]
+                    b[0] += cell[0]
+                    b[1] += cell[1]
+        out[team] = bins
+    return out
+
+
+def pulse_sum(pulses: Iterable[Pulse]) -> dict[str, list[float | None]]:
+    """Points a 90 for one player in each bin, over many sides' goals."""
+    total = {kind: [[0.0, 0.0] for _ in range(6)] for kind in KINDS_AFTER}
+    for one in pulses:
+        for kind, bins in one.items():
+            for t, b in zip(total[kind], bins, strict=True):
+                t[0] += b[0]
+                t[1] += b[1]
+    return {kind: [round(p / m * 90, 1) if m else None for p, m in bins] for kind, bins in total.items()}
+
+
+def pace(sides: Iterable[Cell]) -> float | None:
+    """Points a 90 for one player in the minutes with no goal in the 15 before them."""
+    points = minutes = 0.0
+    for side in sides:
+        for (_, _, kind, _), (p, m) in side.items():
+            if kind == "none":
+                points, minutes = points + p, minutes + m
+    return round(points / minutes * 90, 1) if minutes else None
 
 
 def usual(sides: Iterable[Cell]) -> dict[tuple[str, int], float]:
@@ -721,6 +776,9 @@ class League:
                 counts = [a + b for a, b in zip(counts, replies(self.goals[id(g)], team), strict=True)]
         self.figures = effects(parts, [(k, g) for k in KINDS_AFTER for g in ("all", *LINES)]) if parts else {}
         self.counts = counts
+        self.pulses = {id(g): pulse(g, self.goals[id(g)]) for g in games if self.sides[id(g)] is not None}
+        self.pulse = pulse_sum(p for per in self.pulses.values() for p in per.values())
+        self.pace = pace(side for g in games for side in (self.sides[id(g)] or {}).values())
 
 
 KINDS_AFTER = ("scored", "conceded")
@@ -733,10 +791,14 @@ def after_goal(mine: list[Mapping[str, Any]], league: League, club: str, regular
     parts: list[Part] = []
     counts = [0, 0, 0]
     scored = conceded = 0
+    pulses: list[Pulse] = []
+    sides: list[Cell] = []
     for g in mine:
         side = (league.sides.get(id(g)) or {}).get(club)
         if side is None:
             continue
+        pulses.append(league.pulses[id(g)][club])
+        sides.append(side)
         goals = league.goals[id(g)]
         scored += len(goals.get(club) or [])
         conceded += sum(len(m) for t, m in goals.items() if t != club)
@@ -772,6 +834,10 @@ def after_goal(mine: list[Mapping[str, Any]], league: League, club: str, regular
         "league": {k: {g: league.figures.get((k, g)) for g in groups} for k in KINDS_AFTER},
         "replies": {"of": counts[0], "replied": counts[1], "again": counts[2]},
         "leagueReplies": {"of": them[0], "replied": them[1], "again": them[2]},
+        "pulse": pulse_sum(pulses),
+        "leaguePulse": league.pulse,
+        "pace": pace(sides),
+        "leaguePace": league.pace,
     }
 
 

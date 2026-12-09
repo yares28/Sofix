@@ -113,6 +113,10 @@ const AfterGoal = z.object({
   league: z.object({ scored: LeagueLine, conceded: LeagueLine }),
   replies: Replies,
   leagueReplies: Replies,
+  pulse: z.object({ scored: z.array(z.number().nullable()), conceded: z.array(z.number().nullable()) }),
+  leaguePulse: z.object({ scored: z.array(z.number().nullable()), conceded: z.array(z.number().nullable()) }),
+  pace: z.number().nullable(),
+  leaguePace: z.number().nullable(),
 });
 
 const Comp = z.object({

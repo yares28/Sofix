@@ -133,3 +133,17 @@ def test_replies_and_second_goals_count_within_20_minutes_of_conceding_by_75() -
     goals = {HOME: [30, 40], AWAY: [20, 80]}
     assert team_page.replies(goals, HOME) == (1, 1, 0)  # conceded at 20, replied at 30; 80' is too late to count
     assert team_page.replies(goals, AWAY) == (2, 0, 1)  # conceded at 30 and 40: no reply, and 40 came within 20 of 30
+
+
+def test_the_pulse_bins_minutes_around_each_goal_and_a_burst_after_it_shows_after() -> None:
+    game = _all_steady(_goal_game("2026-10-01", [30], []))
+    burst = _point(45, 1)
+    burst["statChanges"][0]["totalScore"] = 15.0  # 15 points between 30' and 45': one a minute, after the goal
+    game["players"]["g-1"] = _player(HOME, "DEF", True, 90, _point(0, 1), _point(30, 1), burst, _point(90, 2))
+    goals = {HOME: [30], AWAY: []}
+    bins = team_page.pulse(game, goals)
+    after = team_page.pulse_sum([bins[HOME]])["scored"]
+    assert after[0] == after[1] == after[2]  # 15' to 30' before: steady
+    assert after[3] > after[0] and after[3] == after[4] == after[5]
+    assert team_page.pulse_sum([bins[AWAY]])["conceded"] == [9.0] * 6  # Sevilla steady all game
+    assert team_page.pulse_sum([bins[HOME]])["conceded"] == [None] * 6

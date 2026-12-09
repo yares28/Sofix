@@ -5,7 +5,7 @@ import type { TeamDynamics } from "../../lib/teamDynamics";
 import type { CompView, Fixture, NextGame, TeamView } from "../../lib/teamPage";
 import { Card, ClubCrest, Form, Segmented, clubName, fmt, madrid, nameOf, ordinal, pct, shortName, type Mode } from "./bits";
 import { EuropePhase, SeasonChart } from "./TeamCharts";
-import { AfterChange, GoalPeriods, GoalTypes, Ranks, Starters, VsExpected } from "./TeamGoals";
+import { AfterChange, AfterGoal, GoalPeriods, GoalTypes, Ranks, Starters, VsExpected } from "./TeamGoals";
 import { CardPicks, RunIn, SetPieces, WhoPlays, WithWithout } from "./TeamSquad";
 import { Changes, Situations, UsualEleven } from "./TeamCoach";
 
@@ -243,6 +243,9 @@ export default function TeamBoard({ view, dyn }: { view: TeamView; dyn: TeamDyna
             <GoalTypes comp={comp} people={dyn.page.people} name={view.club.name} />
             <AfterChange games={games} />
           </div>
+          {comp.afterGoal && comp.afterGoal.games > 0 && (
+            <AfterGoal after={comp.afterGoal} people={dyn.page.people} where={mode === "E" && eu ? "Europe" : mode === "B" ? "LaLiga and Europe" : "LaLiga"} />
+          )}
           <WhoPlays comp={comp} people={dyn.page.people} />
           <div className={`tp-row ${showLeague ? "tp-row-picks" : "tp-row-one"}`}>
             <CardPicks comp={comp} people={dyn.page.people} />

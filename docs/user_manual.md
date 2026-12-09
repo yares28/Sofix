@@ -325,7 +325,9 @@ A LaLiga club's page (9 Dec 2026) is its whole season on one board, switched bet
 the table around it and its next game, the season chart, its European league phase (zones, the race and games left), where it
 ranks, what its starters score in Sorare points and how it plays, when and how the goals come, who plays (every player by share
 of minutes), card picks by points per euro, the run-in against the two clubs above and below it, set pieces, with and without each
-player, the coach's changes game by game, the usual eleven with each player's exit minute, and the coach's habits. The figures from
+player, after a goal (each line's and regular's Sorare points in the 15 minutes after the club scores or concedes, against
+their own pace, grey until the range rules out the competition's figure, and how often it replies or concedes again within 20
+minutes), the coach's changes game by game, the usual eleven with each player's exit minute, and the coach's habits. The figures from
 kept games come from the timelines job's `team_dynamics:<CODE>` block; until it is published the page says so. Other leagues keep
 the fixture page above.
 

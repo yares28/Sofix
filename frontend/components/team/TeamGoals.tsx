@@ -1,9 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import type { CompFigures, KeptGame, TeamDynamics } from "../../lib/teamDynamics";
+import { useState, type CSSProperties } from "react";
+import type { AfterEffect, AfterGoalFigures, CompFigures, KeptGame, TeamDynamics } from "../../lib/teamDynamics";
 import type { Standing, TeamView } from "../../lib/teamPage";
-import { Card, Rank, SorareCrest, clubName, fmt, nameOf, ordinal, pct, shortName, signed, type Mode, type People } from "./bits";
+import { Card, Rank, Segmented, SorareCrest, clubName, fmt, nameOf, ordinal, pct, shortName, signed, type Mode, type People } from "./bits";
 
 type Cell = { value: string; rank: number; of: number; kept?: boolean };
 type RankRow = { label: string; L?: Cell; E?: Cell };
@@ -425,6 +425,122 @@ export function AfterChange({ games }: { games: KeptGame[] }) {
         <li><i className="tp-w" />scored</li>
         <li><i className="tp-l" />conceded</li>
         <li><i className="tp-none-sq" />no goal ({quiet})</li>
+      </ul>
+    </section>
+  );
+}
+
+const LINE_NAMES: Record<string, string> = { all: "Whole team", GK: "Keepers", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" };
+
+/** One figure on a shared scale: its likely range, the competition's figure as a tick, its own as a dot. */
+function AfterTrack({ e, league, max }: { e: AfterEffect; league: number | null; max: number }) {
+  const x = (v: number) => Math.min(98, Math.max(2, 50 + (v / max) * 46));
+  return (
+    <span className="tp-ag-track" aria-hidden="true">
+      <i className="tp-ww-zero" />
+      <span className="tp-ag-band" style={{ left: `${x(e.lo)}%`, width: `${x(e.hi) - x(e.lo)}%` }} />
+      {league !== null && <i className="tp-ag-tick" style={{ left: `${x(league)}%` }} />}
+      <span className="tp-ag-dot" style={{ left: `${x(e.d)}%` }} />
+    </span>
+  );
+}
+
+const tone = (e: AfterEffect) => (!e.clear ? "" : e.d > 0 ? "tp-good" : "tp-bad");
+const spread = (list: (AfterEffect | null)[], league: (number | null)[]) =>
+  Math.max(10, ...list.flatMap((e) => (e ? [Math.abs(e.lo), Math.abs(e.hi), Math.abs(e.d)] : [])), ...league.map((v) => Math.abs(v ?? 0)));
+const share = (n: number, of: number) => (of ? n / of : null);
+
+export function AfterGoal({ after, people, where }: { after: AfterGoalFigures; people: People; where: string }) {
+  const [side, setSide] = useState<"scored" | "conceded">("scored");
+  const goals = side === "scored" ? after.goals[0] : after.goals[1];
+  const lines = after.team.map((r) => ({ group: r.group, e: r[side], league: after.league[side][r.group]?.d ?? null }));
+  const players = after.players
+    .map((r) => ({ slug: r.group, e: r[side] }))
+    .filter((r): r is { slug: string; e: AfterEffect } => r.e !== null)
+    .sort((a, b) => b.e.d - a.e.d);
+  const lineMax = spread(lines.map((l) => l.e), lines.map((l) => l.league));
+  const playerMax = spread(players.map((p) => p.e), []);
+  const mine = after.replies;
+  const them = after.leagueReplies;
+  const replies = [
+    { label: "Reply within 20′", n: mine.replied, good: (share(mine.replied, mine.of) ?? 0) >= (share(them.replied, them.of) ?? 0), league: share(them.replied, them.of) },
+    { label: "Concede again within 20′", n: mine.again, good: (share(mine.again, mine.of) ?? 0) <= (share(them.again, them.of) ?? 0), league: share(them.again, them.of) },
+  ];
+  const counts = (
+    <div className="tp-after-cells">
+      {replies.map((r) => (
+        <div key={r.label} className="tp-cell">
+          <div className="tp-label">{r.label}</div>
+          {mine.of ? (
+            <>
+              <span className={`tp-big ${r.good ? "tp-good" : "tp-bad"}`}>{r.n}</span> <span className="tp-sub">of {mine.of} goals conceded · {where} {r.league === null ? "–" : pct(r.league)}</span>
+            </>
+          ) : (
+            <span className="tp-sub">no goal conceded before 75′</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <section className="tp-panel tp-ag">
+      <header className="tp-ww-head">
+        <div>
+          <h2>After a goal</h2>
+          <p className="tp-head-sub">Sorare points a 90 in the next 15 minutes, against their own pace</p>
+        </div>
+        <Segmented
+          label="After"
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: "scored", label: "They score", n: after.goals[0] },
+            { value: "conceded", label: "They concede", n: after.goals[1] },
+          ]}
+        />
+      </header>
+      {goals === 0 ? (
+        <>
+          <p className="tp-sub">{side === "scored" ? "No goal scored" : "No goal conceded"} in the kept games yet.</p>
+          {counts}
+        </>
+      ) : (
+        <div className="tp-ag-body" key={side}>
+          <div className="tp-ag-left">
+            <ol className="tp-ag-rows" aria-label="By line">
+              {lines.map(({ group, e, league }, i) => (
+                <li key={group} className={e?.clear ? "" : "tp-ag-faint"} style={{ "--d": `${i * 30}ms` } as CSSProperties}>
+                  <span className="tp-ww-name">
+                    <b>{LINE_NAMES[group] ?? group}</b>
+                    <span>{!e ? "no minutes" : e.clear ? `own pace ${fmt(e.base, 0)}` : "too few goals yet"}</span>
+                  </span>
+                  {e ? <AfterTrack e={e} league={league} max={lineMax} /> : <span />}
+                  <b className={`tp-ww-diff ${e ? tone(e) : ""}`}>{e ? signed(e.d) : "–"}</b>
+                </li>
+              ))}
+            </ol>
+            {counts}
+          </div>
+          <ol className="tp-ag-rows tp-ag-people" aria-label="Regulars">
+            {players.map(({ slug, e }, i) => (
+              <li key={slug} className={e.clear ? "" : "tp-ag-faint"} style={{ "--d": `${i * 30}ms` } as CSSProperties}>
+                <Card slug={slug} people={people} className="tp-card-xs" />
+                <span className="tp-ww-name">
+                  <b>{shortName(nameOf(people, slug))}</b>
+                  {e.clear && <span>{e.n} games</span>}
+                </span>
+                <AfterTrack e={e} league={null} max={playerMax} />
+                <b className={`tp-ww-diff ${tone(e)}`}>{signed(e.d)}</b>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <ul className="tp-legend">
+        <li><i className="tp-ag-dot-key" />theirs</li>
+        <li><i className="tp-ag-tick-key" />{where}</li>
+        <li><i className="tp-ag-band-key" />likely range</li>
+        <li>grey: too few goals yet to tell from {where}</li>
       </ul>
     </section>
   );

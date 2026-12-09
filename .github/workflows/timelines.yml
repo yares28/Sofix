@@ -16,6 +16,9 @@ on:
       - backend/app/jobs/timelines.py
       - backend/app/sorare/player_desk.py
       - backend/app/sorare/roles.py
+      - backend/app/sorare/coach_sheet.py
+      - backend/app/sorare/team_page.py
+      - backend/app/sorare/misses.py
       - .github/workflows/timelines.yml
   workflow_dispatch:
 

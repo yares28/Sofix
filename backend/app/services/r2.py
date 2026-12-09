@@ -178,7 +178,8 @@ def delete_block(key: str) -> bool:
 # app/services/player_blocks.py) are never deleted for missing from read_models.
 NOT_COPIED = ("neon_ledger:", "neon_live", "neon_merged")
 # Squads' nightly two-clubs and any-clubs job; when the clock last looked for Pro teamsheets (clock/src/watch.js); the timeline store's count
-# (jobs/timelines.py) and the player desk it publishes (sorare/player_desk.py)
+# (jobs/timelines.py) and what it publishes: the player desk and roles (sorare/player_desk.py), why xS missed (sorare/misses.py)
+# and each LaLiga club's Team page (sorare/coach_sheet.py). A key left off this list is deleted by every job's last step.
 R2_ONLY = (
     "player_games:",
     "refresh_runs",
@@ -188,6 +189,8 @@ R2_ONLY = (
     "timelines_index",
     "player_roles",
     "player_desk:",
+    "xs_misses",
+    "team_dynamics:",
 )
 SAME_UPLOAD = timedelta(seconds=1)  # R2 lists whole seconds; an upload is never earlier than its Neon write
 

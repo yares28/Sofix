@@ -157,7 +157,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Scope/status:** normal job publication reconciliation; implemented. **Requires:** PUBLICATION-R2-001, LOCAL-ISOLATION-001.
 
-**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) have their own publishers; a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
+**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
 
 **Boundary:** R2 timestamps have whole-second precision. A database rewrite within the one-second tolerance is deliberately considered current; if its immediate upload failed, sync may leave the old block until another write. This is a known recovery limitation, not proof of immediate convergence. Without R2 configuration, zero counters mean no work attempted, not successful publication.
 
@@ -1380,11 +1380,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-08",
-        "note": "8 Dec 2026: playData.ts only exports sorareWrittenAt; no publication change",
+        "date": "2026-12-09",
+        "note": "R2_ONLY now lists xs_misses and team_dynamics, which the timelines job writes to R2 alone; inspected sync's delete rule and the new key test",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "27df8bcc20a92783c1af9a1b2d20f1619d98448c3094a0dc8a922ee53911f646",
+          "backend/app/services/r2.py": "f2fb1dc0ef5c510153d54f6dda620a46c78e6b4481b7757a4cf463643d5a48d4",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1427,10 +1427,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-12-07",
-        "note": "7 Dec: r2.py keeps the R2-only player_roles and player_desk:* blocks out of the sync's delete list",
+        "date": "2026-12-09",
+        "note": "R2_ONLY now lists xs_misses and team_dynamics, which the timelines job writes to R2 alone; inspected sync's delete rule and the new key test",
         "files": {
-          "backend/app/services/r2.py": "27df8bcc20a92783c1af9a1b2d20f1619d98448c3094a0dc8a922ee53911f646",
+          "backend/app/services/r2.py": "f2fb1dc0ef5c510153d54f6dda620a46c78e6b4481b7757a4cf463643d5a48d4",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }

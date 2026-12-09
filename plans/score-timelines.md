@@ -518,3 +518,16 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   decisive level (`roles.level_of`) read only `level_score` points, always 0; it is now 35 plus each change's total minus its
   all-around part, which also takes decisive points out of the all-around per 90 by role (F). Tests: `test_misses.py`,
   `test_roles.py`, `misses.test.ts`, `audit.e2e.ts` ("why xS missed").
+- **E, the Team page (9 Dec 2026):** `app/sorare/team_page.py` (with the coach sheet, `coach_sheet.py`) publishes each LaLiga club's
+  `team_dynamics:<CODE>` (R2 only) from the kept games; `/team/[code]` draws the approved v4 board for LaLiga, Europe and both. Set
+  pieces are kept per game. Not yet: a player's absence moving a teammate's xS (after the Audit check), the depth chart (Q).
+- **N, after a goal (9 Dec 2026):** in each club's block, `afterGoal` per competition: all-around points a 90 in the 15 minutes after
+  the club scores and after it concedes, for the team, each line and its eleven regulars, against the group's own pace (the
+  competition's usual rate for each position and quarter of an hour, scaled by the group's own points over it in minutes with no
+  goal in the 15 before; measured against the competition's raw rate, Real Madrid read +12 after scoring only because it outscores
+  the league all game); a 5-95% band from 200 redraws of the club's games; `clear` when the band leaves out the competition's
+  figure and comes from two games or more, else the page reads "too few goals yet"; replies and second goals within 20 minutes of
+  a goal conceded by 75'. Local data, 10-11 LaLiga games a club: about one figure in five is clear, twice what chance alone would
+  give, so most are noise until the store grows. Found with it: `r2.sync` deleted every R2-only block not on `R2_ONLY`, so
+  `team_dynamics:*` and `xs_misses` never stayed on production; both are listed now (`tests/test_r2_only.py`). Tests:
+  `test_team_page.py`, `team.e2e.ts`.

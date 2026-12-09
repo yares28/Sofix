@@ -81,3 +81,55 @@ def test_card_picks_rank_points_for_each_euro_and_count_the_priced() -> None:
     picks = team_page.club_comp(games, HOME, [], {}, prices)["picks"]
     assert [r["slug"] for r in picks["rows"]] == ["g-1", "g-2"] and picks["rows"][0]["ppe"] == 20.0
     assert (picks["priced"], picks["of"]) == (2, 11)
+
+
+def _steady(team: str, pos: str, total: float) -> dict[str, Any]:
+    """A starter whose all-around points come at the same rate all game (one checkpoint at 0, one at 90)."""
+    end = _point(90, 2)
+    end["statChanges"][0]["totalScore"] = total
+    return _player(team, pos, True, 90, _point(0, 1), end)
+
+
+def _all_steady(game: dict[str, Any]) -> dict[str, Any]:
+    """Every player but the scorers earns 9 all-around points a 90, evenly."""
+    for slug, p in game["players"].items():
+        if slug not in ("g-9", "s-9"):
+            game["players"][slug] = _steady(p["team"], p["pos"], 9.0)
+    return game
+
+
+def test_minutes_after_a_goal_are_labelled_for_both_sides_and_a_steady_rate_is_no_change() -> None:
+    game = _all_steady(_goal_game("2026-10-01", [30], []))
+    sides = team_page.windows(game)
+    assert sides is not None
+    minutes = {
+        team: {
+            k: sum(m for (s, _, kind, _), (_, m) in side.items() if s.endswith("-1") and kind == k)
+            for k in ("scored", "conceded")
+        }
+        for team, side in sides.items()
+    }
+    # minutes 30 to 44 follow Getafe's goal: Getafe's after scoring, Sevilla's after conceding
+    assert minutes[HOME] == {"scored": 15, "conceded": 0} and minutes[AWAY] == {"scored": 0, "conceded": 15}
+
+    quiet = _all_steady(
+        _goal_game("2026-10-02", [], [])
+    )  # the usual rate at 30-44 comes from a game without a goal then
+    page = team_page.after_goal([game], team_page.League([game, quiet]), HOME, ["g-1"])
+    defenders = page["team"][2]
+    assert defenders["group"] == "DEF" and defenders["scored"]["d"] == 0.0 and defenders["scored"]["base"] == 9.0
+    assert defenders["conceded"] is None and not defenders["scored"]["clear"]  # nothing conceded; no change is no news
+    assert page["goals"] == [1, 0] and page["players"][0]["group"] == "g-1"
+
+
+def test_a_game_whose_goals_do_not_add_up_is_left_out() -> None:
+    game = _goal_game("2026-10-01", [30], [])
+    game["homeGoals"] = 2  # a goal the timelines do not show
+    assert team_page.windows(game) is None
+    assert team_page.after_goal([game], team_page.League([game]), HOME, [])["games"] == 0
+
+
+def test_replies_and_second_goals_count_within_20_minutes_of_conceding_by_75() -> None:
+    goals = {HOME: [30, 40], AWAY: [20, 80]}
+    assert team_page.replies(goals, HOME) == (1, 1, 0)  # conceded at 20, replied at 30; 80' is too late to count
+    assert team_page.replies(goals, AWAY) == (2, 0, 1)  # conceded at 30 and 40: no reply, and 40 came within 20 of 30

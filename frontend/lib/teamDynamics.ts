@@ -100,6 +100,21 @@ const Kept = z.object({
   }),
 });
 
+const Figure = z.object({ n: z.number(), d: z.number(), base: z.number(), mins: z.number(), lo: z.number(), hi: z.number() });
+const Effect = Figure.extend({ clear: z.boolean() }).nullable();
+const AfterRow = z.object({ group: z.string(), scored: Effect, conceded: Effect });
+const Replies = z.object({ of: z.number(), replied: z.number(), again: z.number() });
+const LeagueLine = z.record(z.string(), Figure.nullable());
+const AfterGoal = z.object({
+  games: z.number(),
+  goals: z.tuple([z.number(), z.number()]),
+  team: z.array(AfterRow),
+  players: z.array(AfterRow),
+  league: z.object({ scored: LeagueLine, conceded: LeagueLine }),
+  replies: Replies,
+  leagueReplies: Replies,
+});
+
 const Comp = z.object({
   n: z.number(),
   squad: z.array(SquadPlayer),
@@ -116,6 +131,7 @@ const Comp = z.object({
   picks: z.object({ rows: z.array(z.object({ slug: z.string(), eur: z.number(), ppe: z.number() })), priced: z.number(), of: z.number() }),
   starters: Starters.nullable().optional(),
   kept: Kept.nullable().optional(),
+  afterGoal: AfterGoal.optional(),
 });
 
 const Game = z.object({
@@ -151,6 +167,8 @@ export type SquadEntry = z.infer<typeof SquadPlayer>;
 export type KeptGame = z.infer<typeof Game>;
 export type StartersFigures = z.infer<typeof Starters>;
 export type KeptRanks = z.infer<typeof Kept>;
+export type AfterGoalFigures = z.infer<typeof AfterGoal>;
+export type AfterEffect = NonNullable<z.infer<typeof Effect>>;
 
 /** The grid of the club's European cup, from the Sorare competition the kept games give. */
 export const EUROPE_GRID: Record<string, "CL" | "EL" | "CONF"> = {

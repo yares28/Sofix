@@ -1,0 +1,16 @@
+from app.jobs import timelines
+from app.services import r2
+from app.sorare import coach_sheet, misses, player_desk
+
+
+def test_every_block_the_timelines_job_writes_to_r2_alone_survives_the_sync() -> None:
+    # The last step of every job (r2.sync) deletes an R2 block Neon does not hold unless its key is listed as R2-only:
+    # until 9 Dec 2026 the Team page's and Audit's why-xS-missed blocks were deleted that way after each run.
+    keys = [
+        timelines.INDEX_KEY,
+        misses.KEY,
+        f"{coach_sheet.PREFIX}GET",
+        player_desk.ROLES_KEY,
+        f"{player_desk.DESK_PREFIX}a",
+    ]
+    assert [k for k in keys if not k.startswith(r2.R2_ONLY)] == []

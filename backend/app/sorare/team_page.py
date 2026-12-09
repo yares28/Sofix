@@ -13,16 +13,21 @@ and both (`B`). Beside the coach sheet (app/sorare/coach_sheet.py) it says:
 - the set pieces (corners, other set pieces, direct free-kick shots, penalties) of the games read with them;
 - the goal difference a game with and without each player (270 minutes on the pitch and 180 off it at least);
 - card picks: Sorare points of a usual start for each euro of an in-season Limited card (the player desk's prices);
-- each game: the score, the goal minutes and every change.
+- each game: the score, the goal minutes and every change;
+- after a goal (Feature N): all-around points per 90 in the 15 minutes after the club scores and after it concedes, against
+  each position's usual rate at the same stage of games with no goal in the 15 minutes before, for the team, each position
+  and its regulars, beside the competition's, with a 10-90% band from resampling the games; and how often it replies, or
+  concedes again, within 20 minutes of conceding.
 
 What Sorare does not keep (a goal from a corner or a counter) is not guessed. Published inside `team_dynamics:<CODE>`.
 """
 
 from __future__ import annotations
 
+import random
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.sorare import coach_sheet as sheet  # its game readers; it imports this module, so read at call time
@@ -79,6 +84,13 @@ KEPT = {
 SET_PIECES = ("corners", "setPieces", "freeKickShots", "pens", "pensIn")
 KINDS = ("assisted", "solo", "error", "pen", "own")
 PICKS = 6
+AFTER = 15  # minutes after a goal (plans/evidence/score-timelines/after_goal.py, the method of the 6 Dec reading)
+REPLY = 20  # a reply or a second goal against, within this many minutes of conceding
+REPLY_BY = 75  # a goal conceded later leaves too little game for either
+NOT_EFFORT = frozenset({"level_score", "goals_conceded", "clean_sheet_60"})  # the goal itself and the clean sheet
+DRAWS = 200
+LINES = ("GK", "DEF", "MID", "FWD")
+REGULARS = ("Star", "Key", "Important")
 SET_TAKERS = 8
 
 
@@ -518,6 +530,14 @@ def build(
         return starters[comp], kept[comp]
 
     positions = {slug: POS.get(str(a.get("pos")), "MID") for slug, a in art.items()}
+    leagues: dict[frozenset[str], League] = {}
+
+    def league_of(comps: Iterable[str | None]) -> League:
+        key = frozenset(c for c in comps if c)
+        if key not in leagues:
+            leagues[key] = League([g for g in games if g.get("comp") in key])
+        return leagues[key]
+
     out: dict[str, dict[str, Any]] = {}
     for club, name in clubs.items():
         mine = [g for g in games if club in _clubs_of(g)]
@@ -530,6 +550,9 @@ def build(
         for key, comp in keep:
             these = [g for g in mine if comp is None or g.get("comp") == comp]
             entry = club_comp(these, club, roster, positions, prices)
+            wanted = {comp} if comp else {LEAGUE, europe}
+            regulars = [p["slug"] for p in entry["squad"] if p["tier"] in REGULARS][:11]
+            entry["afterGoal"] = after_goal(these, league_of(wanted), club, regulars)
             if comp is not None:
                 table, counts = comp_tables(comp)
                 entry["starters"] = starters_of(table, club, crests)
@@ -550,6 +573,206 @@ def build(
             "people": {s: person(s, art, prices) for s in sorted(slugs)},
         }
     return out
+
+
+Cell = dict[tuple[str, str, str, int], list[float]]  # (slug, position, after what, stage) -> [points, minutes]
+
+
+def windows(game: Mapping[str, Any]) -> dict[str, Cell] | None:
+    """Each side's minutes on the pitch, labelled by the latest goal in the 15 before them (`none` without one) and the game's
+    quarter-hour, with the points of each checkpoint spread over its minutes. None when the goals do not add up to the result."""
+    goals = sheet._goals(game)
+    if goals is None:
+        return None
+    marks = sorted((m, team) for team, minutes in goals.items() for m in minutes)
+    out: dict[str, Cell] = {team: defaultdict(lambda: [0.0, 0.0]) for team in goals}
+    for slug, player in (game.get("players") or {}).items():
+        team = player.get("team")
+        if team not in out:
+            continue
+        pos = str(player.get("pos") or "MID")
+        timeline = player.get("tl") or []
+        for a, b in zip(timeline, timeline[1:], strict=False):
+            lo, hi = int(a["minute"]), int(b["minute"])
+            if hi <= lo:
+                continue
+            share = sum(
+                c.get("totalScore") or 0 for c in b.get("statChanges") or [] if c.get("stat") not in NOT_EFFORT
+            ) / (hi - lo)
+            for minute in range(lo, hi):
+                recent = [x for x in marks if minute - AFTER < x[0] <= minute]
+                kind = "none" if not recent else ("scored" if max(recent)[1] == team else "conceded")
+                cell = out[team][(slug, pos, kind, min(minute // 15, 5))]
+                cell[0] += share
+                cell[1] += 1
+    return out
+
+
+def usual(sides: Iterable[Cell]) -> dict[tuple[str, int], float]:
+    """Each position's points a minute at each stage, in minutes with no goal in the 15 before."""
+    sums: dict[tuple[str, int], list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for side in sides:
+        for (_, pos, kind, stage), (points, minutes) in side.items():
+            if kind == "none":
+                sums[(pos, stage)][0] += points
+                sums[(pos, stage)][1] += minutes
+    return {k: p / m for k, (p, m) in sums.items() if m}
+
+
+def against_usual(side: Cell, base: Mapping[tuple[str, int], float], slugs: bool) -> dict[tuple[str, str], list[float]]:
+    """One side of one game: (after what, team / position / player) -> [points, the league's usual points, minutes]. The
+    minutes with no goal before them (`none`) are kept too: they say how far a group runs above or below the league."""
+    out: dict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
+    for (slug, pos, kind, stage), (points, minutes) in side.items():
+        rate = base.get((pos, stage))
+        if rate is None:
+            continue
+        for group in ("all", pos, slug) if slugs else ("all", pos):
+            cell = out[(kind, group)]
+            cell[0] += points
+            cell[1] += rate * minutes
+            cell[2] += minutes
+    return out
+
+
+def _effect(
+    parts: Sequence[Mapping[tuple[str, str], list[float]]], key: tuple[str, str]
+) -> tuple[float, float, float] | None:
+    """The group's points after the goal against what it scores itself at the same stages: the league's usual points scaled
+    by the group's own points over the league's in its minutes with no goal before them (a strong side runs above the league
+    all game, which says nothing about the goal)."""
+    sums = {}
+    for kind in (key[0], "none"):
+        got = exp = mins = 0.0
+        for part in parts:
+            cell = part.get((kind, key[1]))
+            if cell:
+                got, exp, mins = got + cell[0], exp + cell[1], mins + cell[2]
+        sums[kind] = (got, exp, mins)
+    got, exp, mins = sums[key[0]]
+    own, league, _ = sums["none"]
+    if not mins or league <= 0:
+        return None
+    exp *= own / league
+    return (got - exp) / mins * 90, exp / mins * 90, mins
+
+
+def effects(
+    parts: Sequence[Mapping[tuple[str, str], list[float]]], keys: Iterable[tuple[str, str]]
+) -> dict[tuple[str, str], Any]:
+    """Each key's change against the usual rate a 90 minutes, the usual rate, the minutes, and the 10-90% band of the change
+    over games drawn again with replacement (a fixed seed: the same games give the same band)."""
+    keys = list(keys)
+    draws: dict[tuple[str, str], list[float]] = defaultdict(list)
+    rng = random.Random(7)
+    for _ in range(DRAWS):
+        sample = [rng.choice(parts) for _ in parts]
+        for key in keys:
+            found = _effect(sample, key)
+            if found:
+                draws[key].append(found[0])
+    out: dict[tuple[str, str], Any] = {}
+    for key in keys:
+        point = _effect(parts, key)
+        if point and draws[key]:
+            out[key] = {
+                "n": sum(1 for part in parts if key in part),
+                "d": round(point[0], 1),
+                "base": round(point[1], 1),
+                "mins": round(point[2]),
+                "lo": round(_pct(draws[key], 0.05), 1),
+                "hi": round(_pct(draws[key], 0.95), 1),
+            }
+    return out
+
+
+def replies(goals: Mapping[str, list[int]], team: str) -> tuple[int, int, int]:
+    """(goals conceded by 75', replied within 20 minutes, conceded again within 20 minutes) for one side of one game."""
+    mine = goals.get(team) or []
+    theirs = [m for t, minutes in goals.items() if t != team for m in minutes]
+    chances = [m for m in theirs if m <= REPLY_BY]
+    replied = sum(1 for m in chances if any(m < x <= m + REPLY for x in mine))
+    again = sum(1 for m in chances if any(m < x <= m + REPLY for x in theirs))
+    return len(chances), replied, again
+
+
+Part = Mapping[tuple[str, str], list[float]]
+
+
+class League:
+    """The games of some competitions, each side read once: its labelled minutes, each competition's usual rates, and the
+    competition-wide figures every club is set beside."""
+
+    def __init__(self, games: list[Mapping[str, Any]]) -> None:
+        self.sides = {id(g): windows(g) for g in games}
+        self.goals = {id(g): sheet._goals(g) or {} for g in games}
+        self.comp = {id(g): str(g.get("comp")) for g in games}
+        self.bases = {
+            comp: usual(
+                side for g in games if str(g.get("comp")) == comp for side in (self.sides[id(g)] or {}).values()
+            )
+            for comp in set(self.comp.values())
+        }
+        parts: list[Part] = []
+        counts = [0, 0, 0]
+        for g in games:
+            for team, side in (self.sides[id(g)] or {}).items():
+                parts.append(against_usual(side, self.bases[self.comp[id(g)]], slugs=False))
+                counts = [a + b for a, b in zip(counts, replies(self.goals[id(g)], team), strict=True)]
+        self.figures = effects(parts, [(k, g) for k in KINDS_AFTER for g in ("all", *LINES)]) if parts else {}
+        self.counts = counts
+
+
+KINDS_AFTER = ("scored", "conceded")
+
+
+def after_goal(mine: list[Mapping[str, Any]], league: League, club: str, regulars: list[str]) -> dict[str, Any]:
+    """Feature N for one club over its games `mine`, beside every club of the same competitions (`league`). Each game is
+    measured against its own competition's usual rates. A club figure is `clear` when the competition's figure falls outside
+    its band; until then the page says there are too few goals yet."""
+    parts: list[Part] = []
+    counts = [0, 0, 0]
+    scored = conceded = 0
+    for g in mine:
+        side = (league.sides.get(id(g)) or {}).get(club)
+        if side is None:
+            continue
+        goals = league.goals[id(g)]
+        scored += len(goals.get(club) or [])
+        conceded += sum(len(m) for t, m in goals.items() if t != club)
+        parts.append(against_usual(side, league.bases.get(league.comp[id(g)]) or {}, slugs=True))
+        counts = [a + b for a, b in zip(counts, replies(goals, club), strict=True)]
+    groups = ["all", *LINES]
+    figures = effects(parts, [(k, g) for k in KINDS_AFTER for g in [*groups, *regulars]]) if parts else {}
+
+    def cell(kind: str, group: str, line: str) -> dict[str, Any] | None:
+        found = figures.get((kind, group))
+        if not found:
+            return None
+        other = league.figures.get((kind, line))
+        # one game gives no band: every draw that holds it gives the same figure
+        clear = bool(other) and found["n"] > 1 and not found["lo"] <= other["d"] <= found["hi"]
+        return {**found, "clear": clear}
+
+    def row(group: str, line: str) -> dict[str, Any]:
+        return {"group": group, "scored": cell("scored", group, line), "conceded": cell("conceded", group, line)}
+
+    line_of = {
+        slug: str(p.get("pos") or "MID")
+        for g in mine
+        for slug, p in (g.get("players") or {}).items()
+        if p.get("team") == club
+    }
+    them = league.counts
+    return {
+        "games": len(parts),
+        "goals": [scored, conceded],
+        "team": [row(g, g) for g in groups],
+        "players": [row(s, line_of.get(s, "MID")) for s in regulars if any((k, s) in figures for k in KINDS_AFTER)],
+        "league": {k: {g: league.figures.get((k, g)) for g in groups} for k in KINDS_AFTER},
+        "replies": {"of": counts[0], "replied": counts[1], "again": counts[2]},
+        "leagueReplies": {"of": them[0], "replied": them[1], "again": them[2]},
+    }
 
 
 def person(slug: str, art: Mapping[str, Mapping[str, Any]], prices: Mapping[str, Any]) -> dict[str, Any]:

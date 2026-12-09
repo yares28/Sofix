@@ -1,0 +1,176 @@
+{
+ "returns": 266,
+ "curve": {
+  "16+": {
+   "1": {
+    "cases": 22,
+    "mins": 76.7,
+    "of_level": 0.969
+   },
+   "2": {
+    "cases": 19,
+    "mins": 77.4,
+    "of_level": 1.028
+   },
+   "3": {
+    "cases": 18,
+    "mins": 83.2,
+    "of_level": 1.11
+   },
+   "4": {
+    "cases": 17,
+    "mins": 73.9,
+    "of_level": 0.989
+   },
+   "5": {
+    "cases": 15,
+    "mins": 77.5,
+    "of_level": 1.075
+   },
+   "6": {
+    "cases": 12,
+    "mins": 76.7,
+    "of_level": 1.153
+   }
+  },
+  "4-7": {
+   "1": {
+    "cases": 184,
+    "mins": 75.8,
+    "of_level": 1.016
+   },
+   "2": {
+    "cases": 171,
+    "mins": 79.7,
+    "of_level": 1.022
+   },
+   "3": {
+    "cases": 162,
+    "mins": 80.8,
+    "of_level": 0.985
+   },
+   "4": {
+    "cases": 153,
+    "mins": 79.5,
+    "of_level": 0.992
+   },
+   "5": {
+    "cases": 140,
+    "mins": 80.1,
+    "of_level": 1.001
+   },
+   "6": {
+    "cases": 131,
+    "mins": 81.7,
+    "of_level": 1.018
+   }
+  },
+  "8-15": {
+   "1": {
+    "cases": 46,
+    "mins": 73.4,
+    "of_level": 0.972
+   },
+   "2": {
+    "cases": 42,
+    "mins": 78.3,
+    "of_level": 0.992
+   },
+   "3": {
+    "cases": 34,
+    "mins": 78.1,
+    "of_level": 1.02
+   },
+   "4": {
+    "cases": 29,
+    "mins": 81.5,
+    "of_level": 0.974
+   },
+   "5": {
+    "cases": 27,
+    "mins": 78.8,
+    "of_level": 0.983
+   },
+   "6": {
+    "cases": 26,
+    "mins": 81.9,
+    "of_level": 1.105
+   }
+  }
+ },
+ "k2": {
+  "graded_returns": 225,
+  "shown": 154,
+  "never_shown": 56,
+  "buy_at_return": 49.2,
+  "buy_at_desk": 50.7,
+  "desk_minus_return_band": [
+   0.6,
+   2.4
+  ],
+  "plain_wait": {
+   "cases": 200,
+   "next10": 50.2
+  },
+  "same_players_at_return": 50.8,
+  "never_shown_next10": 43.9,
+  "of_level": {
+   "return": 1.008,
+   "desk": 1.033,
+   "never": 0.906
+  },
+  "above_cost": {
+   "return": 0.7,
+   "desk": 2.3
+  }
+ },
+ "k3": {
+  "graded_returns": 225,
+  "shown": 140,
+  "never_shown": 75,
+  "buy_at_return": 49.2,
+  "buy_at_desk": 50.5,
+  "desk_minus_return_band": [
+   0.3,
+   2.3
+  ],
+  "plain_wait": {
+   "cases": 187,
+   "next10": 50.7
+  },
+  "same_players_at_return": 50.7,
+  "never_shown_next10": 45.7,
+  "of_level": {
+   "return": 1.008,
+   "desk": 1.027,
+   "never": 0.947
+  },
+  "above_cost": {
+   "return": 0.7,
+   "desk": 1.5
+  }
+ },
+ "isco": [
+  {
+   "back": "2024-03-17",
+   "missed": 5,
+   "level_before": 65.4,
+   "next10_from_return": 62.1,
+   "desk_k3_after_start": null
+  },
+  {
+   "back": "2024-12-07",
+   "missed": 17,
+   "level_before": 64.3,
+   "next10_from_return": 68.1,
+   "desk_k3_after_start": "2025-02-02"
+  },
+  {
+   "back": "2025-11-23",
+   "missed": 12,
+   "level_before": 75.5,
+   "next10_from_return": 54.6,
+   "desk_k3_after_start": null
+  }
+ ]
+}

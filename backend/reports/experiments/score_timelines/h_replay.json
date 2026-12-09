@@ -1,0 +1,204 @@
+{
+ "cases": 459,
+ "by_season": {
+  "2024": {
+   "cases": 156,
+   "slope": 0.239,
+   "mae": {
+    "naive": 148.46,
+    "pos": 7.76,
+    "own": 6.68,
+    "model": 6.62
+   },
+   "base_rate": 0.288,
+   "naive": {
+    "gems": 156,
+    "right": 45,
+    "precision": 0.288,
+    "lift_band": [
+     0.0,
+     0.0
+    ],
+    "gap_flagged": 5.8,
+    "gap_rest": NaN
+   },
+   "own": {
+    "gems": 28,
+    "right": 11,
+    "precision": 0.393,
+    "lift_band": [
+     -0.009,
+     0.21
+    ],
+    "gap_flagged": 9.0,
+    "gap_rest": 5.1
+   },
+   "model": {
+    "gems": 32,
+    "right": 12,
+    "precision": 0.375,
+    "lift_band": [
+     -0.01,
+     0.181
+    ],
+    "gap_flagged": 9.0,
+    "gap_rest": 5.0
+   },
+   "model_15_own0": {
+    "gems": 3,
+    "right": 1,
+    "precision": 0.333
+   },
+   "model_10_own3": {
+    "gems": 22,
+    "right": 7,
+    "precision": 0.318
+   },
+   "model_15_own3": {
+    "gems": 2,
+    "right": 1,
+    "precision": 0.5
+   }
+  },
+  "2025": {
+   "cases": 151,
+   "slope": 0.248,
+   "mae": {
+    "naive": 152.84,
+    "pos": 7.23,
+    "own": 6.42,
+    "model": 6.51
+   },
+   "base_rate": 0.311,
+   "naive": {
+    "gems": 151,
+    "right": 47,
+    "precision": 0.311,
+    "lift_band": [
+     0.0,
+     0.0
+    ],
+    "gap_flagged": 6.0,
+    "gap_rest": NaN
+   },
+   "own": {
+    "gems": 23,
+    "right": 11,
+    "precision": 0.478,
+    "lift_band": [
+     0.048,
+     0.293
+    ],
+    "gap_flagged": 10.3,
+    "gap_rest": 5.2
+   },
+   "model": {
+    "gems": 21,
+    "right": 10,
+    "precision": 0.476,
+    "lift_band": [
+     0.038,
+     0.3
+    ],
+    "gap_flagged": 10.6,
+    "gap_rest": 5.2
+   },
+   "model_15_own0": {
+    "gems": 2,
+    "right": 1,
+    "precision": 0.5
+   },
+   "model_10_own3": {
+    "gems": 11,
+    "right": 4,
+    "precision": 0.364
+   },
+   "model_15_own3": {
+    "gems": 2,
+    "right": 1,
+    "precision": 0.5
+   }
+  },
+  "2026": {
+   "cases": 39,
+   "slope": 0.214,
+   "mae": {
+    "naive": 158.89,
+    "pos": 7.63,
+    "own": 6.93,
+    "model": 6.89
+   },
+   "base_rate": 0.385,
+   "naive": {
+    "gems": 39,
+    "right": 15,
+    "precision": 0.385,
+    "lift_band": [
+     0.0,
+     0.0
+    ],
+    "gap_flagged": 9.3,
+    "gap_rest": NaN
+   },
+   "own": {
+    "gems": 7,
+    "right": 5,
+    "precision": 0.714,
+    "lift_band": [
+     0.119,
+     0.625
+    ],
+    "gap_flagged": 13.4,
+    "gap_rest": 8.3
+   },
+   "model": {
+    "gems": 3,
+    "right": 3,
+    "precision": 1.0,
+    "lift_band": [
+     0.52,
+     0.708
+    ],
+    "gap_flagged": 18.6,
+    "gap_rest": 8.5
+   },
+   "model_15_own0": {
+    "gems": 0,
+    "right": 0,
+    "precision": null
+   },
+   "model_10_own3": {
+    "gems": 1,
+    "right": 1,
+    "precision": 1.0
+   },
+   "model_15_own3": {
+    "gems": 0,
+    "right": 0,
+    "precision": null
+   }
+  }
+ },
+ "named": {
+  "ferran-torres-garcia": [
+   {
+    "season": 2024,
+    "date": "2024-08-17",
+    "cost": 39.4,
+    "actual": 43.8,
+    "naive": 169.7,
+    "model": 50.8,
+    "own": 50.5,
+    "starts": 5
+   },
+   {
+    "season": 2023,
+    "date": "2023-12-20",
+    "cost": 42.8,
+    "actual": 65.8,
+    "naive": 188.9,
+    "starts": 3
+   }
+  ]
+ }
+}

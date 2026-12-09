@@ -588,3 +588,21 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   with a scale per group; Difficulty's lenses gain one "Points" choice and a Role menu (`lens=pts_fb` and so on). On the
   2026/27 games kept so far (107): league figures run 16.6 (keepers) to 24.8 (attacking midfielders); wing-backs 7.7 on only
   67 starts, many of them forwards pushed back.
+- **H, cap gems, replayed (9 Dec 2026): did not pass, no Gems view.** `h_replay.py` / `h_replay.json` in the same folder, on
+  the LaLiga games export (Aug 2023-Oct 2026). Cases: a player who came on in 6+ of his last 10 appearances and then started 3+
+  of his club's next 10 games (one per player and season; 459). Cap cost = his last-10-appearances average. His bench points a
+  minute times 90 (the Ferran rule) misses by about 150 points; the position's starter level by 7.2-7.8; his own past starts
+  pulled to the position by 6.4-6.9; moving the position by his bench all-around a 90 changes nothing (slope 0.21-0.25).
+  Called a gem at 10+ above cost: 2024/25 32 calls, 38% right (any such case: 29%; band of the lift −1 to +18 percentage points);
+  2025/26 21 calls, 48% against 31% (+4 to +30 percentage points); 2026/27 so far 3 of 3. Stricter calls (15+, or 3+ own starts) leave 0-3 a
+  season, no better. Ferran (Aug 2024: cost 39.4, called 50.8, started at 43.8) is called wrongly. Costa is not a case: injured
+  through 2025/26, his ~73 a start came this autumn, after the export (a comeback, not a substitute). Worth keeping: a regular
+  substitute who goes on to start beats his cap average by 5-6 points on average, but only once his start is known.
+- **I, comeback desk, replayed (9 Dec 2026): did not pass, no Comebacks view.** `i_replay.py` / `i_replay.json`. 266 returns
+  of a regular (6+ starts in 10) after 4+ club games missed (reason unknown before Futbol Fantasy's news). The curve: back at his
+  old level from the first start (97-103% after 4-7 or 8-15 games out, 97% after 16+), first start 73-77 minutes, then ~80.
+  Desk (last 2 or 3 starts back all 75+ minutes and 85%+ of his level): next 10 starts 50.7 / 50.5 against 49.2 buying at the
+  return (band +0.6 to +2.4 / +0.3 to +2.3), which is the plan's gate; but simply buying after the same 2 or 3 starts gives
+  50.2 / 50.7, and the players it shows had scored 50.8 from their return. The gain is the wait, not the desk's test. The 56-75
+  it never shows played at 91-95% of their old level. Isco: Nov 2025 return (12 games out, 75.5 before, 54.6 after) never shown;
+  Dec 2024 (17 out) shown from 2 Feb 2025, 68.1 after.

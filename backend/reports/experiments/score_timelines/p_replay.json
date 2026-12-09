@@ -1,0 +1,198 @@
+[
+ {
+  "from": "2024-01-01",
+  "starts": 1758
+ },
+ {
+  "from": "2024-07-01",
+  "starts": 3538,
+  "allowed:wide": {
+   "n": 1296,
+   "slope": 0.374,
+   "v3": 608,
+   "with": 600,
+   "band": [
+    -19,
+    3
+   ]
+  },
+  "allowed:striker": {
+   "n": 886,
+   "slope": 0.205,
+   "v3": 397,
+   "with": 405,
+   "band": [
+    2,
+    16
+   ]
+  },
+  "allowed:fullback": {
+   "n": 1356,
+   "slope": 0.014,
+   "v3": 399,
+   "with": 397,
+   "band": [
+    -4,
+    0
+   ]
+  },
+  "duels:wide": {
+   "n": 1296,
+   "slope": -0.286,
+   "v3": 608,
+   "with": 615,
+   "band": [
+    -2,
+    16
+   ]
+  },
+  "duels:striker": {
+   "n": 886,
+   "slope": -0.422,
+   "v3": 397,
+   "with": 399,
+   "band": [
+    -2,
+    6
+   ]
+  },
+  "duels:fullback": {
+   "n": 1356,
+   "slope": -0.839,
+   "v3": 399,
+   "with": 406,
+   "band": [
+    -2,
+    16
+   ]
+  }
+ },
+ {
+  "from": "2025-07-01",
+  "starts": 1489,
+  "allowed:wide": {
+   "n": 527,
+   "slope": 0.105,
+   "v3": 237,
+   "with": 241,
+   "band": [
+    0,
+    8
+   ]
+  },
+  "allowed:striker": {
+   "n": 411,
+   "slope": 0.549,
+   "v3": 178,
+   "with": 180,
+   "band": [
+    -5,
+    9
+   ]
+  },
+  "allowed:fullback": {
+   "n": 551,
+   "slope": 0.261,
+   "v3": 147,
+   "with": 152,
+   "band": [
+    1,
+    10
+   ]
+  },
+  "duels:wide": {
+   "n": 527,
+   "slope": 0.178,
+   "v3": 237,
+   "with": 237,
+   "band": [
+    -2,
+    2
+   ]
+  },
+  "duels:striker": {
+   "n": 411,
+   "slope": -0.611,
+   "v3": 178,
+   "with": 177,
+   "band": [
+    -5,
+    3
+   ]
+  },
+  "duels:fullback": {
+   "n": 551,
+   "slope": -0.739,
+   "v3": 147,
+   "with": 145,
+   "band": [
+    -6,
+    2
+   ]
+  }
+ },
+ {
+  "from": "2026-01-01",
+  "starts": 2750,
+  "allowed:wide": {
+   "n": 963,
+   "slope": 0.057,
+   "v3": 448,
+   "with": 450,
+   "band": [
+    -1,
+    6
+   ]
+  },
+  "allowed:striker": {
+   "n": 757,
+   "slope": 0.116,
+   "v3": 306,
+   "with": 304,
+   "band": [
+    -7,
+    3
+   ]
+  },
+  "allowed:fullback": {
+   "n": 1030,
+   "slope": 0.074,
+   "v3": 334,
+   "with": 338,
+   "band": [
+    -1,
+    9
+   ]
+  },
+  "duels:wide": {
+   "n": 963,
+   "slope": -0.34,
+   "v3": 448,
+   "with": 446,
+   "band": [
+    -8,
+    4
+   ]
+  },
+  "duels:striker": {
+   "n": 757,
+   "slope": -0.614,
+   "v3": 306,
+   "with": 302,
+   "band": [
+    -9,
+    1
+   ]
+  },
+  "duels:fullback": {
+   "n": 1030,
+   "slope": -0.313,
+   "v3": 334,
+   "with": 336,
+   "band": [
+    -3,
+    7
+   ]
+  }
+ }
+]

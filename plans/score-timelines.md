@@ -563,3 +563,15 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   - **What it means:** a start's minutes and the game's state move a starter's points too little to matter against his
     record. The misses come from decisive actions and the ordinary points' own spread (the research's finding). C, S, G and B
     can be retried when the store has a season of timelines (B, a forecast-state version) or European games are added (S).
+- **P, matchups, replayed against v3 (9 Dec 2026): did not pass, nothing changes.** `p_replay.py` in the same folder, on the
+  same four periods. Direct opponents from each side's starting lines (`roles.roles_of`: a right winger or right midfielder
+  against the left-back or left wing-back, a full-back against the winger on his side, a striker against the centre-backs);
+  each opponent's record from games settled two days before kick-off only: how far the players who faced him scored from their
+  own last-ten average (pulled towards 0 with 8 games' worth), or his duels lost (defenders) or dribbles won (attackers) a 90.
+  v3 moved by a slope per role group fitted on the previous period; held-out hits within 7 against v3, band from 1,000
+  resamples of whole gameweeks (5-95%). Starts with known lines and a direct opponent: 3,538 / 1,489 / 2,750.
+  - What he allows: wingers −8 [−19, 3], +4 [0, 8], +2 [−1, 6]; strikers +8 [2, 16], +2 [−5, 9], −2 [−7, 3]; full-backs
+    −2 [−4, 0], +5 [1, 10], +4 [−1, 9] (2024/25, 2025/26, 2026).
+  - Duels lost or dribbles won: wingers +7, 0, −2; strikers +2, −1, −4; full-backs +7, −2, +2; no band above zero.
+  - The slope for what he allows is positive in every period and group (a leaky full-back does lift his winger), but by too
+    little to move a score across the 7-point line. Two of 18 cells have a band above zero, neither repeats.

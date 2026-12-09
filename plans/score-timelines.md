@@ -540,3 +540,26 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   (not on phones) and the picked player's panel lists "When he is out" and "Comes on for him". Start % elsewhere is unchanged until
   the Audit's start rates judge it. Local data: Real Madrid, Diomande starts 5 of Vinícius's 6 games out; Rüdiger every game a
   centre-back is out. Tests: `test_coach_sheet.py` (depth), `team.e2e.ts`.
+- **Step 7, C, S, G and B replayed against v3 (9 Dec 2026): none passed, so xS and the player page are unchanged.** Scripts and
+  outputs in `backend/reports/experiments/score_timelines/`. C, S and G use the Sofix v1 release replay (four periods, each fitted
+  on earlier games only; v3 reproduced exactly: 1,698 / 3,276 / 1,422 / 2,611 starters within 7). B uses the timelines store.
+  - **C, minutes:** his plain average of his starts' minutes forecasts the next start's minutes best (off by 7.7-8.5 minutes a
+    start). Newest-weighted minutes are slightly worse (8.6 / 8.2 / 7.7 / 8.4), and so are his last three. Moving v3 by the change
+    in his minutes (slope fitted per position on the previous period) gave −5, +4 and −8 within 7. Knowing his real minutes
+    before the game would have gained only +36, +15, +26 and +6 (2026: 1,875 against 1,869 of 4,891 matched starts). A first start
+    back after three weeks out plays his usual minutes (78.6 against 79.1 in 2026) and scores no lower against v3.
+  - **S, tired legs:** after a full 90 three or four LaLiga days earlier, a starter scores −0.9, +3.1, −1.3 and +1.3 points
+    against v3 relative to rested starters (the sign flips), and plays more (84-86 minutes against 81). The export has no
+    European games, so midweek European fatigue is untested.
+  - **G, goal share:** his goals and assists over his team's goals in his starts, pulled towards his position's (10 goals'
+    worth), times his side's expected goals and his usual minutes. On its own it is less accurate than v0's chance in all three
+    held-out periods (log loss 0.432 against 0.428, 0.434 against 0.432, 0.460 against 0.460; AUC 0.660 against 0.670 in
+    2024/25). Beside v0's chance it helps 2025/26 and 2026 and hurts 2024/25. v3's switch on it: 2,390 within 7 in 2026, against
+    2,391 never switching.
+  - **B, game script (ceiling):** 107 LaLiga games (Sep-Dec 2026), trained before 31 Oct and tested after (654 starts), with
+    hindsight of each game's real ahead/level/behind minutes. Per-state rates for all-around points lose 6 within 7 (228
+    against 234); his position's split alone loses 7. On all seven leagues (3,359 test starts) the position split gains 7
+    (1,143 against 1,136, MAE 13.04 against 13.15). Forecast game states can only do worse, so B cannot pass.
+  - **What it means:** a start's minutes and the game's state move a starter's points too little to matter against his
+    record. The misses come from decisive actions and the ordinary points' own spread (the research's finding). C, S, G and B
+    can be retried when the store has a season of timelines (B, a forecast-state version) or European games are added (S).

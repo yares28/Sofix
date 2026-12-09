@@ -1,0 +1,135 @@
+[
+ {
+  "from": "2024-01-01",
+  "starts": 4000,
+  "made": 695,
+  "v0raw": {
+   "brier": 0.1343,
+   "logLoss": 0.43352,
+   "over50": 69,
+   "over50Made": 27,
+   "auc": 0.6715
+  },
+  "never": 1559
+ },
+ {
+  "from": "2024-07-01",
+  "starts": 7600,
+  "made": 1293,
+  "v0raw": {
+   "brier": 0.13267,
+   "logLoss": 0.42851,
+   "over50": 147,
+   "over50Made": 72,
+   "auc": 0.6722
+  },
+  "never": 2991,
+  "v0": {
+   "brier": 0.1325,
+   "logLoss": 0.42835,
+   "over50": 70,
+   "over50Made": 33,
+   "auc": 0.67,
+   "switchAt": 0.55,
+   "switchHits": 2988
+  },
+  "G": {
+   "brier": 0.13332,
+   "logLoss": 0.43162,
+   "over50": 4,
+   "over50Made": 2,
+   "auc": 0.6604,
+   "switchAt": 0.5,
+   "switchHits": 2992
+  },
+  "v0+G": {
+   "brier": 0.13246,
+   "logLoss": 0.42872,
+   "over50": 58,
+   "over50Made": 31,
+   "auc": 0.6677,
+   "switchAt": 0.5,
+   "switchHits": 2985
+  }
+ },
+ {
+  "from": "2025-07-01",
+  "starts": 3420,
+  "made": 592,
+  "v0raw": {
+   "brier": 0.13367,
+   "logLoss": 0.43223,
+   "over50": 58,
+   "over50Made": 32,
+   "auc": 0.6627
+  },
+  "never": 1303,
+  "v0": {
+   "brier": 0.13375,
+   "logLoss": 0.43219,
+   "over50": 24,
+   "over50Made": 13,
+   "auc": 0.6628,
+   "switchAt": 0.75,
+   "switchHits": 1303
+  },
+  "G": {
+   "brier": 0.13445,
+   "logLoss": 0.43446,
+   "over50": 0,
+   "over50Made": 0,
+   "auc": 0.6605,
+   "switchAt": 0.45,
+   "switchHits": 1305
+  },
+  "v0+G": {
+   "brier": 0.13356,
+   "logLoss": 0.43177,
+   "over50": 21,
+   "over50Made": 12,
+   "auc": 0.6643,
+   "switchAt": 0.7,
+   "switchHits": 1303
+  }
+ },
+ {
+  "from": "2026-01-01",
+  "starts": 6140,
+  "made": 1157,
+  "v0raw": {
+   "brier": 0.14475,
+   "logLoss": 0.45987,
+   "over50": 84,
+   "over50Made": 40,
+   "auc": 0.6529
+  },
+  "never": 2391,
+  "v0": {
+   "brier": 0.14469,
+   "logLoss": 0.45964,
+   "over50": 62,
+   "over50Made": 34,
+   "auc": 0.6523,
+   "switchAt": 0.45,
+   "switchHits": 2380
+  },
+  "G": {
+   "brier": 0.14474,
+   "logLoss": 0.46044,
+   "over50": 4,
+   "over50Made": 3,
+   "auc": 0.6526,
+   "switchAt": 0.45,
+   "switchHits": 2394
+  },
+  "v0+G": {
+   "brier": 0.14442,
+   "logLoss": 0.45904,
+   "over50": 57,
+   "over50Made": 31,
+   "auc": 0.6547,
+   "switchAt": 0.5,
+   "switchHits": 2390
+  }
+ }
+]

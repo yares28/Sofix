@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scoutLine, type Scouting } from "./scouting";
 
-const record = { gems: { edge: [6.7, 9.2] as [number, number], regular: [0.2, 0.4] as [number, number], starts: 967, seasons: "2024-2026" }, comebacks: { level: [97, 103] as [number, number], returns: 266, seasons: "2023-2026" } };
+const record = { gems: { edge: [9.1, 9.5] as [number, number], every: [1.4, 1.9] as [number, number], starts: 304, seasons: "2024-2026" }, comebacks: { level: [97, 103] as [number, number], returns: 266, seasons: "2023-2026" } };
 const scouting: Scouting = {
   at: "2026-12-09T00:00:00Z",
   gems: [{ slug: "gem", pos: "MID", level: 52.4, cost: 40.2, gap: 12.2, starts: 3, last: [] }],

@@ -124,7 +124,7 @@ function Gems({ scouting, faces }: { scouting: Scouting; faces: Record<string, F
             <option value="gap">biggest gap first</option>
           </select>
         </p>
-        <p className="sk-proof" title={`Replayed on ${scouting.record.gems.seasons}: regular starters beat their L10 by ${scouting.record.gems.regular[0]} to ${scouting.record.gems.regular[1]}`}>
+        <p className="sk-proof" title={`Replayed on ${scouting.record.gems.seasons}: every start beat its L10 by ${scouting.record.gems.every[0]} to ${scouting.record.gems.every[1]}`}>
           Their starts beat their L10 by {low} to {high} points ({scouting.record.gems.seasons})
         </p>
       </section>

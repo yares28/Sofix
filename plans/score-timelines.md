@@ -616,6 +616,21 @@ Stats scouting views. Prices are read only for the player being looked at or ran
   view (each gem as his card with his L10 against his level as a starter, his last ten appearances, Futbol Fantasy's start chance
   and his price; most likely to start first) and a gem mark on his card in Play's lineups that count L10 (a cap or an average
   bonus). On today's kept games: 34 gems.
+- **H v3, a gem is a cheap card that scores well if he starts (9 Dec 2026).** The owner: H v2's list showed no gems (34, mostly
+  bench players with a 1-25% start chance, and the level of a player with no starts was simply his position's); a gem need not have
+  started 6 games, "under 5 euros is cheap", and Costa's early starts and bench points per minute are the evidence. `h3_replay.py` /
+  `h3_replay.json`: every LaLiga outfield start from 2024 with 5+ appearances before it. A score is exactly 35 + his decisive bonus
+  + his all-around points, so his level as a starter = 35 + decisive bonus a game (pulled to his position's by 20 games) + all-around
+  a minute over every minute, bench included (pulled by 150 minutes), times a starter's minutes; weights set on 2024/25. Error on
+  his next start: 13.5 / 14.4 against 13.7 / 14.5 for H v2's level and 13.8 / 14.9 for the L10 (2025/26, 2026/27). Gems (level 8+
+  above the L10 and at least the position's usual starter score): +9.5 [7.7, 11.5] on 253 starts, +9.1 [5.7, 12.7] on 51, against
+  +1.4 and +1.9 for every start; a 5-point gap passes too (+6.5, +9.6) but on today's games adds regulars on a dip (Natan, Tárrega),
+  so 8. The live store has no all-around field: it is read from each window's stat totals in the score timeline (`totalScore` of
+  stats with points; a goal, assist, clean sheet or error shows with no points and moves the level). Then only cards under 5 euros
+  (Squads' price query: cheapest listed in-season Limited, else the market value). Today: 10 before the price, 7 under 5 euros
+  (Óscar Valentín 0.42, André Almeida 0.96, Akhomach 1.42, Carreras 2.00, Freeman 3.97, Zakharyan 0.65, Gnangoro 0.90); Ceballos,
+  Marc Santos and Adeyemi cost more. Costa reads 67 as a starter today, but at 12 euros he is no longer cheap; after his first start
+  in the store (64.8) the rule had him at 49.9, below the bar, so the store's three months saw him too late.
 - **I v2, the card's price on the way back, passed as a buying moment and built (9 Dec 2026).** `i_prices.py` fetched the Limited
   sales around every return (Sorare's public `tokenPrices`, 1,133 dates); `i_price_replay.py` / `i_price_replay.json`. A price
   is the median of the first 8 sales in 10 days of that date's in-season card. While a regular is out his card loses 8.6% on

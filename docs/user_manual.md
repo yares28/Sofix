@@ -842,11 +842,14 @@ The **Points** group, first in the palette, ranks points instead of actions, ove
 score without the decisive level, per 90 minutes played), **score per 90**, **all-around per 90 per €** (against his Limited card's
 price; a player with no price is left out) and **share from decisive actions** (how much of his score the decisive level gives).
 
-Two more views sit beside **Leaders** at the top. **Gems** ("Starters at a bench price"): LaLiga players who came off the bench in
-6+ of their last ten appearances, whose level as a starter is 5+ above their L10 (what a cap or an average bonus counts). The first
+Two more views sit beside **Leaders** at the top. **Gems** ("Starters at a bench price"): LaLiga players under 5 euros (the cheapest
+listed in-season Limited card) whose level as a starter is 8+ above their L10 (what a cap or an average bonus counts) and at least
+a usual starter's score in their position. The level comes from every minute he played, off the bench too: his all-around points
+a minute times a starter's minutes, plus 35 and his goals-and-assists bonus a game, each pulled toward his position's figure while
+he has few minutes, so he need not have started often. The first
 is shown big, the rest as cards, twelve a page; each has its gap, a bar from his L10 to his level as a starter, his last ten
 appearances (filled: a start) and Futbol Fantasy's start chance and his price; order by start chance or by gap, filter by position.
-On 2024-2026 such starts beat their L10 by 6.7 to 9.2 points. On Play, a gem's card in a lineup that counts L10 wears a small green
+On 2025-2026 such starts beat their L10 by 9.1 to 9.5 points (every start: 1.4 to 1.9). On Play, a gem's card in a lineup that counts L10 wears a small green
 gem. **Comebacks** ("Buy them on the way back"): regulars back from four or more club games out in their club's last six games, with
 their share of their old level, their starts since against it and their card's price against before the break; regulars still out
 follow. Returners scored 97-103% of their old level from the first start, and a card bought after a few good starts lost 21% in 60

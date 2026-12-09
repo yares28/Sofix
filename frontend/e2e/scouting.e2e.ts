@@ -12,7 +12,7 @@ test("Gems: a lead gem with his gap, the rest paged by twelve, a position menu a
   await page.goto("/stats");
   await page.getByRole("navigation", { name: "Stats views" }).getByRole("link", { name: "Gems" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Starters at a bench price");
-  await expect(page.locator(".sk-proof")).toContainText("by 6.7 to 9.2 points");
+  await expect(page.locator(".sk-proof")).toContainText("by 9.1 to 9.5 points");
 
   // biggest gap first: Pedri leads, his meter goes from his L10 to his level as a starter
   await page.getByRole("combobox", { name: "Order" }).selectOption("gap");

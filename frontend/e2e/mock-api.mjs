@@ -484,7 +484,7 @@ const server = createServer((req, res) => {
       { slug: market[20].slug, pos: "DEF", level: 50, missed: 5, out: "2026-10-04", back: "2026-11-08", since: [55, 60], share: 115, price: { before: 10, now: 7.5, change: -25 } },
       { slug: market[21].slug, pos: "FWD", level: 58, missed: 6, out: "2026-10-18", back: null, since: [], share: null },
     ];
-    return send(res, 200, { success: true, data: { at: new Date().toISOString(), gems, comebacks, record: { gems: { edge: [6.7, 9.2], regular: [0.2, 0.4], starts: 967, seasons: "2024-2026" }, comebacks: { level: [97, 103], returns: 266, seasons: "2023-2026", dip: [-9, -18], afterProof: -21 } } } });
+    return send(res, 200, { success: true, data: { at: new Date().toISOString(), gems, comebacks, record: { gems: { edge: [9.1, 9.5], every: [1.4, 1.9], starts: 304, seasons: "2024-2026" }, comebacks: { level: [97, 103], returns: 266, seasons: "2023-2026", dip: [-9, -18], afterProof: -21 } } } });
   }
   // Why xS missed (lib/missesData.ts): Sofix v2 and v0 over two gameweeks; v1 and v3 checked against nothing yet.
   if (req.method === "GET" && url.pathname === "/api/xs-misses") {

@@ -12,8 +12,13 @@ const Gem = z.object({
   cost: z.number(),
   gap: z.number(),
   starts: z.number(),
-  /** His last ten appearances, oldest first: "S" a start, "B" off the bench, with the score. */
-  last: z.array(z.tuple([z.enum(["S", "B"]), z.number()])),
+  /** His all-around points a 90 minutes, every minute counted (null when no timeline is kept). */
+  per90: z.number().nullable().optional(),
+  /** His cheapest listed in-season Limited card in euros (his market value when none is listed). */
+  eur: z.number().optional(),
+  listed: z.boolean().optional(),
+  /** His last ten appearances, oldest first: "S" a start, "B" off the bench, with the score and minutes. */
+  last: z.array(z.tuple([z.enum(["S", "B"]), z.number()]).rest(z.number())),
 });
 const Comeback = z.object({
   slug: z.string(),
@@ -33,7 +38,7 @@ export const ScoutingSchema = z.object({
   gems: z.array(Gem),
   comebacks: z.array(Comeback),
   record: z.object({
-    gems: z.object({ edge: z.tuple([z.number(), z.number()]), regular: z.tuple([z.number(), z.number()]), starts: z.number(), seasons: z.string() }),
+    gems: z.object({ edge: z.tuple([z.number(), z.number()]), every: z.tuple([z.number(), z.number()]), starts: z.number(), seasons: z.string() }),
     comebacks: z.object({
       level: z.tuple([z.number(), z.number()]), returns: z.number(), seasons: z.string(),
       /** The card's price at the return against before the break (mean, median %), and over the 60 days after a few good starts. */

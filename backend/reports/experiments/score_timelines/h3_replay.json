@@ -1,0 +1,631 @@
+{
+ "M": 150,
+ "D": 20,
+ "W": 3600,
+ "seasons": {
+  "2025": {
+   "starts": 7147,
+   "few": 206,
+   "err_cost": 13.83,
+   "err_cost_few": 14.95,
+   "bias_cost_few": 8.03,
+   "err_old": 13.66,
+   "err_old_few": 14.06,
+   "bias_old_few": 0.28,
+   "err_rate": 13.53,
+   "err_rate_few": 14.15,
+   "bias_rate_few": 2.4,
+   "err_blend": 13.56,
+   "err_blend_few": 14.14,
+   "bias_blend_few": 2.35,
+   "all_edge": 1.4,
+   "old_T5_up": {
+    "calls": 890,
+    "players": 219,
+    "edge": 6.2,
+    "band": [
+     5.3,
+     7.1
+    ],
+    "60plus": 30,
+    "actual": 50.4
+   },
+   "old_T5_few": {
+    "calls": 150,
+    "players": 80,
+    "edge": 9.4,
+    "band": [
+     7.4,
+     11.6
+    ],
+    "60plus": 29,
+    "actual": 48.0
+   },
+   "old_T5": {
+    "calls": 1703,
+    "players": 362,
+    "edge": 6.4,
+    "band": [
+     5.8,
+     7.1
+    ],
+    "10plus": 36,
+    "60plus": 25,
+    "subs6": 24
+   },
+   "old_T8_up": {
+    "calls": 378,
+    "players": 128,
+    "edge": 8.7,
+    "band": [
+     7.3,
+     10.2
+    ],
+    "60plus": 32,
+    "actual": 50.6
+   },
+   "old_T8_few": {
+    "calls": 111,
+    "players": 61,
+    "edge": 10.9,
+    "band": [
+     8.5,
+     13.0
+    ],
+    "60plus": 28,
+    "actual": 48.4
+   },
+   "old_T8": {
+    "calls": 597,
+    "players": 207,
+    "edge": 8.7,
+    "band": [
+     7.6,
+     10.0
+    ],
+    "10plus": 40,
+    "60plus": 28,
+    "subs6": 32
+   },
+   "old_T10_up": {
+    "calls": 209,
+    "players": 91,
+    "edge": 10.0,
+    "band": [
+     7.9,
+     12.5
+    ],
+    "60plus": 34,
+    "actual": 50.8
+   },
+   "old_T10_few": {
+    "calls": 74,
+    "players": 45,
+    "edge": 13.3,
+    "band": [
+     10.6,
+     16.2
+    ],
+    "60plus": 32,
+    "actual": 50.0
+   },
+   "old_T10": {
+    "calls": 286,
+    "players": 117,
+    "edge": 10.9,
+    "band": [
+     9.2,
+     12.8
+    ],
+    "10plus": 46,
+    "60plus": 32,
+    "subs6": 36
+   },
+   "rate_T5_up": {
+    "calls": 650,
+    "players": 166,
+    "edge": 6.5,
+    "band": [
+     5.4,
+     7.7
+    ],
+    "60plus": 28,
+    "actual": 50.9
+   },
+   "rate_T5_few": {
+    "calls": 123,
+    "players": 74,
+    "edge": 10.2,
+    "band": [
+     7.9,
+     12.7
+    ],
+    "60plus": 28,
+    "actual": 48.6
+   },
+   "rate_T5": {
+    "calls": 1416,
+    "players": 340,
+    "edge": 6.9,
+    "band": [
+     6.2,
+     7.7
+    ],
+    "10plus": 35,
+    "60plus": 24,
+    "subs6": 24
+   },
+   "rate_T8_up": {
+    "calls": 253,
+    "players": 86,
+    "edge": 9.5,
+    "band": [
+     7.7,
+     11.5
+    ],
+    "60plus": 33,
+    "actual": 52.2
+   },
+   "rate_T8_few": {
+    "calls": 59,
+    "players": 41,
+    "edge": 12.7,
+    "band": [
+     9.5,
+     16.0
+    ],
+    "60plus": 31,
+    "actual": 50.8
+   },
+   "rate_T8": {
+    "calls": 426,
+    "players": 163,
+    "edge": 9.6,
+    "band": [
+     8.2,
+     11.0
+    ],
+    "10plus": 43,
+    "60plus": 29,
+    "subs6": 31
+   },
+   "rate_T10_up": {
+    "calls": 125,
+    "players": 48,
+    "edge": 10.4,
+    "band": [
+     7.9,
+     12.9
+    ],
+    "60plus": 32,
+    "actual": 51.7
+   },
+   "rate_T10_few": {
+    "calls": 21,
+    "players": 19,
+    "edge": 8.5,
+    "band": [
+     2.0,
+     14.2
+    ],
+    "60plus": 29,
+    "actual": 46.8
+   },
+   "rate_T10": {
+    "calls": 172,
+    "players": 75,
+    "edge": 10.4,
+    "band": [
+     8.2,
+     12.6
+    ],
+    "10plus": 42,
+    "60plus": 30,
+    "subs6": 34
+   },
+   "blend_T5_up": {
+    "calls": 726,
+    "players": 179,
+    "edge": 6.2,
+    "band": [
+     5.2,
+     7.3
+    ],
+    "60plus": 29,
+    "actual": 51.2
+   },
+   "blend_T5_few": {
+    "calls": 122,
+    "players": 73,
+    "edge": 9.8,
+    "band": [
+     7.3,
+     12.2
+    ],
+    "60plus": 28,
+    "actual": 48.4
+   },
+   "blend_T5": {
+    "calls": 1456,
+    "players": 343,
+    "edge": 6.8,
+    "band": [
+     6.1,
+     7.5
+    ],
+    "10plus": 36,
+    "60plus": 25,
+    "subs6": 23
+   },
+   "blend_T8_up": {
+    "calls": 288,
+    "players": 94,
+    "edge": 8.6,
+    "band": [
+     6.9,
+     10.3
+    ],
+    "60plus": 31,
+    "actual": 51.7
+   },
+   "blend_T8_few": {
+    "calls": 60,
+    "players": 41,
+    "edge": 12.4,
+    "band": [
+     9.3,
+     15.5
+    ],
+    "60plus": 30,
+    "actual": 50.6
+   },
+   "blend_T8": {
+    "calls": 461,
+    "players": 164,
+    "edge": 9.0,
+    "band": [
+     7.7,
+     10.3
+    ],
+    "10plus": 41,
+    "60plus": 28,
+    "subs6": 29
+   },
+   "blend_T10_up": {
+    "calls": 150,
+    "players": 58,
+    "edge": 10.8,
+    "band": [
+     8.1,
+     13.5
+    ],
+    "60plus": 37,
+    "actual": 52.9
+   },
+   "blend_T10_few": {
+    "calls": 22,
+    "players": 19,
+    "edge": 9.9,
+    "band": [
+     3.2,
+     16.1
+    ],
+    "60plus": 32,
+    "actual": 49.2
+   },
+   "blend_T10": {
+    "calls": 201,
+    "players": 82,
+    "edge": 10.6,
+    "band": [
+     8.3,
+     12.9
+    ],
+    "10plus": 45,
+    "60plus": 34,
+    "subs6": 29
+   }
+  },
+  "2026": {
+   "starts": 1591,
+   "few": 95,
+   "err_cost": 14.92,
+   "err_cost_few": 13.03,
+   "bias_cost_few": 7.31,
+   "err_old": 14.54,
+   "err_old_few": 13.18,
+   "bias_old_few": 0.39,
+   "err_rate": 14.39,
+   "err_rate_few": 12.75,
+   "bias_rate_few": 1.71,
+   "err_blend": 14.41,
+   "err_blend_few": 12.8,
+   "bias_blend_few": 1.63,
+   "all_edge": 1.9,
+   "old_T5_up": {
+    "calls": 209,
+    "players": 91,
+    "edge": 8.4,
+    "band": [
+     6.7,
+     10.2
+    ],
+    "60plus": 36,
+    "actual": 53.3
+   },
+   "old_T5_few": {
+    "calls": 59,
+    "players": 34,
+    "edge": 9.3,
+    "band": [
+     6.6,
+     12.2
+    ],
+    "60plus": 22,
+    "actual": 49.0
+   },
+   "old_T5": {
+    "calls": 381,
+    "players": 162,
+    "edge": 8.7,
+    "band": [
+     7.4,
+     10.1
+    ],
+    "10plus": 43,
+    "60plus": 30,
+    "subs6": 26
+   },
+   "old_T8_up": {
+    "calls": 94,
+    "players": 53,
+    "edge": 10.1,
+    "band": [
+     7.5,
+     12.6
+    ],
+    "60plus": 34,
+    "actual": 51.8
+   },
+   "old_T8_few": {
+    "calls": 44,
+    "players": 27,
+    "edge": 10.2,
+    "band": [
+     7.4,
+     13.4
+    ],
+    "60plus": 25,
+    "actual": 48.5
+   },
+   "old_T8": {
+    "calls": 142,
+    "players": 76,
+    "edge": 9.5,
+    "band": [
+     7.4,
+     11.6
+    ],
+    "10plus": 46,
+    "60plus": 28,
+    "subs6": 42
+   },
+   "old_T10_up": {
+    "calls": 45,
+    "players": 30,
+    "edge": 13.6,
+    "band": [
+     10.4,
+     16.9
+    ],
+    "60plus": 36,
+    "actual": 53.5
+   },
+   "old_T10_few": {
+    "calls": 29,
+    "players": 20,
+    "edge": 9.0,
+    "band": [
+     5.5,
+     12.4
+    ],
+    "60plus": 24,
+    "actual": 46.1
+   },
+   "old_T10": {
+    "calls": 65,
+    "players": 40,
+    "edge": 14.0,
+    "band": [
+     11.0,
+     17.3
+    ],
+    "10plus": 55,
+    "60plus": 34,
+    "subs6": 48
+   },
+   "rate_T5_up": {
+    "calls": 141,
+    "players": 63,
+    "edge": 9.6,
+    "band": [
+     7.1,
+     12.1
+    ],
+    "60plus": 35,
+    "actual": 54.7
+   },
+   "rate_T5_few": {
+    "calls": 60,
+    "players": 34,
+    "edge": 8.9,
+    "band": [
+     6.1,
+     11.9
+    ],
+    "60plus": 22,
+    "actual": 49.1
+   },
+   "rate_T5": {
+    "calls": 317,
+    "players": 146,
+    "edge": 9.5,
+    "band": [
+     7.8,
+     11.1
+    ],
+    "10plus": 44,
+    "60plus": 29,
+    "subs6": 30
+   },
+   "rate_T8_up": {
+    "calls": 51,
+    "players": 31,
+    "edge": 9.1,
+    "band": [
+     5.7,
+     12.7
+    ],
+    "60plus": 25,
+    "actual": 51.3
+   },
+   "rate_T8_few": {
+    "calls": 30,
+    "players": 21,
+    "edge": 9.1,
+    "band": [
+     5.2,
+     12.5
+    ],
+    "60plus": 20,
+    "actual": 47.7
+   },
+   "rate_T8": {
+    "calls": 92,
+    "players": 54,
+    "edge": 10.9,
+    "band": [
+     8.4,
+     13.5
+    ],
+    "10plus": 50,
+    "60plus": 27,
+    "subs6": 40
+   },
+   "rate_T10_up": {
+    "calls": 25,
+    "players": 15,
+    "edge": 16.1,
+    "band": [
+     11.0,
+     21.1
+    ],
+    "60plus": 32,
+    "actual": 57.3
+   },
+   "rate_T10": {
+    "calls": 41,
+    "players": 26,
+    "edge": 16.6,
+    "band": [
+     13.0,
+     20.7
+    ],
+    "10plus": 61,
+    "60plus": 34,
+    "subs6": 51
+   },
+   "blend_T5_up": {
+    "calls": 166,
+    "players": 74,
+    "edge": 9.9,
+    "band": [
+     7.6,
+     12.1
+    ],
+    "60plus": 37,
+    "actual": 55.8
+   },
+   "blend_T5_few": {
+    "calls": 60,
+    "players": 34,
+    "edge": 8.9,
+    "band": [
+     6.1,
+     11.7
+    ],
+    "60plus": 22,
+    "actual": 49.1
+   },
+   "blend_T5": {
+    "calls": 327,
+    "players": 147,
+    "edge": 9.5,
+    "band": [
+     8.0,
+     11.0
+    ],
+    "10plus": 44,
+    "60plus": 30,
+    "subs6": 29
+   },
+   "blend_T8_up": {
+    "calls": 56,
+    "players": 33,
+    "edge": 9.7,
+    "band": [
+     5.8,
+     13.5
+    ],
+    "60plus": 32,
+    "actual": 52.6
+   },
+   "blend_T8_few": {
+    "calls": 30,
+    "players": 21,
+    "edge": 9.1,
+    "band": [
+     5.3,
+     12.4
+    ],
+    "60plus": 20,
+    "actual": 47.7
+   },
+   "blend_T8": {
+    "calls": 99,
+    "players": 59,
+    "edge": 10.6,
+    "band": [
+     7.9,
+     13.7
+    ],
+    "10plus": 52,
+    "60plus": 30,
+    "subs6": 38
+   },
+   "blend_T10_up": {
+    "calls": 32,
+    "players": 18,
+    "edge": 14.5,
+    "band": [
+     10.6,
+     18.6
+    ],
+    "60plus": 34,
+    "actual": 56.7
+   },
+   "blend_T10": {
+    "calls": 46,
+    "players": 28,
+    "edge": 14.8,
+    "band": [
+     11.7,
+     18.2
+    ],
+    "10plus": 59,
+    "60plus": 33,
+    "subs6": 50
+   }
+  }
+ }
+}

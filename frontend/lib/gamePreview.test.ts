@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curve, likeliest, minutes, offGroups } from "./gamePreview";
+import { curve, likeliest, minutes, offGroups, offLanes } from "./gamePreview";
 
 describe("game preview", () => {
   it("starts level, adds up to 90 minutes and gives Elche v Sevilla (xG 1.49-1.31) its likeliest scores", () => {
@@ -14,5 +14,12 @@ describe("game preview", () => {
   it("puts players who go off within two minutes of each other on one marker", () => {
     const p = (slug: string, off: number) => ({ slug, name: slug, off, of: 6, starts: 10 });
     expect(offGroups([p("nino", 69), p("sangare", 68), p("stassin", 75)]).map((g) => g.map((x) => x.slug))).toEqual([["sangare", "nino"], ["stassin"]]);
+  });
+
+  it("stacks markers whose labels would touch, so Olmo 60', Pedri 63' and Raphinha 70' never overlap and no line crosses a name", () => {
+    const box = (right: number, width = 100) => ({ left: right - width, right });
+    expect(offLanes([box(630), box(660), box(745)])).toEqual([0, 1, 2]); // Raphinha clears Olmo but Pedri's line would cross him
+    expect(offLanes([box(630), box(660), box(900)])).toEqual([0, 1, 0]);
+    expect(offLanes([box(300), box(630)])).toEqual([0, 0]);
   });
 });

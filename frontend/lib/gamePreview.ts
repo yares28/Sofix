@@ -54,3 +54,14 @@ export function offGroups(early: PreviewSide["early"], span = 2): PreviewSide["e
   }
   return groups;
 }
+
+/**
+ * Rows for the markers, in minute order, each a label ending at its line (`right`). A label that would touch an earlier one goes one
+ * row past it, so a line only ever crosses rows whose labels end before it: nothing overlaps and no line runs through a name.
+ */
+export function offLanes(boxes: { left: number; right: number }[], gap = 10): number[] {
+  return boxes.reduce<number[]>((lanes, box, i) => {
+    const under = boxes.slice(0, i).flatMap((b, j) => (b.right + gap > box.left ? [lanes[j]!] : []));
+    return [...lanes, under.length ? Math.max(...under) + 1 : 0];
+  }, []);
+}

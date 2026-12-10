@@ -232,7 +232,7 @@ For a future match, use the probability/price context as a forecast, not as a ce
 stored forecast stays attached so the result can be reviewed honestly. Changing the header week changes this list,
 the difficulty overview and the current-table cutoff together.
 
-Tap a game (its time or score here, its ticket on Recap) to open it (10 Dec 2026): who is likelier to lead at each minute and for how long, the six likeliest scores, and for each side the three cards the game suits, the penalty taker and who usually goes off early.
+Tap a game (its time or score here, its ticket on Recap) to open it (10 Dec 2026): who is likelier to lead at each minute and for how long, the six likeliest scores, and for each side the three cards the game suits, the penalty taker and who usually goes off early. Players who go off at nearby minutes stack on rows, each with its own line to the minute, and the likeliest scores are bars coloured by who wins (the likeliest in full colour).
 
 ## 4. Difficulty
 

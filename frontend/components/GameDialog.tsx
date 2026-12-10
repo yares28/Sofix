@@ -1,10 +1,10 @@
 "use client";
 
 import SorareImage from "./play/SorareImage";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Crest from "./Crest";
 import { COMPETITIONS } from "../lib/competitions";
-import { curve, likeliest, minutes, offGroups, type GamePreviews, type PreviewSide } from "../lib/gamePreview";
+import { curve, likeliest, minutes, offGroups, offLanes, type GamePreviews, type PreviewSide } from "../lib/gamePreview";
 import type { WeekGame } from "../lib/recap";
 
 /**
@@ -33,12 +33,16 @@ function River({ g }: { g: WeekGame & { xg: [number, number] } }) {
   const lvl = `M${pts((x) => x[0] + x[1], 0, 90)} L${pts((x) => x[0], 90, 0)} Z`;
   const away = `M0,0 L${W},0 L${pts((x) => x[0] + x[1], 90, 0)} Z`;
   const [a, l] = c[LABEL_AT]!;
-  const clamp = (v: number) => Math.min(0.9, Math.max(0.1, v));
-  const labels = [
-    { key: "behind", text: `${g.away.name} ahead`, m: behind, top: clamp((1 - a - l) / 2) },
-    { key: "level", text: "Level", m: level, top: clamp(1 - a - l / 2) },
-    { key: "ahead", text: `${g.home.name} ahead`, m: ahead, top: clamp(1 - a / 2) },
+  // Each label sits in the middle of its band; a band too thin to hold it gets a chip, and the labels keep apart from top to bottom.
+  const bands = [
+    { key: "behind", text: `${g.away.name} ahead`, m: behind, top: (1 - a - l) / 2, size: 1 - a - l },
+    { key: "level", text: "Level", m: level, top: 1 - a - l / 2, size: l },
+    { key: "ahead", text: `${g.home.name} ahead`, m: ahead, top: 1 - a / 2, size: a },
   ];
+  const GAP = 0.16, tops = bands.map((b) => b.top);
+  for (let i = 0; i < 3; i++) tops[i] = Math.max(tops[i]!, i ? tops[i - 1]! + GAP : 0.1);
+  for (let i = 2; i >= 0; i--) tops[i] = Math.min(tops[i]!, i < 2 ? tops[i + 1]! - GAP : 0.9);
+  const labels = bands.map((b, i) => ({ ...b, top: tops[i]!, chip: b.size < 0.18 }));
   return (
     <div className="gd-river">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img"
@@ -49,7 +53,7 @@ function River({ g }: { g: WeekGame & { xg: [number, number] } }) {
         {[15, 30, 45, 60, 75].map((t) => <line key={t} x1={X(t)} x2={X(t)} y1={0} y2={H} className="gd-tick" vectorEffect="non-scaling-stroke" />)}
       </svg>
       {labels.map((b) => (
-        <span key={b.key} className={`gd-band gd-band--${b.key}`} style={{ top: `${b.top * 100}%`, right: `${(2 / 90) * 100}%` }} aria-hidden>
+        <span key={b.key} className={`gd-band gd-band--${b.key}${b.chip ? " gd-band--chip" : ""}`} style={{ top: `${b.top * 100}%`, right: `${(2 / 90) * 100}%` }} aria-hidden>
           <span>{b.text}</span><b>{Math.round(b.m)}&apos;</b>
         </span>
       ))}
@@ -59,13 +63,28 @@ function River({ g }: { g: WeekGame & { xg: [number, number] } }) {
 
 function OffMarks({ side, code, up }: { side: PreviewSide | undefined; code: string; up: boolean }) {
   const groups = offGroups(side?.early ?? []);
+  const box = useRef<HTMLDivElement>(null);
+  const [lanes, setLanes] = useState<number[]>([]);
+  // Labels are measured where they are drawn (their width depends on the names and the sheet's width), then stacked into rows.
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const place = () => {
+      const next = offLanes([...node.children].map((el) => el.getBoundingClientRect()));
+      setLanes((was) => (was.join() === next.join() ? was : next));
+    };
+    const watch = new ResizeObserver(place);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, []);
   if (!groups.length) return null;
+  const rows = Math.max(0, ...lanes) + 1;
   return (
-    <div className={`gd-offs ${up ? "gd-offs--up" : ""}`} aria-hidden>
-      {groups.map((grp) => {
+    <div ref={box} className={`gd-offs ${up ? "gd-offs--up" : ""}`} style={{ "--lanes": rows } as CSSProperties} aria-hidden>
+      {groups.map((grp, i) => {
         const lo = grp[0]!.off, hi = grp.at(-1)!.off;
         return (
-          <span key={`${code}-${lo}`} className="gd-off" style={{ left: `${(lo / 90) * 100}%` }}>
+          <span key={`${code}-${lo}`} className="gd-off" style={{ left: `${(lo / 90) * 100}%`, "--lane": lanes[i] ?? 0 } as CSSProperties}>
             <span className="gd-hand">
               {grp.map((p) => (p.pic ? <SorareImage key={p.slug} src={p.pic} width={240} height={390} /> : <i key={p.slug} />))}
             </span>
@@ -166,9 +185,14 @@ function Body({ g, preview, onClose }: { g: WeekGame; preview: Preview | null; o
           <section className="gd-block" aria-labelledby="gd-sc">
             <p className="gd-eyebrow" id="gd-sc">Likeliest scores</p>
             <ol className="gd-scores">
-              {scores.map((s) => (
-                <li key={s.score}><b>{s.score}</b><i style={{ width: `${(s.p / top) * 100}%` }} aria-hidden /><small>{pct(s.p)}</small></li>
-              ))}
+              {scores.map((s) => {
+                const [h = 0, a = 0] = s.score.split("–").map(Number);
+                return (
+                  <li key={s.score} className={`gd-sc--${h > a ? "home" : h < a ? "away" : "level"}`} style={{ "--h": s.p / top } as CSSProperties}>
+                    <b>{s.score}</b><i aria-hidden /><small>{pct(s.p)}</small>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         </>

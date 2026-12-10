@@ -195,17 +195,17 @@ test("any clubs: the league's one best team, any five of a matchday in one lineu
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
-test("who played shows each game's starters with their score, who came on with his minutes, and the five-starters line", async ({ page }) => {
+test("who played shows each game's starters and who came on, each with his score and minutes, and the five-starters line", async ({ page }) => {
   await page.goto("/squads?club=Celta%20de%20Vigo");
   const team = teamAt(null, 0.9, true)!;
   const strip = page.getByRole("region", { name: "Who played, by game" });
   await expect(strip.locator("thead th")).toHaveCount(celta.games.length + 1);
   const keeper = team.cards.map((s) => [s, celta.players[s]!] as const).find(([, p]) => p.pos === "GK")!;
   const g = keeper[1].played.indexOf("S");
-  await expect(strip.getByLabel(`started, ${Math.round(keeper[1].scores[g]!)}`).first()).toBeVisible();
+  await expect(strip.getByLabel(`started, ${keeper[1].mins[g]} minutes, ${Math.round(keeper[1].scores[g]!)}`).first()).toHaveText(`${Math.round(keeper[1].scores[g]!)}${keeper[1].mins[g]}′`);
   const sub = team.cards.map((s) => celta.players[s]!).find((p) => p.played.includes("B"))!;
   const i = sub.played.indexOf("B");
-  await expect(strip.getByLabel(`came on for ${sub.mins[i]} minutes`, { exact: false }).first()).toHaveText(`${sub.mins[i]}′`);
+  await expect(strip.getByLabel(`came on for ${sub.mins[i]} minutes`, { exact: false }).first()).toHaveText(`${Math.round(sub.scores[i]!)}${sub.mins[i]}′`);
   await expect(strip.locator(".sq-five i")).toHaveCount(celta.games.length);
 });
 

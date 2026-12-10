@@ -165,8 +165,8 @@
 .sq-delta { font-size: 12px; color: var(--ink-2); }
 .sq-delta[data-tone="good"] { color: var(--sq-good); font-weight: 700; }
 .sq-delta[data-tone="bad"] { color: var(--sq-bad); font-weight: 700; }
-.sq-shelves { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 34px 20px; }
-.sq-shelf { grid-column: var(--start, auto) / span var(--span, 1); min-width: 0; }
+.sq-shelves { display: grid; gap: 26px; }
+.sq-shelf { min-width: 0; }
 .sq-shelf h3 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; }
 .sq-shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .sq-shelf li { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
@@ -178,7 +178,7 @@
 .sq-classic { position: absolute; right: 7px; bottom: 7px; z-index: 2; padding: 3px 7px; border-radius: 999px; background: rgba(17,20,32,.82); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; backdrop-filter: blur(4px); }
 .sq-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* under each card: role, price and his average a start, two stats of his position ranked, a bar a gameweek */
-.sq-shelf li { gap: 10px; }
+.sq-shelf li { gap: 10px; container: sq-card / inline-size; }
 button.sq-art { width: 100%; padding: 0; border: 0; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; }
 button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .sq-shelf li[data-open] .sq-art { box-shadow: 0 0 0 3px var(--ink), 0 18px 36px -14px rgba(30,40,80,.55); transform: translateY(-3px); }
@@ -202,6 +202,21 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-weeks i { height: 6px; border-radius: 2px; background: var(--line); }
 .sq-weeks i[data-on] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .sq-started { margin-top: -4px; font-size: 11px; color: var(--ink-2); }
+/* a card on the one-row team (about 120 px wide): the stat's name under its number, a smaller price and hexagon */
+@container sq-card (max-width: 170px) {
+  .sq-id { gap: 5px; }
+  .sq-id .sq-name { font-size: 13px; }
+  .sq-role { padding: 2px 5px; }
+  .sq-buy { gap: 4px; }
+  .sq-buy s { font-size: 15px; }
+  .sq-buy s small { margin-left: 2px; }
+  .sq-hx { width: 30px; height: 26px; font-size: 12px; }
+  .sq-pos-stats { gap: 7px; padding-top: 8px; }
+  .sq-pos-stat { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "v r" "n n"; row-gap: 0; }
+  .sq-pos-stat b { grid-area: v; }
+  .sq-pos-stat .sq-rk { grid-area: r; }
+  .sq-pos-stat span { grid-area: n; font-size: 11px; white-space: normal; }
+}
 
 /* a tapped card: his player page in short */
 .sq-ps-scrim { z-index: 90; }
@@ -289,8 +304,9 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-five i { display: block; height: 8px; border-radius: 4px; background: var(--sq-bad); }
 .sq-five i[data-ok] { background: var(--sq-good); }
 .sq-sec th { padding: 14px 0 2px !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
-.sq-strip .cell { display: grid; place-items: center; height: 30px; border-radius: 8px; font-size: 13px; font-weight: 800; border: 1.5px solid transparent; box-shadow: inset 0 -2px 0 rgba(0,0,0,.09); animation: sqPop .35s cubic-bezier(.2,.8,.2,1) both; }
-.sq-strip .cell.on { background: var(--surface); color: var(--ink); font-size: 12px; }
+.sq-strip .cell { display: grid; place-content: center; justify-items: center; height: 40px; border-radius: 8px; font-size: 13px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; border: 1.5px solid transparent; box-shadow: inset 0 -2px 0 rgba(0,0,0,.09); animation: sqPop .35s cubic-bezier(.2,.8,.2,1) both; }
+.sq-strip .cell small { font-size: 11px; font-weight: 600; }
+.sq-strip .cell.on { background: var(--surface); color: var(--ink); }
 .sq-strip .cell.dnp { background: var(--hover); box-shadow: none; }
 .sq-strip .cell.dnp::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
 /* two clubs: the other club's game is no game of his */
@@ -358,10 +374,8 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   .sq-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sq-hero { grid-template-columns: 1fr; }
 }
-@media (max-width: 1040px) {
-  .sq-shelves { grid-template-columns: 1fr; gap: 24px; }
-  .sq-shelf { grid-column: auto; }
-  .sq-shelf ul { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 14px; }
+@media (max-width: 1200px) {
+  .sq-shelves { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; row-gap: 30px; }
 }
 @media (max-width: 720px) {
   .sq { padding: 4px 14px 48px; }
@@ -385,7 +399,8 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   .sq-club .sq-pill { margin-left: auto; }
   .sq-stats dt { font-size: 13px; } .sq-stats dd { font-size: 15px; }
   .sq-team, .sq-strip, .sq-replay, .sq-new { padding: 18px 14px; }
-  .sq-shelf ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sq-shelves { grid-template-columns: 1fr !important; gap: 18px; }
+  .sq-shelf ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
   .sq-ps-scrim[open] { padding: 0; place-items: end stretch; }
   .sq-ps { grid-template-columns: 1fr; border-radius: 26px 26px 0 0; max-height: 92dvh; padding: 12px 18px 28px; gap: 20px; }
   .sq-ps::before { content: ""; justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
@@ -416,7 +431,8 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   .sq-bar-v, .sq-line span { display: none; }
   .sq-axis b { font-size: 10px; }
   .sq-axis b .long { display: none; } .sq-axis b .short { display: inline; }
-  .sq-strip .cell { height: 26px; font-size: 11px; }
+  .sq-strip .cell { height: 34px; font-size: 12px; }
+  .sq-strip .cell small { font-size: 10px; }
   .sq-strip thead th span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

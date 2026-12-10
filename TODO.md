@@ -53,6 +53,21 @@ chips in the overlay "very basic". Fourth round: points per minute after his tea
 order: [plans/score-timelines.md](plans/score-timelines.md). *Planned 6 Dec 2026; Step 0, the store, built 6 Dec (`app/jobs/timelines.py`, `timelines.yml`); D part 1, points per 90 on Stats, built 6 Dec; the rest follows §9, each stage
 shown on a canvas first.*
 
+## Squads: Who played, card size, injuries (you, 10 Dec 2026)
+
+Said on the live Squads page (RB Leipzig), after the ranked stats and the player summary shipped:
+
+1. **Who played is badly made.** "the y axis changes when i scroll, it has all the gw's when i didn't ask about this, etc... It needs
+   more filters to see for only this season, last x, last season, etc..." Today it shows every gameweek of this season, nothing else
+   (`WhoPlayed` in frontend/components/squads/SquadsView.tsx). Last season needs the backend to publish last season's games per
+   player (backend/app/sorare/squads.py builds a club from this season's `player_games` only). Canvas first.
+2. **A came-on cell shows only minutes.** "I'll need to see the minutes and score he receives": every played cell shows both.
+3. **The team got bigger.** "Idk why you made this bigger, make it as before": the 10 Dec two-row layout went back to one row
+   with a column per card.
+4. **Injuries.** "What if the player is injured, does he show up here? Does it say anywhere?" Today: yes, an injured player can be
+   picked and nothing says so; his missed games show as "did not play". Futbol Fantasy's injury list (LaLiga) and Sorare's own
+   injury data are the candidates; to be researched and shown on the canvas.
+
 ## Squads: what a team that always plays costs (you, 24 Nov 2026)
 
 "Start of season/now team buying prices. A page where I can enter and see how much it would cost to buy a team (from all available

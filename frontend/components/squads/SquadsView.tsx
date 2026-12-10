@@ -386,10 +386,6 @@ function Team({ club, cards, seven, classic, swap, people }: {
   const n = weeks.length;
   const role = (s: string) => (seven ? (s === seven.gsub ? "GK sub" : s === seven.osub ? "Sub" : null) : null);
   const shelves = POSITIONS.map(([pos, label]) => ({ pos, label, players: cards.filter((s) => club.players[s]?.pos === pos) })).filter((s) => s.players.length);
-  // two rows, keepers and defenders over midfielders and forwards, so every card gets room for its stats
-  const back = shelves.filter((s) => s.pos === "GK" || s.pos === "DEF");
-  const front = shelves.filter((s) => s.pos === "MID" || s.pos === "FWD");
-  const cols = Math.max(1, ...[back, front].map((row) => row.reduce((t, s) => t + s.players.length, 0)));
   const shown = open ? club.players[open] : null;
   return (
     <section className="sq-card sq-team" aria-labelledby="sq-team-h">
@@ -397,9 +393,9 @@ function Team({ club, cards, seven, classic, swap, people }: {
         <h2 id="sq-team-h">{seven ? "The seven" : "The team"}</h2>
         {swap?.undo ? <button type="button" className="sq-undo" onClick={swap.undo}>Back to the best team</button> : null}
       </div>
-      <div className="sq-shelves" style={{ "--cols": cols } as CSSProperties}>
+      <div className="sq-shelves" style={{ gridTemplateColumns: shelves.map((s) => `${s.players.length}fr`).join(" ") }}>
         {shelves.map((shelf) => (
-          <div key={shelf.label} className="sq-shelf" style={{ "--span": shelf.players.length, "--start": shelf === front[0] ? 1 : "auto" } as CSSProperties}>
+          <div key={shelf.label} className="sq-shelf">
             <h3>{shelf.label} · {shelf.players.length}</h3>
             <ul>
               {shelf.players.map((slug) => {
@@ -587,8 +583,8 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
       <div className="sq-strip-head">
         <h2 id="sq-strip-h">Who played</h2>
         <ul className="sq-key" aria-hidden="true">
-          <li><span className="bands">{[10, 30, 45, 55, 70, 80].map((v) => <i key={v} style={{ background: scoreColour(v).fill }} />)}</span>started, his score</li>
-          <li><i className="on" />came on, minutes</li>
+          <li><span className="bands">{[10, 30, 45, 55, 70, 80].map((v) => <i key={v} style={{ background: scoreColour(v).fill }} />)}</span>started</li>
+          <li><i className="on" />came on</li>
           <li><i className="dnp" />did not play</li>
         </ul>
       </div>
@@ -640,9 +636,9 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
                       const i = hisGame(p, w);
                       const s = p.played[i];
                       const c = scoreColour(p.scores[i] ?? 0);
-                      if (s === "S") return <td key={k}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${Math.round(p.scores[i]!)}`}>{Math.round(p.scores[i]!)}</span></td>;
+                      if (s === "S") return <td key={k}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}><b>{Math.round(p.scores[i]!)}</b><small>{p.mins[i]}′</small></span></td>;
                       if (s === "x") return <td key={k}><span className="cell off" role="img" aria-label="no game this week" /></td>;
-                      if (s === "B") return <td key={k}><span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}>{p.mins[i]}′</span></td>;
+                      if (s === "B") return <td key={k}><span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}><b>{Math.round(p.scores[i]!)}</b><small>{p.mins[i]}′</small></span></td>;
                       return <td key={k}><span className="cell dnp" role="img" aria-label="did not play" /></td>;
                     })}
                   </tr>

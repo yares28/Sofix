@@ -889,7 +889,7 @@ points per euro. More money buys better cards, never more cards: a team keeps th
 the target (owner, 10 Dec 2026). The club picker
 ranks every club for that budget (ring: games its best five topped the first Pro step; price; PRO or ARENA). The club's page shows
 the price, its cards by position, "What more money buys" (the best score a game for each budget), "Who played" (each game: started
-with his score in Sorare's colours, came on with his minutes, or did not play) and the season replayed in Pro (the board's steps
+in his score's colours or came on outlined, each with his score and minutes, or did not play; 10 Dec 2026) and the season replayed in Pro (the board's steps
 cleared and won) or the Arena (the weeks a prize was reached), by the best, median or average five in hindsight or by Sofix's xS
 before kickoff. The team is the best real score inside the budget, not the cheapest (plans/squad-prices.md); the refresh works it out
 once a day (read models `squads:LALIGA`, `squads:PL`, `squads:BL1`, `squads:FL1`). The address keeps league, club, budget, target

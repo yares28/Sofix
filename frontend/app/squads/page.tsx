@@ -4,6 +4,7 @@ import SiteNav from "../../components/SiteNav";
 import SquadsView from "../../components/squads/SquadsView";
 import { loadGrid } from "../../lib/api";
 import { budgetOf, leagueOf, LEAGUES, ranked, seasonOf, sortOf, targetOf, teamOf } from "../../lib/squads";
+import { loadSquadPlayers } from "../../lib/squadPlayersData";
 import { loadSquads } from "../../lib/squadsData";
 import { loadSystem } from "../../lib/system";
 
@@ -27,12 +28,14 @@ export default async function SquadsPage({ searchParams }: { searchParams: Searc
     loadSystem(),
     loadGrid(),
   ]);
+  // each player's ranks and summary, once the club is known: cached per club for the hour
+  const people = data?.club ? await loadSquadPlayers(`${code}:${season}:${team}:${data.club.club}`, Object.keys(data.club.players).sort()) : {};
   return (
     <>
       <SiteNav meta={meta} system={system} />
       <main className="sq">
         {data && data.club ? (
-          <SquadsView data={data} settings={settings} />
+          <SquadsView data={data} settings={settings} people={people} />
         ) : (
           <section className="sq-empty" role="status">
             <h1>Squads</h1>

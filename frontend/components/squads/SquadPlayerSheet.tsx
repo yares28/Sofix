@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { scoreColour } from "../../lib/cards";
+import { ordinal, ROLE_NAME } from "../../lib/playerDesk";
+import { day, eur } from "../../lib/squads";
+import type { SquadPlayerSummary, StatRank } from "../../lib/squadPlayers";
+import CardArt from "../cards/CardArt";
+import SorareImage from "../play/SorareImage";
+
+const band = (n: number): CSSProperties => ({ background: scoreColour(n).fill, color: scoreColour(n).ink });
+const signed = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}`;
+
+export function Hex({ value, className = "", label }: { value: number; className?: string; label?: string }) {
+  return <span className={`pd-hx ${className}`} style={band(value)} aria-label={label}>{Math.round(value)}</span>;
+}
+
+export function RankChip({ r }: { r: StatRank }) {
+  return <em className="sq-rk" data-tone={r.tone}>{r.rank}{ordinal(r.rank)}</em>;
+}
+
+export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null };
+
+/** A tapped card's player: his form, last starts, what he is best and worst at among his position, his roles and card positions. */
+export default function SquadPlayerSheet({ player, onClose, onSwap }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (player && !node.open) node.showModal();
+    if (!player && node.open) node.close();
+  }, [player]);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    const outside = (event: MouseEvent) => { if (event.target === node) onClose(); };
+    node.addEventListener("click", outside);
+    return () => node.removeEventListener("click", outside);
+  }, [onClose]);
+  return (
+    <dialog ref={dialog} className="pl-scrim sq-ps-scrim" aria-labelledby="sq-ps-h" onClose={onClose}>
+      {player ? <Body key={player.slug} p={player} onClose={onClose} onSwap={onSwap} /> : null}
+    </dialog>
+  );
+}
+
+function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onSwap?: () => void }) {
+  const s = p.summary;
+  const [l5, l15, l40] = s?.form ?? [null, null, null];
+  const form = ([["L5", l5], ["L15", l15], ["L40", l40]] as [string, number | null][]).flatMap(([name, v]) => (v === null ? [] : [[name, v] as const]));
+  const last = s?.last ?? [];
+  return (
+    <div className="sq-ps">
+      <aside className="sq-ps-side">
+        <span className="sq-ps-card"><CardArt src={p.art} name={p.name} /></span>
+        {s?.eurIn || s?.eurClassic ? (
+          <div className="sq-ps-prices">
+            {s.eurIn ? <div><b>{eur(s.eurIn)}</b><span>in-season card</span></div> : null}
+            {s.eurClassic ? <div><b>{eur(s.eurClassic)}</b><span>classic card</span></div> : null}
+          </div>
+        ) : null}
+        <div className="sq-ps-acts">
+          <Link className="sq-ps-open" href={`/players/${p.slug}`} prefetch={false}>Open player page</Link>
+          {onSwap ? <button type="button" className="sq-ps-swap" onClick={onSwap}>Swap him</button> : null}
+        </div>
+      </aside>
+      <div className="sq-ps-main">
+        <header className="sq-ps-head">
+          <div>
+            <h2 id="sq-ps-h">{p.name}</h2>
+            <p className="sq-ps-facts">
+              {p.club ? <span>{p.crest ? <SorareImage src={p.crest} width={20} height={20} /> : null}{p.club}</span> : null}
+              {s?.role ? <span className="sq-role" title={ROLE_NAME[s.role] ?? s.role}>{s.role}</span> : null}
+              {s?.age ? <span>{s.age} years</span> : null}
+              {s?.nation ? <span>{s.nation}</span> : null}
+            </p>
+          </div>
+          <button type="button" className="sq-ps-close" onClick={onClose}>Close</button>
+        </header>
+        {!s ? <p className="sq-ps-none">Sofix has no games of his saved yet.</p> : null}
+        {form.length || s?.aa != null ? (
+          <div className="sq-ps-form">
+            {form.map(([name, v]) => <figure key={name}><Hex value={v} label={`${name} ${Math.round(v)}`} /><figcaption>{name}</figcaption></figure>)}
+            {s?.aa != null ? <div className="sq-ps-aa" data-tone={s.aa >= 0 ? "good" : "bad"}><b>{signed(s.aa)}</b><span>all-around a start</span></div> : null}
+          </div>
+        ) : null}
+        {last.length ? (
+          <section className="pd-past sq-ps-past" aria-labelledby="sq-ps-last">
+            <h3 id="sq-ps-last">Last {last.length} starts<small>{day(`${last[0]![0]}T12:00:00Z`)} to {day(`${last.at(-1)![0]}T12:00:00Z`)}</small></h3>
+            <ol className="pd-tm-row" style={{ "--n": last.length } as CSSProperties}>
+              {last.map(([date, opponent, crest, score], i) => (
+                <li className="pd-tm" key={i}>
+                  <Hex value={score} label={`${Math.round(score)} against ${opponent}`} />
+                  {crest ? <SorareImage src={crest} alt={opponent} width={22} height={22} /> : <span className="pd-shield" role="img" aria-label={opponent} style={{ width: 19, height: 22 }} />}
+                  <small>{day(`${date}T12:00:00Z`)}</small>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+        {s && (s.best.length || s.roles.length || s.positions.length) ? (
+          <div className="sq-ps-two">
+            {s.best.length ? (
+              <section aria-labelledby="sq-ps-best">
+                <h3 id="sq-ps-best">Best at<small>among {s.of} {s.group}</small></h3>
+                <ol className="sq-ps-ranks">
+                  {s.best.map((r) => <li key={r.name}><span>{r.name}</span><b>{r.value}</b><RankChip r={r} /></li>)}
+                  {s.weak ? <li className="weak"><span>{s.weak.name}</span><b>{s.weak.value}</b><RankChip r={s.weak} /></li> : null}
+                </ol>
+              </section>
+            ) : null}
+            {s.roles.length || s.positions.length ? (
+              <section aria-labelledby="sq-ps-roles">
+                {s.roles.length ? (
+                  <>
+                    <h3 id="sq-ps-roles">Where he plays<small>all-around per 90</small></h3>
+                    <ul className="sq-ps-roles">
+                      {s.roles.slice(0, 3).map(([role, n, aa, norm]) => (
+                        <li key={role}>
+                          <i title={ROLE_NAME[role] ?? role}>{role}</i>
+                          <span><b>{n} start{n === 1 ? "" : "s"}</b>{norm !== null ? `usual for the role ${norm.toFixed(1)}` : ROLE_NAME[role] ?? role}</span>
+                          <strong>{aa.toFixed(1)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {s.positions.length ? (
+                  <>
+                    <h3 className="sq-ps-cp-h" id={s.roles.length ? undefined : "sq-ps-roles"}>Sorare scores him as<small>last 8 games</small></h3>
+                    <ul className="sq-ps-cp">
+                      {s.positions.map(([pos, v]) => <li key={pos}><Hex value={v} label={`${v} as ${pos}`} /><span>{pos}</span></li>)}
+                    </ul>
+                  </>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

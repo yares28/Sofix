@@ -172,7 +172,7 @@ export function peers(sheets: Sheets, slug: string, leagues: Record<string, stri
 
 /**
  * Where he ranks among his position, stat by stat per start, each group best rank first. A stat he has no number for is left out; his rank is
- * one plus those better than him. The top 15% read as strong, the bottom 30% as weak.
+ * one plus those better than him; a stat they all share is left out. The top 15% read as strong, the bottom 30% as weak.
  */
 export function rankGroups(sheets: Sheets, slug: string, among: [string, Sheet][]): RankGroup[] {
   const mine = sheets.players[slug];
@@ -184,6 +184,7 @@ export function rankGroups(sheets: Sheets, slug: string, among: [string, Sheet][
       const me = m.of(mine);
       if (me === null || !Number.isFinite(me)) return [];
       const values = among.map(([, s]) => m.of(s)).filter((v): v is number => v !== null && Number.isFinite(v));
+      if (values.every((v) => v === me)) return []; // a stat nobody of his position differs on (a forward's tackles: none counted) ranks no one
       const rank = 1 + values.filter((v) => (m.low ? v < me : v > me)).length;
       const of = values.length;
       const tone = rank <= Math.max(1, Math.round(of * 0.15)) ? "top" : rank > of * 0.7 ? "low" : "mid";

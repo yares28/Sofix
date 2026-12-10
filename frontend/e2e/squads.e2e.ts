@@ -146,7 +146,9 @@ test("a card swaps for another at its position: the team's price and score follo
   const price0 = price(team.toBuy);
   await expect(page.locator(".sq-price")).toHaveText(price0);
   const defender = team.cards.find((s) => celta.players[s]!.pos === "DEF")!;
-  await page.getByRole("button", { name: `Swap ${celta.players[defender]!.name}` }).click();
+  await page.getByRole("button", { name: celta.players[defender]!.name, exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Swap him" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   const list = page.getByRole("region", { name: `Instead of ${celta.players[defender]!.name}` });
   await expect(list.getByRole("button").first()).toBeVisible();
   await list.getByRole("button").first().click();
@@ -155,6 +157,27 @@ test("a card swaps for another at its position: the team's price and score follo
   await page.getByRole("button", { name: "Back to the best team" }).click();
   await expect(page.locator(".sq-price")).toHaveText(price0);
   await expect(page.getByRole("region", { name: "The team" }).locator("li[data-swapped]")).toHaveCount(0);
+});
+
+test("a tapped card opens its player's summary: his page one tap away, closed with Close or Escape; each card counts its starts by gameweek", async ({ page }) => {
+  await page.goto("/squads?club=Celta%20de%20Vigo");
+  const team = teamAt(null, 0.9, true)!;
+  const first = team.cards[0]!;
+  const p = celta.players[first]!;
+  const card = page.getByRole("region", { name: "The team" }).locator("li").filter({ has: page.getByRole("button", { name: p.name, exact: true }) });
+  await expect(card.locator(".sq-started")).toHaveText(new RegExp(`^started \\d+ of ${celta.games.length}$`));
+  await expect(card.locator(".sq-weeks i")).toHaveCount(celta.games.length);
+  await card.getByRole("button", { name: p.name, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: p.name });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Open player page" })).toHaveAttribute("href", `/players/${first}`);
+  const axe = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await card.getByRole("button", { name: p.name, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("any clubs: the league's one best team, any five of a matchday in one lineup, each card with its club", async ({ page }) => {

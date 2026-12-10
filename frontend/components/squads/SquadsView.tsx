@@ -8,8 +8,10 @@ import {
   SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
   type Fixture, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
+import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
+import SquadPlayerSheet, { Hex, RankChip } from "./SquadPlayerSheet";
 import SegmentedControl from "../SegmentedControl";
 
 const POSITIONS = [["GK", "Goalkeeper"], ["DEF", "Defenders"], ["MID", "Midfielders"], ["FWD", "Forwards"]] as const;
@@ -49,7 +51,7 @@ function href(code: string, club: string | null, s: Settings, season: Season, te
   return `/squads?${q}`;
 }
 
-export default function SquadsView({ data, settings: initial }: { data: SquadsPage; settings: Settings }) {
+export default function SquadsView({ data, settings: initial, people = {} }: { data: SquadsPage; settings: Settings; people?: Record<string, SquadPlayerSummary> }) {
   const club = data.club!;
   const router = useRouter();
   const [budget, setBudget] = useState(initial.budget);
@@ -145,7 +147,7 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
 
       {data.season === "start" && club.newcomers.length ? <Newcomers club={club} league={data.name} /> : null}
 
-      <Team club={club} cards={cards} seven={showArena ? seven : null}
+      <Team club={club} cards={cards} seven={showArena ? seven : null} people={people}
         classic={(showArena ? (mine ? seven?.classicToBuy : seven?.classic) : mine ? shown?.classicToBuy : shown?.classic) ?? null}
         swap={showArena || !shown ? null : {
           at: swapAt, open: setSwapAt, swapped: Object.values(swaps), mine, scoring, team: shown,
@@ -368,45 +370,78 @@ type Swap = {
   swapped: string[]; mine: boolean; team: SquadTeam; scoring: { captain: number; season: number; firstStep: number | null; measure: "best" | "median" };
 };
 
-function Team({ club, cards, seven, classic, swap }: { club: SquadClub; cards: string[]; seven: SquadSeven | null; classic: string | null; swap: Swap | null }) {
-  const n = club.games.length;
+/** One column a gameweek: two clubs play a round as two games, and each player's cell is his own club's game of it. */
+function weeksOf(club: SquadClub): number[][] {
+  return club.rounds
+    ? [...new Set(club.rounds)].map((r) => club.rounds!.flatMap((x, i) => (x === r ? [i] : [])))
+    : club.games.map((_, i) => [i]);
+}
+const hisGame = (p: SquadPlayer, w: number[]) => w.find((j) => p.played[j] !== "x") ?? w[0]!;
+
+function Team({ club, cards, seven, classic, swap, people }: {
+  club: SquadClub; cards: string[]; seven: SquadSeven | null; classic: string | null; swap: Swap | null; people: Record<string, SquadPlayerSummary>;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const weeks = weeksOf(club);
+  const n = weeks.length;
   const role = (s: string) => (seven ? (s === seven.gsub ? "GK sub" : s === seven.osub ? "Sub" : null) : null);
-  const shelves = POSITIONS.map(([pos, label]) => ({ label, players: cards.filter((s) => club.players[s]?.pos === pos) })).filter((s) => s.players.length);
+  const shelves = POSITIONS.map(([pos, label]) => ({ pos, label, players: cards.filter((s) => club.players[s]?.pos === pos) })).filter((s) => s.players.length);
+  // two rows, keepers and defenders over midfielders and forwards, so every card gets room for its stats
+  const back = shelves.filter((s) => s.pos === "GK" || s.pos === "DEF");
+  const front = shelves.filter((s) => s.pos === "MID" || s.pos === "FWD");
+  const cols = Math.max(1, ...[back, front].map((row) => row.reduce((t, s) => t + s.players.length, 0)));
+  const shown = open ? club.players[open] : null;
   return (
     <section className="sq-card sq-team" aria-labelledby="sq-team-h">
       <div className="sq-team-head">
         <h2 id="sq-team-h">{seven ? "The seven" : "The team"}</h2>
         {swap?.undo ? <button type="button" className="sq-undo" onClick={swap.undo}>Back to the best team</button> : null}
       </div>
-      <div className="sq-shelves" style={{ gridTemplateColumns: shelves.map((s) => `${s.players.length}fr`).join(" ") } as CSSProperties}>
+      <div className="sq-shelves" style={{ "--cols": cols } as CSSProperties}>
         {shelves.map((shelf) => (
-          <div key={shelf.label} className="sq-shelf">
+          <div key={shelf.label} className="sq-shelf" style={{ "--span": shelf.players.length, "--start": shelf === front[0] ? 1 : "auto" } as CSSProperties}>
             <h3>{shelf.label} · {shelf.players.length}</h3>
             <ul>
               {shelf.players.map((slug) => {
                 const p = club.players[slug]!;
-                const starts = [...p.played].filter((x) => x === "S").length;
-                const avg = starts ? p.scores.filter((_, i) => p.played[i] === "S").reduce((a, b) => a + b, 0) / starts : 0;
+                const mine = weeks.map((w) => hisGame(p, w));
+                const started = mine.filter((i) => p.played[i] === "S");
+                const starts = started.length;
+                const avg = starts ? started.reduce((a, i) => a + (p.scores[i] ?? 0), 0) / starts : null;
+                const sum = people[slug];
                 const r = role(slug);
                 const isClassic = slug === classic;
                 const price = cardPrice(p, isClassic);
                 const yours = isClassic ? p.ownedClassic : p.owned;
                 return (
-                  <li key={slug} data-sub={r ? "" : undefined} data-swapped={swap?.swapped.includes(slug) ? "" : undefined}>
-                    <span className="sq-art">
-                      {swap ? (
-                        <button type="button" className="sq-swap-open" aria-expanded={swap.at === slug}
-                          aria-label={`Swap ${p.name}`} onClick={() => swap.open(swap.at === slug ? null : slug)} />
-                      ) : null}
+                  <li key={slug} data-sub={r ? "" : undefined} data-swapped={swap?.swapped.includes(slug) ? "" : undefined}
+                    data-open={open === slug || swap?.at === slug ? "" : undefined}>
+                    <button type="button" className="sq-art" aria-haspopup="dialog" aria-label={p.name} onClick={() => setOpen(slug)}>
                       <CardArt src={p.art} name={p.name} />
                       {club.clubs || p.crest ? <span className="sq-badge"><SorareImage src={p.crest ?? crestOf(club, p)} width={20} height={20} /></span> : null}
                       {yours ? <span className="sq-own">Yours</span> : null}
                       {isClassic ? <span className="sq-classic" title="An older season's card: Sorare lets a lineup take one">Classic</span> : null}
+                    </button>
+                    <span className="sq-id">
+                      <b className="sq-name" title={p.from ? `${p.name}, from ${p.from}` : p.name}>{shortName(p.name)}</b>
+                      {r ?? sum?.role ? <span className="sq-role">{r ?? sum?.role}</span> : null}
                     </span>
-                    <b className="sq-name" title={p.from ? `${p.name}, from ${p.from}` : p.name}>{shortName(p.name)}</b>
                     {p.from ? <span className="sq-from">{p.crest ? p.from : `from ${p.from}`}</span> : null}
-                    <span className="sq-meta"><s data-owned={yours ? "" : undefined} title={price.note}>{eur(price.value)}{price.est ? <small> est.</small> : null}</s><span>{r ? `${r} · ` : ""}{starts}/{n} · {Math.round(avg)}</span></span>
-                    <span className="sq-rate" style={{ "--w": `${Math.round((starts / (n || 1)) * 100)}%` } as CSSProperties} data-tone={starts / n >= 0.75 ? "good" : starts / n >= 0.45 ? "mid" : "low"} aria-hidden="true"><i /></span>
+                    <span className="sq-buy">
+                      <s data-owned={yours ? "" : undefined} title={price.note}>{eur(price.value)}{price.est ? <small> est.</small> : null}</s>
+                      {avg !== null ? <Hex value={avg} className="sq-hx" label={`${Math.round(avg)} a start in these gameweeks`} /> : <span className="pd-hx sq-hx sq-hx--none" aria-label="no start in these gameweeks">-</span>}
+                    </span>
+                    {sum?.stats.length ? (
+                      <span className="sq-pos-stats">
+                        {sum.stats.map((st) => <span key={st.name} className="sq-pos-stat"><b>{st.value}</b><span>{st.name.toLowerCase()}</span><RankChip r={st} /></span>)}
+                      </span>
+                    ) : null}
+                    <span className="sq-weeks" style={{ "--w": n } as CSSProperties} role="img" aria-label={`Started ${starts} of ${n} gameweeks`}>
+                      {mine.map((i, k) => p.played[i] === "S"
+                        ? <i key={k} style={{ background: scoreColour(p.scores[i] ?? 0).fill }} />
+                        : <i key={k} data-on={p.played[i] === "B" ? "" : undefined} />)}
+                    </span>
+                    <small className="sq-started">started {starts} of {n}</small>
                   </li>
                 );
               })}
@@ -415,6 +450,11 @@ function Team({ club, cards, seven, classic, swap }: { club: SquadClub; cards: s
         ))}
       </div>
       {swap?.at ? <SwapList club={club} swap={swap} out={swap.at} /> : null}
+      <SquadPlayerSheet
+        player={shown && open ? { slug: open, name: shown.name, art: shown.art, club: clubOf(club, shown), crest: shown.crest ?? crestOf(club, shown) ?? club.crest, summary: people[open] ?? null } : null}
+        onClose={() => setOpen(null)}
+        onSwap={swap && open ? () => { swap.open(open); setOpen(null); } : undefined}
+      />
     </section>
   );
 }
@@ -521,6 +561,12 @@ function PairCrests({ tile, size }: { tile: Tile; size: number }) {
 }
 
 /** A pair's player's club crest: the club of the first of his own games (not the clubs' game against each other). */
+/** His club's name: two clubs, the one of his games; any clubs, the one he came with; else the club itself. */
+function clubOf(club: SquadClub, p: SquadPlayer): string | null {
+  if (club.clubs) return club.games[[...p.played].findIndex((c, j) => c !== "x" && club.games[j]?.club !== "both")]?.club ?? null;
+  return p.crest ? p.from : club.club;
+}
+
 function crestOf(club: SquadClub, p: SquadPlayer): string | null {
   const i = [...p.played].findIndex((c, j) => c !== "x" && club.games[j]?.club !== "both");
   const name = i >= 0 ? club.games[i]?.club : undefined;
@@ -529,10 +575,7 @@ function crestOf(club: SquadClub, p: SquadPlayer): string | null {
 
 function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
   const players = cards.map((s) => [s, club.players[s]!] as const);
-  // one column a gameweek: two clubs play a round as two games, and each player's cell is his own club's game of it
-  const weeks: number[][] = club.rounds
-    ? [...new Set(club.rounds)].map((r) => club.rounds!.flatMap((x, i) => (x === r ? [i] : [])))
-    : club.games.map((_, i) => [i]);
+  const weeks = weeksOf(club);
   const n = weeks.length;
   const fiveIn = (i: number) => {
     const on = players.filter(([, p]) => p.played[i] === "S").map(([, p]) => p.pos);
@@ -594,7 +637,7 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
                   <tr key={slug}>
                     <th scope="row">{shortName(p.name)}</th>
                     {weeks.map((w, k) => {
-                      const i = w.find((j) => p.played[j] !== "x") ?? w[0]!; // his own club's game of the week
+                      const i = hisGame(p, w);
                       const s = p.played[i];
                       const c = scoreColour(p.scores[i] ?? 0);
                       if (s === "S") return <td key={k}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${Math.round(p.scores[i]!)}`}>{Math.round(p.scores[i]!)}</span></td>;

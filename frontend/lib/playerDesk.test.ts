@@ -72,6 +72,12 @@ describe("rankGroups", () => {
     expect(laliga.find((r) => r.name === "Tackles won")).toMatchObject({ rank: 2, of: 3, tone: "mid" });
     expect(laliga.find((r) => r.name === "Fewest fouls")).toMatchObject({ rank: 2, of: 3 });
   });
+  it("leaves out a stat nobody of his position differs on: a forward is never 1st for tackles at 0 when no forward has any", () => {
+    const names = rows(peers(SHEETS, "me", LEAGUES, false)).map((r) => r.name);
+    expect(names).not.toContain("Clean sheets"); // every one of them 0%
+    expect(names).not.toContain("Assists");
+    expect(names).toContain("Tackles won");
+  });
 });
 
 describe("ordinal", () => {

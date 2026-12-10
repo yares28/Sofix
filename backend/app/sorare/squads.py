@@ -26,7 +26,7 @@ import re
 import statistics
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -68,6 +68,10 @@ SIZES = {"GK": (1, 2, 3), "DEF": (1, 2, 3, 4), "MID": (1, 2, 3, 4), "FWD": (1, 2
 ARENA_OUTFIELD = 11
 NEAR = 0.99  # a team within 1% of the best score inside the budget is as good: the cheapest of them is taken
 DONE = ("FINAL", "REVIEWING")
+# a club's European games, shown in Who played beside its league games (owner, 10 Dec 2026); Pro and the Arena never count them
+EUROPE = ("uefa-champions-league", "uefa-europa-league", "uefa-europa-conference-league")
+GAME_ART = '{a}: game(id: "{id}") {{ homeTeam {{ name pictureUrl }} awayTeam {{ name pictureUrl }} }}'
+GAME_ART_BATCH = 25  # 25 games a question fit the 500 complexity without a key (read 10 Dec 2026)
 EVERY = timedelta(hours=20)  # once a day: prices and games move daily, and the search takes a minute
 NEG = -1e6
 # league slug: (block code, name, the Sorare league name its Pro board and Limited Arena are filed under)
@@ -121,6 +125,7 @@ class Player:
     owned_classic: bool = False
     came_from: str | None = None  # start of season: the club he played for last season, when not this one
     out: dict[str, Any] | None = None  # Sorare's open injury or ban today (`Price`'s `out`)
+    cups: list[tuple[str, float, int]] | None = None  # his club's European games: S/B/-, score, minutes
     mine: np.ndarray | None = None  # two clubs: the tries that are his club's games
 
     @property
@@ -184,6 +189,7 @@ class Club:
     season: float = 0.0  # the in-season bonus its scores are counted with (`SEASON`)
     blind: bool = False  # Any clubs: Sofix's xS pick is made before most teamsheets (see `series`)
     arena_club: Club | None = None  # two clubs: the same players round by round, which the Arena plays
+    europe: list[dict[str, Any]] = field(default_factory=list)  # its finished European games this season, oldest first
 
 
 @dataclass(frozen=True)
@@ -271,10 +277,74 @@ def club(
         for g in order
     ]
     out = Club(name=name, crest=crest, own=own, games=games_out, players=players, season=season)
+    _cups(out, games, since, now)
     if n:
         out.pro = pro_search(out)
         out.sevens = arena_search(out)
     return out
+
+
+def _cups(c: Club, games: Mapping[str, list[dict[str, Any]]], since: datetime, now: datetime) -> None:
+    """The club's finished European games this season, and each player's part in them (his games for this club only)."""
+    mine = {
+        slug: [
+            g
+            for g in games.get(slug) or []
+            if g["competition"] in EUROPE
+            and g.get("status") in DONE
+            and since <= as_utc(g["date"]) < now
+            and c.own in (g["home"], g["away"])
+        ]
+        for slug in c.players
+    }
+    order = sorted({g["game_id"]: g for gs in mine.values() for g in gs}.values(), key=lambda g: as_utc(g["date"]))
+    if not order:
+        return
+    at = {g["game_id"]: i for i, g in enumerate(order)}
+    c.europe = [
+        {
+            "id": g["game_id"],
+            "date": as_utc(g["date"]).isoformat(),
+            "comp": g["competition"],
+            "home": g["home"] == c.own,
+            "opponent": g["away"] if g["home"] == c.own else g["home"],
+        }
+        for g in order
+    ]
+    for slug, p in c.players.items():
+        cups: list[tuple[str, float, int]] = [("-", 0.0, 0)] * len(order)
+        for g in mine[slug]:
+            state = "S" if g.get("started") else "B" if g.get("played") else "-"
+            cups[at[g["game_id"]]] = (state, float(g.get("score") or 0.0), int(g.get("mins") or 0))
+        p.cups = cups
+
+
+def europe_art(client: SorareClient, ids: Iterable[str]) -> dict[str, dict[str, str | None]]:
+    """Each European game's two crests by club name, as Sorare hosts them; a question Sorare refuses leaves its games
+    without (the page then draws a shield). Sorare's picture of each UEFA competition is the same EU flag, so the page
+    names the competition instead (read 10 Dec 2026)."""
+    wanted = sorted(set(ids))
+    out: dict[str, dict[str, str | None]] = {}
+    for i in range(0, len(wanted), GAME_ART_BATCH):
+        chunk = wanted[i : i + GAME_ART_BATCH]
+        parts = " ".join(GAME_ART.format(a=f"g{k}", id=gid.removeprefix("Game:")) for k, gid in enumerate(chunk))
+        try:
+            answer = client.query("query { football { " + parts + " } }").get("football") or {}
+        except (SorareError, KeyError, TypeError) as error:
+            logger.warning("squads: %d European games' crests not answered: %s", len(chunk), error)
+            continue
+        for k, gid in enumerate(chunk):
+            g = answer.get(f"g{k}") or {}
+            teams = [t for t in (g.get("homeTeam"), g.get("awayTeam")) if isinstance(t, dict) and t.get("name")]
+            out[gid] = {t["name"]: t.get("pictureUrl") for t in teams}
+    return out
+
+
+def dress_europe(clubs: Iterable[Club], art: Mapping[str, Mapping[str, str | None]]) -> None:
+    """Each European game gets its opponent's crest (None when Sorare gave none)."""
+    for c in clubs:
+        for g in c.europe:
+            g["crest"] = (art.get(g["id"]) or {}).get(g["opponent"]) or None
 
 
 def _player(
@@ -1475,6 +1545,17 @@ def _player_out(p: Player) -> dict[str, Any]:
         "scores": [round(float(x), 1) for x in p.scores],
         "mins": [int(x) for x in p.mins],
         "out": p.out,
+        **(
+            {
+                "eu": {
+                    "played": "".join(s for s, _, _ in p.cups),
+                    "scores": [round(x, 1) for _, x, _ in p.cups],
+                    "mins": [m for _, _, m in p.cups],
+                }
+            }
+            if p.cups
+            else {}
+        ),
     }
 
 
@@ -1576,6 +1657,7 @@ def club_block(
         "sevens": sorted(sevens.values(), key=lambda t: t["id"]),
         "arena": arena,
         **({"rounds": c.rounds} if c.rounds is not None else {}),
+        **({"europe": c.europe} if c.europe else {}),
     }
 
 
@@ -1595,6 +1677,7 @@ def league_block(
     season: float = 0.0,
     logo: str | None = None,
     grid: Mapping[str, Any] | None = None,
+    europe: Mapping[str, Mapping[str, str | None]] | None = None,
 ) -> dict[str, Any]:
     by_club: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
@@ -1619,6 +1702,7 @@ def league_block(
         )
     ]
     crests = {x.own: (x.name, x.crest) for x in clubs}
+    dress_europe(clubs, europe or {})
     fixtures = runs(grid, clubs)
     out = []
     for x in clubs:
@@ -1799,6 +1883,7 @@ def publish(
     bars: Mapping[str, Any] | None,
     today: Mapping[str, Price] | None = None,
     league_logos: Mapping[str, str] | None = None,
+    game_art: Callable[[list[str]], Mapping[str, Mapping[str, str | None]]] | None = None,
     write: bool = True,
 ) -> dict[str, Any]:
     """`markets`: league slug -> its players' rows (slug, name, pos, club, crest, eur, pic); `today`: their prices
@@ -1809,6 +1894,16 @@ def publish(
     since = season_start(now).replace(year=season_start(now).year - 1)  # last season too: the start-of-season pick
     games = load_games(db, {r["slug"] for rows in markets.values() for r in rows if r.get("slug")}, since)
     db.rollback()
+    # this season's European games, for their opponents' crests (`europe_art`: a few questions a day)
+    cup_ids = sorted(
+        {
+            g["game_id"]
+            for gs in games.values()
+            for g in gs
+            if g["competition"] in EUROPE and g.get("status") in DONE and as_utc(g["date"]) >= season_start(now)
+        }
+    )
+    europe = game_art(cup_ids) if game_art and cup_ids else {}
     found = boards(raw_boards)
     summary: dict[str, Any] = {}
     for league, rows in markets.items():
@@ -1829,6 +1924,7 @@ def publish(
             season=season,
             logo=(league_logos or {}).get(league),
             grid=grid,
+            europe=europe,
         )
         mine = {r["slug"]: today[r["slug"]] for r in rows if today and r.get("slug") in today}
         start = next_block(

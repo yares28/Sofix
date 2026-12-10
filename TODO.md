@@ -75,6 +75,10 @@ Said on the live Squads page (RB Leipzig), after the ranked stats and the player
    **Your answer (10 Dec): "Mark, keep them"**: an injured player stays in the pick; Squads only marks him.
    Built 10 Dec: the refresh asks Sorare for it with each price; a red pill on the card, Sorare's word and date under it, a dot in
    Who played and a line in his summary. Shows after the next Squads refresh once pushed.
+5. **European games.** "Add the european games if they have" (Who played, Freiburg). Built 10 Dec: the club's finished
+   Champions, Europa and Conference League games this season, between its gameweeks by date, named UCL/UEL/UECL (Sorare's
+   picture of each is the same EU flag) with the opponent's crest from Sorare (`game(id:)`, 25 a question); display only,
+   Pro and the Arena still count league games. Last season shows league games only.
 
 ## Squads: what a team that always plays costs (you, 24 Nov 2026)
 

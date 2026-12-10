@@ -1074,6 +1074,7 @@ def run(
                 bars=bars,
                 today=squad_prices,
                 league_logos=squad_logos,
+                game_art=lambda ids: squads.europe_art(client, ids),
             ),
             None,
         )

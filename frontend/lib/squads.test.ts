@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANY, budgetOf, choice, customTeam, ladder, outText, ranked, readable, sortOf, tier, within, type Sort, type Tile } from "./squads";
+import { ANY, budgetOf, choice, columnsOf, customTeam, ladder, outText, ranked, readable, sortOf, tier, within, type Sort, type Tile } from "./squads";
 import fixture from "../e2e/fixtures/squads-response.json";
 import pairFixture from "../e2e/fixtures/squads-pair-response.json";
 
@@ -154,5 +154,15 @@ describe("outText", () => {
     expect(outText({ why: "Suspended", back: null, games: 2 })).toBe("Suspended, 2 games");
     expect(outText({ why: "Suspended", back: null, games: 1 })).toBe("Suspended, 1 game");
     expect(outText({ why: "Suspended", back: null, games: null })).toBe("Suspended");
+  });
+});
+
+describe("columnsOf", () => {
+  it("puts the club's European games between its league weeks by date, since the first week shown unless the whole season", () => {
+    const weeks = [{ at: "2026-09-05T13:30:00+00:00", week: 1 }, { at: "2026-09-12T13:30:00+00:00", week: 2 }];
+    const cups = [{ date: "2026-08-20T18:00:00+00:00" }, { date: "2026-09-10T19:00:00+00:00" }, { date: "2026-09-17T19:00:00+00:00" }];
+    expect(columnsOf(weeks, cups, false)).toEqual([{ week: 1 }, { cup: 1 }, { week: 2 }, { cup: 2 }]);
+    expect(columnsOf(weeks, cups, true)).toEqual([{ cup: 0 }, { week: 1 }, { cup: 1 }, { week: 2 }, { cup: 2 }]);
+    expect(columnsOf(weeks, [], false)).toEqual([{ week: 1 }, { week: 2 }]);
   });
 });

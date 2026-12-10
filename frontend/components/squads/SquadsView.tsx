@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import {
   SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, outText, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
-  type Fixture, type Out, type Period, periodWeeks, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
+  type Fixture, type Out, type Period, periodWeeks, columnsOf, CUPS, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
 import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
@@ -472,6 +472,15 @@ export function OutPill({ out }: { out: Out }) {
   return <span className="sq-out" title={outText(out)}><i aria-hidden="true">+</i>{out.why === "Suspended" ? "Suspended" : "Injured"}</span>;
 }
 
+/** One game of one player: started in his score's colours, came on outlined, did not play, or no game that week. */
+function Cell({ s, score, mins }: { s: string; score: number; mins: number }) {
+  const c = scoreColour(score);
+  if (s === "S") return <span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
+  if (s === "x") return <span className="cell off" role="img" aria-label="no game this week" />;
+  if (s === "B") return <span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
+  return <span className="cell dnp" role="img" aria-label="did not play" />;
+}
+
 function OutDot({ out }: { out: Out | null }) {
   return out ? <span className="sq-out-dot" role="img" aria-label={outText(out)} title={outText(out)}>+</span> : null;
 }
@@ -599,7 +608,9 @@ function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
   const missing = cards.filter((s) => !club.players[s]).map((s) => now.players[s]?.name ?? s);
   const all = weeksOf(club);
   const weeks = periodWeeks(all, period);
-  const n = weeks.length;
+  // the club's European games sit between its league weeks (owner, 10 Dec 2026); they never count for Pro or the Arena
+  const cols = columnsOf(weeks.map((w) => ({ at: club.games[w[0]!]!.date, week: w })), club.europe, period === "season");
+  const n = cols.length;
   const options: [Period, string][] = start
     ? [["5", "Last 5"], ["10", "Last 10"], ["season", "Last season"]]
     : [["5", "Last 5"], ["10", "Last 10"], ["season", "This season"], ["last", "Last season"]];
@@ -627,7 +638,19 @@ function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
           <thead>
             <tr>
               <th scope="col"><span className="sq-sr">Player</span></th>
-              {weeks.map((w) => {
+              {cols.map((col) => {
+                if ("cup" in col) {
+                  const g = club.europe[col.cup]!;
+                  return (
+                    <th scope="col" key={g.id} className="cup" aria-label={`${CUPS[g.comp]?.[0] ?? "Europe"}, ${g.home ? "home to" : "away at"} ${g.opponent}, ${day(g.date)}`}>
+                      <i className="sq-comp" data-comp={g.comp}>{CUPS[g.comp]?.[1] ?? "UEFA"}</i>
+                      <SorareImage src={g.crest} width={22} height={22} />
+                      <b>{oppCode(g.opponent)}</b>
+                      <span>{g.home ? "H" : "A"} · {day(g.date)}</span>
+                    </th>
+                  );
+                }
+                const w = col.week;
                 const gs = w.map((i) => club.games[i]!);
                 const label = gs.map((g) => (g.opponent ? `${g.club && g.club !== "both" ? `${g.club} ` : ""}${g.home ? "home to" : "away at"} ${g.opponent}` : `round ${g.id.slice(1)}`)).join(" and ");
                 return (
@@ -652,8 +675,9 @@ function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
           <tbody>
             <tr className="sq-five">
               <th scope="row">Five starters</th>
-              {weeks.map((w, k) => {
-                const ok = w.some(fiveIn);
+              {cols.map((col, k) => {
+                if ("cup" in col) return <td key={k} className="cup" />;
+                const ok = col.week.some(fiveIn);
                 return <td key={k}><i role="img" data-ok={ok ? "" : undefined} aria-label={ok ? "five starters" : "no five"} /></td>;
               })}
             </tr>
@@ -665,14 +689,13 @@ function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
                 ...rows.map(([slug, p]) => (
                   <tr key={slug}>
                     <th scope="row">{shortName(p.name)}<OutDot out={now.players[slug]?.out ?? null} /></th>
-                    {weeks.map((w, k) => {
-                      const i = hisGame(p, w);
-                      const s = p.played[i];
-                      const c = scoreColour(p.scores[i] ?? 0);
-                      if (s === "S") return <td key={k}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}><b>{Math.round(p.scores[i]!)}</b><small>{p.mins[i]}′</small></span></td>;
-                      if (s === "x") return <td key={k}><span className="cell off" role="img" aria-label="no game this week" /></td>;
-                      if (s === "B") return <td key={k}><span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}><b>{Math.round(p.scores[i]!)}</b><small>{p.mins[i]}′</small></span></td>;
-                      return <td key={k}><span className="cell dnp" role="img" aria-label="did not play" /></td>;
+                    {cols.map((col, k) => {
+                      if ("cup" in col) {
+                        const j = col.cup;
+                        return <td key={k} className="cup"><Cell s={p.eu?.played[j] ?? "-"} score={p.eu?.scores[j] ?? 0} mins={p.eu?.mins[j] ?? 0} /></td>;
+                      }
+                      const i = hisGame(p, col.week);
+                      return <td key={k}><Cell s={p.played[i] ?? "-"} score={p.scores[i] ?? 0} mins={p.mins[i] ?? 0} /></td>;
                     })}
                   </tr>
                 )),

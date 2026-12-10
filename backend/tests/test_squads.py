@@ -614,3 +614,53 @@ def test_any_clubs_scores_a_team_on_its_median_five_not_the_luckiest():
     assert cov == 1.0
     assert round(median, 1) == round(sum(v for v in s["median"] if v is not None) / 6, 1)
     assert median < squads._score(c, team, squads.CAPTAIN)[0]  # game one's best five flatters it, its median does not
+
+
+def test_a_clubs_european_games_show_beside_its_league_games_but_never_count_for_pro():
+    # the owner, 10 Dec 2026: "Add the european games if they have". Each European game of the club this season, with
+    # who started, came on or did not play, his score and minutes; Pro and the Arena still count league games only.
+    rows = base_rows()
+    games = {m["slug"]: games_for("Club A", plays) for m, plays in rows}
+
+    def cup(i: int, slug: str, started: bool, score: float, mins: int, comp: str = "uefa-europa-league") -> dict:
+        return {
+            "game_id": f"Game:cup:{i}",
+            "date": datetime(2026, 9, 4 + 7 * i, tzinfo=UTC),
+            "competition": comp,
+            "home": "Club A" if i == 0 else "Away FC",
+            "away": "Away FC" if i == 0 else "Club A",
+            "status": "FINAL",
+            "started": started,
+            "played": mins > 0,
+            "mins": mins,
+            "score": score,
+            "sofix_x": None,
+        }
+
+    games["keeper"] += [cup(0, "keeper", True, 61.0, 90), cup(1, "keeper", True, 44.0, 90)]
+    games["back"] += [cup(1, "back", False, 33.0, 20)]
+    # another club's European game (a player who moved in the summer) and an unfinished one are left out
+    games["mid"] += [{**cup(2, "mid", True, 70.0, 90), "home": "Old Club", "away": "Away FC"}]
+    games["striker"] += [{**cup(3, "striker", False, 0.0, 0), "status": "PENDING"}]
+    c = squads.club("Club A", [m for m, _ in rows], games, LEAGUE, NOW, owned=frozenset(), art={})
+    assert [g["id"] for g in c.europe] == ["Game:cup:0", "Game:cup:1"]
+    assert c.europe[0] | {"date": None} == {
+        "id": "Game:cup:0",
+        "date": None,
+        "comp": "uefa-europa-league",
+        "home": True,
+        "opponent": "Away FC",
+    }
+    out = squads._player_out(c.players["keeper"])
+    assert out["eu"] == {"played": "SS", "scores": [61.0, 44.0], "mins": [90, 90]}
+    assert squads._player_out(c.players["back"])["eu"] == {"played": "-B", "scores": [0.0, 33.0], "mins": [0, 20]}
+    assert len(c.games) == 6 and c.players["keeper"].scores.tolist() == [50.0] * 6  # league only, as before
+    # Sorare's crest of the opponent goes on each European game; a club with none publishes no "eu" at all
+    block = squads.club_block(c, None, squads.CAPTAIN)
+    squads.dress_europe([c], {"Game:cup:0": {"Club A": "crest:a", "Away FC": "crest:away"}})
+    assert c.europe[0]["crest"] == "crest:away" and c.europe[1]["crest"] is None
+    assert block["europe"] == c.europe
+    plain = club_of(base_rows())
+    assert "europe" not in squads.club_block(plain, None, squads.CAPTAIN)
+    assert "eu" not in squads._player_out(plain.players["keeper"])
+    assert 'game(id: "cup:0")' in squads.GAME_ART.format(a="g0", id="cup:0")

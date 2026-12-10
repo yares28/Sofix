@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { laneKey, ladder, prize, readable, within, type Target } from "../lib/squads";
+import { laneKey, ladder, prize, readable, shortName, within, type Target } from "../lib/squads";
 import fixture from "./fixtures/squads-response.json";
 import startFixture from "./fixtures/squads-start-response.json";
 import pairFixture from "./fixtures/squads-pair-response.json";
@@ -161,6 +161,27 @@ test("a card swaps for another at its position: the team's price and score follo
   await expect(page.getByRole("region", { name: "The team" }).locator("li[data-swapped]")).toHaveCount(0);
 });
 
+test("the club's European games sit between its gameweeks, named, with each player's score and minutes, and never in the five starters", async ({ page }) => {
+  await page.goto("/squads?club=Celta%20de%20Vigo&played=season");
+  const strip = page.getByRole("region", { name: "Who played, by gameweek" });
+  const cups = strip.locator("thead th.cup");
+  await expect(cups).toHaveCount(celta.europe.length);
+  await expect(cups.first()).toHaveAttribute("aria-label", /^Europa League, home to PAOK, /);
+  await expect(cups.first().locator(".sq-comp")).toHaveText("UEL");
+  // in date order: the September game sits after the gameweeks before it
+  const labels = await strip.locator("thead th").evaluateAll((ths) => ths.map((th) => th.className));
+  const before = celta.games.filter((g) => g.date < celta.europe[0]!.date).length;
+  expect(labels[before + 1]).toBe("cup");
+  await expect(page.locator(".sq-five td.cup")).toHaveCount(celta.europe.length);
+  const p = teamAt(null, 0.9, true)!.cards.map((s) => celta.players[s]!).find((q) => q.eu?.played === "BS")!;
+  const row = strip.locator("tbody tr").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${shortName(p.name)}`) }) });
+  await expect(row.locator("td.cup .cell")).toHaveText(["3320′", "7290′"]);
+  await expect(row.locator("td.cup .cell").first()).toHaveAttribute("aria-label", "came on for 20 minutes, 33");
+  // the last five gameweeks keep the European game among them, not the one before
+  await page.getByRole("combobox", { name: "Gameweeks shown" }).selectOption("5");
+  await expect(cups).toHaveCount(1);
+});
+
 test("an injured player stays in the team, marked on his card, in Who played and in his summary with Sorare's word", async ({ page }) => {
   await page.goto("/squads?club=Celta%20de%20Vigo");
   const [slug, p] = Object.entries(celta.players).find(([, q]) => q.out)!;
@@ -214,17 +235,19 @@ test("who played shows each game's starters and who came on, each with his score
   const team = teamAt(null, 0.9, true)!;
   const strip = page.getByRole("region", { name: "Who played, by game" });
   const period = page.getByRole("combobox", { name: "Gameweeks shown" });
+  // the last k gameweeks, with the club's European games since the first of them
+  const shown = (k: number) => k + 1 + celta.europe.filter((g) => g.date >= celta.games[celta.games.length - k]!.date).length;
   await expect(period).toHaveValue("5"); // owner, 10 Dec 2026: not every gameweek unless asked
-  await expect(strip.locator("thead th")).toHaveCount(6);
+  await expect(strip.locator("thead th")).toHaveCount(shown(5));
   await period.selectOption("10");
-  await expect(strip.locator("thead th")).toHaveCount(Math.min(10, celta.games.length) + 1);
+  await expect(strip.locator("thead th")).toHaveCount(shown(Math.min(10, celta.games.length)));
   await expect(page).toHaveURL(/played=10/);
   await period.selectOption("last"); // the start-of-season block's games: each player's own last season
   await expect(page).toHaveURL(/played=last/);
   await expect(page.getByText("Reading last season…")).toBeHidden();
   await expect(period).toHaveValue("last");
   await period.selectOption("season");
-  await expect(strip.locator("thead th")).toHaveCount(celta.games.length + 1);
+  await expect(strip.locator("thead th")).toHaveCount(celta.games.length + celta.europe.length + 1);
   const keeper = team.cards.map((s) => [s, celta.players[s]!] as const).find(([, p]) => p.pos === "GK")!;
   const g = keeper[1].played.indexOf("S");
   await expect(strip.getByLabel(`started, ${keeper[1].mins[g]} minutes, ${Math.round(keeper[1].scores[g]!)}`).first()).toHaveText(`${Math.round(keeper[1].scores[g]!)}${keeper[1].mins[g]}′`);

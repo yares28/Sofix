@@ -890,7 +890,9 @@ the target (owner, 10 Dec 2026). The club picker
 ranks every club for that budget (ring: games its best five topped the first Pro step; price; PRO or ARENA). The club's page shows
 the price, its cards by position, "What more money buys" (the best score a game for each budget), "Who played" (each game: started
 in his score's colours or came on outlined, each with his score and minutes, or did not play; its dropdown shows the last 5
-gameweeks, the last 10, this season or last season, the gameweek row staying on screen while it scrolls; 10 Dec 2026). A player
+gameweeks, the last 10, this season or last season, the gameweek row staying on screen while it scrolls; the club's European
+games this season sit between the gameweeks by date, on a faint band named UCL, UEL or UECL, and never count for Pro, the
+Arena or the five-starters line; 10 Dec 2026). A player
 Sorare lists as injured or suspended stays in the team and is marked: a red pill on his card with Sorare's word and return date
 under it, a red dot in Who played and a line in his summary (owner: "Mark, keep them", 10 Dec 2026). The page also shows the season replayed in Pro (the board's steps
 cleared and won) or the Arena (the weeks a prize was reached), by the best, median or average five in hindsight or by Sofix's xS

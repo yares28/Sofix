@@ -42,6 +42,8 @@ const player = z.object({
   played: z.string(), scores: z.array(z.number()), mins: z.array(z.number()),
   // Sorare's open injury or ban today (10 Dec 2026): marked on the page, never left out of the pick
   out: z.object({ why: z.string(), back: z.string().nullable(), games: z.number().int().nullable() }).nullable().default(null),
+  // his club's European games (`europe`), shown in Who played only: S started, B came on, - did not play
+  eu: z.object({ played: z.string(), scores: z.array(z.number()), mins: z.array(z.number().int()) }).nullable().default(null),
 });
 // The one classic card a team buys (Sorare lets an in-season lineup take one): for the full price, and with your cards counted.
 const classicOf = { classic: z.string().nullable().default(null), classicToBuy: z.string().nullable().default(null) };
@@ -74,6 +76,11 @@ const club = z.object({
   rounds: z.array(z.number().int()).optional(), // two clubs: each game's round
   clubs: z.array(z.object({ club: z.string(), crest: z.string().nullable(), run: z.array(fixture).default([]) })).optional(),
   run: z.array(fixture).default([]),
+  // its finished European games this season (owner, 10 Dec 2026): Who played shows them; Pro and the Arena never count them
+  europe: z.array(z.object({
+    id: z.string(), date: z.string(), comp: z.string(), home: z.boolean(), opponent: z.string(),
+    crest: z.string().nullable().default(null),
+  })).default([]),
   newcomers: z.array(z.object({ slug: z.string(), name: z.string(), pos: z.string(), art: z.string().nullable() })).default([]),
   promoted: z.boolean().default(false),
 });
@@ -405,6 +412,22 @@ export const sortOf = (raw: string | undefined): Sort => SORTS.find((x) => x.val
 /** Who played's gameweeks (owner, 10 Dec 2026): the last 5 (the default), the last 10, the whole season, or last season. */
 export type Period = "5" | "10" | "season" | "last";
 export const periodOf = (raw: string | undefined): Period => (raw === "10" || raw === "season" || raw === "last" ? raw : "5");
+/** UEFA's competitions by name and short name (Sorare's picture of each is the same EU flag, read 10 Dec 2026). */
+export const CUPS: Record<string, [string, string]> = {
+  "uefa-champions-league": ["Champions League", "UCL"], "uefa-europa-league": ["Europa League", "UEL"],
+  "uefa-europa-conference-league": ["Conference League", "UECL"],
+};
+
+/** Who played's columns, oldest first: its league weeks and, between them, the club's European games since the first
+ * week shown (all of them for a whole season). `at` is each week's first game's date. */
+export function columnsOf<W>(weeks: { at: string; week: W }[], cups: { date: string }[], all: boolean): ({ week: W } | { cup: number })[] {
+  const from = all ? "" : weeks[0]?.at ?? "";
+  return [
+    ...weeks.map((w) => ({ at: w.at, col: { week: w.week } })),
+    ...cups.flatMap((g, cup) => (g.date >= from ? [{ at: g.date, col: { cup } }] : [])),
+  ].sort((a, b) => a.at.localeCompare(b.at)).map((x) => x.col);
+}
+
 /** The weeks a period shows, oldest first: the last 5 or 10, else all of them. */
 export const periodWeeks = <T,>(weeks: T[], period: Period): T[] => (period === "5" || period === "10" ? weeks.slice(-Number(period)) : weeks);
 

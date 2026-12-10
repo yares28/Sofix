@@ -324,6 +324,15 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-strip .cell.on { background: var(--surface); color: var(--ink); }
 .sq-strip .cell.dnp { background: var(--hover); box-shadow: none; }
 .sq-strip .cell.dnp::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
+/* the club's European games: a faint band down the column, the competition named on top in UEFA's colour */
+.sq-strip { --sq-cup: color-mix(in srgb, #2b4fd6 6%, var(--surface)); }
+.sq-strip .cup { background: var(--sq-cup); box-shadow: 0 0 0 2px var(--sq-cup); }
+.sq-strip thead th.cup { background: var(--sq-cup); border-radius: 10px 10px 0 0; padding-top: 6px; }
+.sq-strip tbody tr:last-child td.cup { border-radius: 0 0 10px 10px; }
+.sq-strip tbody tr:last-child :is(td, th) { padding-bottom: 0; } /* the band ends with the last row (globals pad it) */
+.sq-strip thead th .sq-comp { display: block; margin: 0 0 3px; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #1d2b78; }
+.sq-strip thead th .sq-comp[data-comp="uefa-europa-league"] { color: #b94a0c; }
+.sq-strip thead th .sq-comp[data-comp="uefa-europa-conference-league"] { color: #0d7a3c; }
 /* two clubs: the other club's game is no game of his */
 .sq-strip .cell.off { background: transparent; box-shadow: none; border: 0; animation: none; }
 .sq-strip thead th .sq-vs { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 2px; }

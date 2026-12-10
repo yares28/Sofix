@@ -960,14 +960,14 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-09",
-        "note": "9 Dec 2026: the job now passes card art to the European player blocks (pictures only; selection unchanged)",
+        "date": "2026-12-10",
+        "note": "jobs/sorare.py: only the Squads publish now reuses the due decision of its price read; Play selection untouched",
         "files": {
           "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "71c9106ad1fd597ec1f47738834d8053568486635a921e2597c4abb8b229eb06",
+          "backend/app/jobs/sorare.py": "75d35f04754d335061d242d6c253cb682fca64ea699441a80b4f363d65e3c480",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
           "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
         }

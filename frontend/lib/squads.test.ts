@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANY, choice, customTeam, ladder, ranked, readable, tier, within, type Tile } from "./squads";
+import { ANY, budgetOf, choice, customTeam, ladder, ranked, readable, tier, within, type Tile } from "./squads";
 import fixture from "../e2e/fixtures/squads-response.json";
 import pairFixture from "../e2e/fixtures/squads-pair-response.json";
 
@@ -79,6 +79,25 @@ describe("choice and ranked", () => {
       tile("Same", [{ from: 9, toBuy: 9, full: 9, over: 5 }]),
     ], s).map((x) => x.tile.club);
     expect(order).toEqual(["Best", "Same", "Cheap", "Over"]);
+  });
+  it("with no budget, every club shows its cheapest team at the target", () => {
+    const t = tile("A", [{ from: 20, toBuy: 20, full: 35, over: 4 }, { from: 60, toBuy: 60, full: 70, over: 9 }]);
+    expect(choice(t, { ...s, budget: null })).toMatchObject({ mode: "pro", price: 20, entry: { id: 0 } });
+    expect(choice(t, { ...s, budget: null, mine: false })).toMatchObject({ mode: "pro", price: 35 });
+    expect(budgetOf(undefined)).toBeNull();
+    expect(budgetOf("")).toBeNull();
+    expect(budgetOf("42")).toBe(42);
+  });
+  it("a club with no team at the target shows the best coverage below it, after the clubs that reach it", () => {
+    // Bayern, 10 Dec 2026: no buyable forward started two of twelve games, so no team fields five in 90% of them
+    const bayern = tile("Bayern", []);
+    bayern.pro["0.8"] = { full: [], owned: [{ id: 7, from: 185, toBuy: 185, full: 185, over: 9, mean: 400, cov: 0.83 }] };
+    bayern.pro["0.7"] = { full: [], owned: [{ id: 6, from: 147, toBuy: 147, full: 147, over: 8, mean: 390, cov: 0.75 }] };
+    expect(choice(bayern, { ...s, budget: null })).toMatchObject({ mode: "short", lane: "0.8", price: 185, entry: { cov: 0.83 } });
+    expect(choice(bayern, { ...s, budget: 150 })).toMatchObject({ mode: "short", lane: "0.7", price: 147 });
+    expect(choice(bayern, s)).toMatchObject({ mode: "none" });
+    const order = ranked([bayern, tile("Fits", [{ from: 29, toBuy: 29, full: 29, over: 1 }])], { ...s, budget: null }).map((x) => x.tile.club);
+    expect(order).toEqual(["Fits", "Bayern"]);
   });
   it("at the start of season, a club with no team at the target shows the best team inside the budget with its coverage, after those that reach it", () => {
     const short = tile("Short", [{ from: 50, toBuy: 50, full: 50, over: 2 }]);

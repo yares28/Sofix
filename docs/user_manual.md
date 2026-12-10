@@ -882,7 +882,9 @@ lists it, in euros, pounds, dollars or ETH (converted at Sorare's rates, 17 Nov 
 Sorare's market value for that player, marked "est." on the gallery. This page does not see market credits: the gallery does. A card with neither is left out and counted.
 
 **Squads** (`/squads`, the Gallery's fifth view, 24 Nov 2026) is what a club team that plays every week costs. Pick a league, a
-budget, how often the team must field five starters (70-100%) and whether your cards count (free when they do). The club picker
+budget (optional since 10 Dec 2026: left empty, each club shows its cheapest team), how often the team must field five starters
+(70-100%) and whether your cards count (free when they do). A club no team of which reaches that share (Bayern, when no forward
+with a card on sale started two of twelve games) shows the best share below it, with a note on its page. The club picker
 ranks every club for that budget (ring: games its best five topped the first Pro step; price; PRO or ARENA). The club's page shows
 the price, its cards by position, "What more money buys" (the best score a game for each budget), "Who played" (each game: started
 with his score in Sorare's colours, came on with his minutes, or did not play) and the season replayed in Pro (the board's steps
@@ -890,7 +892,7 @@ cleared and won) or the Arena (the weeks a prize was reached), by the best, medi
 before kickoff. The team is the best real score inside the budget, not the cheapest (plans/squad-prices.md); the refresh works it out
 once a day (read models `squads:LALIGA`, `squads:PL`, `squads:BL1`, `squads:FL1`). The address keeps league, club, budget, target
 and cards. Prices are what the cards cost now: the cheapest listed Limited card, or Sorare's market value marked "est." when none
-is listed. A team may hold one classic card (Sorare allows one per in-season lineup), the one that saves most, tagged "Classic";
+is listed (until 10 Dec 2026 every card was "est.": the refresh asked Sorare for 600 players at a time and it takes 100). A team may hold one classic card (Sorare allows one per in-season lineup), the one that saves most, tagged "Classic";
 a classic card of yours fills that place for nothing. Each day's prices are kept (`squad_prices:<code>`). Tap a point on the curve
 to see the team at that price. **Season: Start of season** picks each team as you would before the first game:
 - **The record:** every player at the club now counts with his own games of last season's 38 rounds, at whichever club he played

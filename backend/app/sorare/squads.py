@@ -91,8 +91,8 @@ PRICE_QUERY = (
 )
 """One `players(slugs:)` root (Sorare refuses a root field twice): each player's cheapest listed in-season and classic Limited
 card and his in-season market value. A player costs about 40 of the complexity a question may have: 500 without a key, 30000
-with one (read 24 Nov 2026)."""
-PRICE_BATCH = (12, 600)
+with one (read 24 Nov 2026), and `players(slugs:)` takes at most 100 slugs ("slugs is too long", read 10 Dec 2026)."""
+PRICE_BATCH = (12, 100)
 
 Price = dict[str, float | None]  # in: listed in-season euros, inEst: in-season market value, cl: listed classic euros
 

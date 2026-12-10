@@ -146,17 +146,20 @@ export const targetOf = (raw: string | undefined): Target => {
   const n = Number(raw) / 100;
   return TARGETS.find((t) => Math.abs(t - n) < 1e-9) ?? 0.9;
 };
-export const budgetOf = (raw: string | undefined): number => {
+/** The budget in the address, or null for none (the default since 10 Dec 2026: every club shows its cheapest team). */
+export const budgetOf = (raw: string | undefined): number | null => {
   const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 5000) : 40;
+  return raw && Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 5000) : null;
 };
 /** The start-of-season lane of the best team inside a budget whatever its coverage (shown when none reaches the target). */
 export const ANY = "0.0";
 /** A lane key the block uses for a target ("0.9", "1.0"). */
 export const laneKey = (t: Target) => (t === 1 ? "1.0" : String(t));
 
-/** The frontier entry a budget buys: the last whose budget fits, or none when even the cheapest does not. */
-export function within(lane: Entry[] | undefined, budget: number): Entry | null {
+/** The frontier entry a budget buys: the last whose budget fits, or none when even the cheapest does not; with no budget,
+ * the cheapest. */
+export function within(lane: Entry[] | undefined, budget: number | null): Entry | null {
+  if (budget === null) return lane?.[0] ?? null;
   let out: Entry | null = null;
   for (const e of lane ?? []) if (e.from <= budget + 1e-9) out = e;
   return out;
@@ -357,11 +360,12 @@ export type SquadsPage = {
   club: SquadClub | null;
 };
 
-export type Settings = { budget: number; target: Target; mine: boolean };
+export type Settings = { budget: number | null; target: Target; mine: boolean };
 export type Choice =
   | { mode: "pro"; entry: TileEntry; price: number }
   | { mode: "arena"; entry: ArenaEntry; price: number }
-  | { mode: "short"; entry: TileEntry; price: number } // start of season: the best team inside the budget, below the target
+  // no team reaches the target inside the budget: the best coverage a lower target's lane buys (`lane`, its key)
+  | { mode: "short"; entry: TileEntry; price: number; lane: string }
   | { mode: "none"; cheapest: number | null };
 
 /** What a club offers at these settings: the Arena seven when it fields all five starters often enough, else the Pro team. */
@@ -371,8 +375,12 @@ export function choice(t: Tile, s: Settings): Choice {
   const arena = within(t.arena[lane], s.budget) as ArenaEntry | null;
   if (arena && arena.started >= s.target - 1e-9 && (!pro || arena.toBuy <= pro.toBuy)) return { mode: "arena", entry: arena, price: s.mine ? arena.toBuy : arena.full };
   if (pro) return { mode: "pro", entry: pro, price: s.mine ? pro.toBuy : pro.full };
-  const short = within(t.pro[ANY]?.[lane], s.budget) as TileEntry | null;
-  if (short) return { mode: "short", entry: short, price: s.mine ? short.toBuy : short.full };
+  // the highest coverage below the target that the budget buys (Bayern: no buyable forward started 2 of 12 games), then the
+  // start of season's best team whatever its coverage
+  for (const key of [...TARGETS.filter((x) => x < s.target).reverse().map(laneKey), ANY]) {
+    const short = within(t.pro[key]?.[lane], s.budget) as TileEntry | null;
+    if (short) return { mode: "short", entry: short, price: s.mine ? short.toBuy : short.full, lane: key };
+  }
   const first = t.pro[laneKey(s.target)]?.[lane]?.[0];
   return { mode: "none", cheapest: first ? (s.mine ? first.toBuy : first.full) : null };
 }

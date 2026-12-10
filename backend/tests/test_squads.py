@@ -225,6 +225,22 @@ def test_buy_now_prices_are_the_cheapest_listings_in_euros_and_the_market_value_
     assert out["alonso"] == {"in": 2.0, "inEst": 4.09, "cl": None}  # $2.20 at Sorare's rates; no classic listed
 
 
+def test_every_player_is_priced_with_a_key_since_sorare_takes_100_slugs_a_question():
+    # Sorare answers "slugs is too long (maximum is 100)" (read 10 Dec 2026): 600 a question priced nobody, ever.
+    class Keyed:
+        api_key = "key"
+
+        def query(self, query: str, variables: dict[str, list[str]]) -> dict[str, object]:
+            if len(variables["s"]) > 100:
+                raise squads.SorareError("slugs is too long (maximum is 100)")
+            return {
+                "players": [{"slug": s, "ins": offer(100), "cla": None, "commonPlayer": None} for s in variables["s"]]
+            }
+
+    out = squads.prices(Keyed(), [f"p{i}" for i in range(250)])  # type: ignore[arg-type]
+    assert len(out) == 250 and all(p["in"] == 1.0 for p in out.values())
+
+
 def test_the_team_costs_what_its_cards_are_listed_at_and_falls_back_to_the_market_value():
     rows = base_rows()
     prices = {"keeper": {"in": 1.0, "inEst": 5.0, "cl": None}, "back": {"in": None, "inEst": 3.0, "cl": None}}

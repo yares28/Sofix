@@ -1055,7 +1055,8 @@ def run(
     if bars is not None:
         optional(db, failed, "reward bars", lambda: put(db, reward_bars.KEY, bars, now), None)
     # Squads: what a club team that plays every week costs, per league (plans/squad-prices.md). Once a day, not near a lock.
-    if not quick and squads.due(db, now):
+    # the prices were read only if Squads was due when they were: asking again now could publish it with none
+    if squads_due:
         squads_made = optional(
             db,
             failed,

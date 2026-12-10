@@ -11,7 +11,7 @@ import { offline, resetBackend, smallText } from "./helpers";
 // backend/app/sorare/squads.py). Every number below is read from the fixture: nothing is worked out again but the budget's pick.
 const block = readable(fixture.data)!;
 const celta = block.clubs.find((c) => c.club === "Celta de Vigo")!;
-const teamAt = (budget: number, target: Target, mine: boolean) => {
+const teamAt = (budget: number | null, target: Target, mine: boolean) => {
   const lane = celta.pro[laneKey(target)]![mine ? "owned" : "full"];
   const entry = within(lane, budget);
   return entry ? celta.teams.find((t) => t.id === entry.id)! : null;
@@ -27,7 +27,7 @@ test.beforeEach(async ({ page, request }) => {
 test("the picker lists every club for the budget, 12 a page, and a club opens with its team's price", async ({ page }) => {
   await page.goto("/squads");
   await expect(page.getByRole("link", { name: "Squads", exact: true })).toHaveAttribute("aria-current", "page");
-  const picker = page.getByRole("region", { name: "Clubs for €40" });
+  const picker = page.getByRole("region", { name: "Clubs", exact: true });
   await expect(picker.getByRole("listitem")).toHaveCount(12);
   // the club the page opens on is the picker's first, marked as the one shown
   const first = picker.getByRole("link").first();
@@ -38,7 +38,7 @@ test("the picker lists every club for the budget, 12 a page, and a club opens wi
 
   await page.goto("/squads?club=Celta%20de%20Vigo");
   await expect(page.getByRole("heading", { level: 1, name: "Celta de Vigo" })).toBeVisible();
-  const team = teamAt(40, 0.9, true)!;
+  const team = teamAt(null, 0.9, true)!;
   await expect(page.locator(".sq-price")).toHaveText(price(team.toBuy));
   await expect(page.locator(".sq-price-side")).toContainText(`${team.cards.length} cards`);
   const owned = team.cards.filter((s) => celta.players[s]!.owned).length;
@@ -60,6 +60,9 @@ test("the budget, the coverage target and your cards pick the team from the publ
   await page.getByRole("button", { name: `Set €${Math.ceil(toBuy)}` }).click();
   await expect(page.locator(".sq-price")).toHaveText(price(teamAt(Math.ceil(toBuy), 0.9, true)!.toBuy));
 
+  await budget.fill("");
+  await expect(page).not.toHaveURL(/budget=/);
+  await expect(page.locator(".sq-price")).toHaveText(price(teamAt(null, 0.9, true)!.toBuy)); // no budget: the cheapest team
   await budget.fill("60");
   await page.getByRole("group", { name: "Five starters in this share of games" }).getByRole("button", { name: "100%" }).click();
   await expect(page.locator(".sq-price")).toHaveText(price(teamAt(60, 1, true)!.toBuy));
@@ -83,7 +86,7 @@ test("a point on the money curve opens its team, and a card with nothing listed 
 test("the start of season picks each team from last season's record, shows how it did this season, who came from where and who is new", async ({ page }) => {
   const start = readable(startFixture.data)!;
   const cel = start.clubs.find((c) => c.club === "Celta de Vigo")!;
-  const entry = within(cel.pro["0.9"]!.owned, 40)!;
+  const entry = within(cel.pro["0.9"]!.owned, null)!;
   const team = cel.teams.find((t) => t.id === entry.id)!;
   await page.goto("/squads?club=Celta%20de%20Vigo&season=start");
   await expect(page.getByRole("heading", { level: 1, name: "Celta de Vigo" })).toBeVisible();
@@ -94,7 +97,7 @@ test("the start of season picks each team from last season's record, shows how i
   await expect(page.getByRole("region", { name: "The team" }).getByText(`from ${moved.from}`).first()).toBeVisible();
   await expect(page.getByRole("region", { name: /^New to LaLiga/ }).locator("li")).toHaveCount(cel.newcomers.length);
   // a club with no team at the target shows the coverage the budget buys; a promoted club says NEW
-  const picker = page.getByRole("region", { name: "Clubs for €40" });
+  const picker = page.getByRole("region", { name: "Clubs", exact: true });
   await expect(picker.getByRole("link", { name: /^Elche, .*five starters in \d+% of last season's rounds$/ })).toBeVisible();
   await expect(picker.getByRole("link", { name: /^Deportivo La Coruña, new to the league/ })).toContainText("NEW");
   const axe = await new AxeBuilder({ page }).include("main").analyze();
@@ -109,7 +112,7 @@ test("two clubs: pairs ranked by what their Pro board won, one team from both, e
   const pair = readable(pairFixture.data)!.clubs[0]!;
   const entry = within(pair.pro["0.9"]!.owned, 40)!;
   const team = pair.teams.find((t) => t.id === entry.id)!;
-  await page.goto("/squads?team=two");
+  await page.goto("/squads?team=two&budget=40"); // the pair whose board won most inside €40
   await expect(page.getByRole("heading", { level: 1, name: "Deportivo Alavés + Racing Santander" })).toBeVisible();
   const picker = page.getByRole("region", { name: "Clubs for €40" });
   await expect(picker.getByRole("listitem")).toHaveCount(12);
@@ -131,7 +134,7 @@ test("two clubs: pairs ranked by what their Pro board won, one team from both, e
 
 test("a card swaps for another at its position: the team's price and score follow, and one tap brings the best team back", async ({ page }) => {
   await page.goto("/squads?club=Celta%20de%20Vigo");
-  const team = teamAt(40, 0.9, true)!;
+  const team = teamAt(null, 0.9, true)!;
   const price0 = price(team.toBuy);
   await expect(page.locator(".sq-price")).toHaveText(price0);
   const defender = team.cards.find((s) => celta.players[s]!.pos === "DEF")!;
@@ -149,7 +152,7 @@ test("a card swaps for another at its position: the team's price and score follo
 test("any clubs: the league's one best team, any five of a matchday in one lineup, each card with its club", async ({ page }) => {
   const anyBlock = readable(anyFixture.data)!;
   const pool = anyBlock.clubs[0]!;
-  const team = pool.teams.find((t) => t.id === within(pool.pro["0.9"]!.owned, 40)!.id)!;
+  const team = pool.teams.find((t) => t.id === within(pool.pro["0.9"]!.owned, null)!.id)!;
   await page.goto("/squads?team=any");
   await expect(page.getByRole("heading", { level: 1, name: "Any clubs, LaLiga" })).toBeVisible();
   await expect(page.locator(".sq-picker")).toHaveCount(0); // one team a league: nothing to pick
@@ -163,7 +166,7 @@ test("any clubs: the league's one best team, any five of a matchday in one lineu
 
 test("who played shows each game's starters with their score, who came on with his minutes, and the five-starters line", async ({ page }) => {
   await page.goto("/squads?club=Celta%20de%20Vigo");
-  const team = teamAt(40, 0.9, true)!;
+  const team = teamAt(null, 0.9, true)!;
   const strip = page.getByRole("region", { name: "Who played, by game" });
   await expect(strip.locator("thead th")).toHaveCount(celta.games.length + 1);
   const keeper = team.cards.map((s) => [s, celta.players[s]!] as const).find(([, p]) => p.pos === "GK")!;
@@ -177,7 +180,7 @@ test("who played shows each game's starters with their score, who came on with h
 
 test("the season replay: Pro steps on the board, the Arena's prizes, and Sofix's pick before kickoff", async ({ page }) => {
   await page.goto("/squads?club=Celta%20de%20Vigo");
-  const team = teamAt(40, 0.9, true)!;
+  const team = teamAt(null, 0.9, true)!;
   const replay = page.getByRole("region", { name: "Pro or Arena, played all season" });
   const lad = ladder(team.best.map((v) => [v]), block.board!);
   await expect(replay.locator(".sq-sum > b")).toHaveText(String(lad.clears));

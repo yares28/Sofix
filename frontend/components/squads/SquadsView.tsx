@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import {
-  ANY, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
+  choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
   type Fixture, type Season, type Settings, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
 import CardArt from "../cards/CardArt";
@@ -36,7 +36,8 @@ function useCents(target: number): number {
 
 /** The page's address: league, team (one club, or two and the pair), season, budget, target and your cards. */
 function href(code: string, club: string | null, s: Settings, season: Season, team: TeamMode = "one", pair?: string) {
-  const q = new URLSearchParams({ league: code, budget: String(s.budget), cover: String(Math.round(s.target * 100)) });
+  const q = new URLSearchParams({ league: code, cover: String(Math.round(s.target * 100)) });
+  if (s.budget !== null) q.set("budget", String(s.budget));
   if (team === "two") {
     q.set("team", "two");
     if (pair) q.set("pair", pair);
@@ -51,7 +52,7 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
   const club = data.club!;
   const router = useRouter();
   const [budget, setBudget] = useState(initial.budget);
-  const [draft, setDraft] = useState(String(initial.budget));
+  const [draft, setDraft] = useState(initial.budget === null ? "" : String(initial.budget));
   const [target, setTarget] = useState<Target>(initial.target);
   const [mine, setMine] = useState(initial.mine);
   const [page, setPage] = useState(0);
@@ -66,9 +67,10 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
   const mineTile = data.tiles.find((t) => t.club === club.club)!;
   const verdict = choice(mineTile, settings);
   const lane = mine ? "owned" : "full";
-  const proLane = club.pro[laneKey(target)]?.[lane] ?? [];
-  // start of season, nothing at the target inside the budget: the best team it buys, shown with its coverage
-  const proEntry = within(proLane, budget) ?? (verdict.mode === "short" ? within(club.pro[ANY]?.[lane], budget) : null) ?? proLane[0] ?? null;
+  // nothing at the target inside the budget: the best coverage below it the budget buys, its own lane on the curve too
+  const laneShown = verdict.mode === "short" ? verdict.lane : laneKey(target);
+  const proLane = club.pro[laneShown]?.[lane] ?? [];
+  const proEntry = within(proLane, budget) ?? proLane[0] ?? null;
   const team = proEntry ? club.teams.find((t) => t.id === proEntry.id) ?? null : null;
   const arenaEntry = within(club.arena[lane], budget) ?? club.arena[lane]?.[0] ?? null;
   const seven = arenaEntry ? club.sevens.find((s) => s.id === arenaEntry.id) ?? null : null;
@@ -90,6 +92,7 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
   const cards = showArena && seven ? [seven.gk, ...seven.outs, ...[seven.gsub, seven.osub].filter((s): s is string => !!s)] : shown?.cards ?? [];
   const setBudgetFrom = (raw: string) => {
     setDraft(raw);
+    if (!raw.trim()) { setBudget(null); setPage(0); return; } // empty: no budget
     const n = Math.round(Number(raw));
     if (Number.isFinite(n) && n >= 1 && n <= 5000) { setBudget(n); setPage(0); }
   };
@@ -117,7 +120,7 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
         </label>
         <label className="sq-field sq-budget">
           <span>Budget</span>
-          <span className="sq-euro"><i aria-hidden="true">€</i><input name="budget" autoComplete="off" inputMode="numeric" value={draft} onChange={(e) => setBudgetFrom(e.target.value)} aria-label="Budget in euros" /></span>
+          <span className="sq-euro"><i aria-hidden="true">€</i><input name="budget" autoComplete="off" inputMode="numeric" placeholder="Any" value={draft} onChange={(e) => setBudgetFrom(e.target.value)} aria-label="Budget in euros" /></span>
         </label>
         <div className="sq-field">
           <span id="sq-cover">Five starters in</span>
@@ -164,7 +167,7 @@ function Picker({ data, order, club, settings, page, setPage }: {
   return (
     <section className="sq-card sq-picker" aria-labelledby="sq-picker-h">
       <div className="sq-picker-head">
-        <h2 id="sq-picker-h">Clubs for €{settings.budget}</h2>
+        <h2 id="sq-picker-h">{settings.budget === null ? "Clubs" : `Clubs for €${settings.budget}`}</h2>
         {pages > 1 ? (
           <nav className="sq-pager" aria-label="Clubs pages">
             <span aria-live="polite">{page + 1} of {pages}</span>
@@ -179,9 +182,9 @@ function Picker({ data, order, club, settings, page, setPage }: {
           const tone = c.mode === "none" ? "off" : share >= 0.5 ? "good" : share >= 0.3 ? "mid" : "low";
           const games = data.season === "start" || tile.pair ? "rounds" : "games";
           const label = c.mode === "none"
-            ? `${tile.club}, ${tile.promoted ? "new to the league, " : ""}no team inside €${settings.budget}${c.cheapest ? `, from ${eur(c.cheapest)}` : ""}`
+            ? `${tile.club}, ${tile.promoted ? "new to the league, " : ""}${settings.budget === null ? "no team" : `no team inside €${settings.budget}`}${c.cheapest ? `, from ${eur(c.cheapest)}` : ""}`
             : c.mode === "short"
-              ? `${tile.club}, ${eur(c.price)}: five starters in ${Math.round(c.entry.cov * 100)}% of last season's rounds`
+              ? `${tile.club}, ${eur(c.price)}: five starters in ${Math.round(c.entry.cov * 100)}% of ${data.season === "start" ? "last season's rounds" : `the ${games}`}`
               : `${tile.club}, ${eur(c.price)} in ${c.mode === "pro" ? "Pro" : "the Arena"}${c.mode === "pro" ? `, best five over the first step in ${c.entry.over} of ${tile.games} ${games}` : ""}`;
           return (
             <li key={tile.club}>
@@ -252,8 +255,8 @@ function Hero({ data, club, verdict, team, seven, showArena, settings, onBudget,
         </div>
         {verdict.mode === "none" ? (
           <div className="sq-none">
-            <p className="sq-price">No team inside €{settings.budget}</p>
-            {verdict.cheapest ? (
+            <p className="sq-price">{settings.budget === null ? "No team to buy" : `No team inside €${settings.budget}`}</p>
+            {verdict.cheapest && settings.budget !== null ? (
               <button type="button" className="sq-cta" onClick={() => onBudget(Math.ceil(verdict.cheapest!))}>
                 Set €{Math.ceil(verdict.cheapest)}
               </button>
@@ -265,6 +268,9 @@ function Hero({ data, club, verdict, team, seven, showArena, settings, onBudget,
             <span className="sq-price-side">
               <b>{members.length} cards</b>
               <span>{settings.mine ? "to complete · " : ""}{eur(unit?.full ?? 0)} for all{owned ? <> · <em>you own {owned}</em></> : null}</span>
+              {verdict.mode === "short" && !start ? (
+                <span className="sq-note">Five starters in {Math.round(settings.target * 100)}% is out of reach: this team gets {Math.round(verdict.entry.cov * 100)}%</span>
+              ) : null}
               {start && !data.cardsOut ? <span className="sq-note">This season&apos;s cards are not out yet: last season&apos;s prices</span> : null}
             </span>
           </div>
@@ -282,13 +288,15 @@ function Hero({ data, club, verdict, team, seven, showArena, settings, onBudget,
         ) : null}
         {club.clubs ? club.clubs.map((c) => <FixtureRun key={c.club} run={c.run} who={c.club} />) : <FixtureRun run={club.run} />}
       </div>
-      <Curve club={club} settings={settings} team={team} onBudget={onBudget} />
+      <Curve club={club} settings={settings} laneKey={verdict.mode === "short" ? verdict.lane : laneKey(settings.target)} team={team} onBudget={onBudget} />
     </section>
   );
 }
 
-function Curve({ club, settings, team, onBudget }: { club: SquadClub; settings: Settings; team: SquadTeam | null; onBudget: (n: number) => void }) {
-  const lane = club.pro[laneKey(settings.target)]?.[settings.mine ? "owned" : "full"] ?? [];
+function Curve({ club, settings, laneKey: key, team, onBudget }: {
+  club: SquadClub; settings: Settings; laneKey: string; team: SquadTeam | null; onBudget: (n: number) => void;
+}) {
+  const lane = club.pro[key]?.[settings.mine ? "owned" : "full"] ?? [];
   const points = lane.flatMap((e) => {
     const t = club.teams.find((x) => x.id === e.id);
     return t ? [{ x: settings.mine ? t.toBuy : t.full, y: t.mean, id: t.id, from: e.from }] : []; // a team is picked from its entry's budget, which can top its own price
@@ -298,7 +306,7 @@ function Curve({ club, settings, team, onBudget }: { club: SquadClub; settings: 
   // the axis spans the teams; the budget's dashed line stays on it, at the left edge below the cheapest team and at the right
   // edge above the dearest (a €40 budget no longer squeezes €3-5 teams into a corner)
   const x0 = Math.floor(points[0]!.x) - 1, x1 = Math.ceil(points[points.length - 1]!.x) + 1;
-  const budgetX = Math.min(Math.max(settings.budget, x0), x1);
+  const budgetX = settings.budget === null ? null : Math.min(Math.max(settings.budget, x0), x1);
   const ys = points.map((p) => p.y);
   const y0 = Math.floor((Math.min(...ys) - 12) / 10) * 10, y1 = Math.ceil((Math.max(...ys) + 12) / 10) * 10;
   const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - 8), Y = (v: number) => 8 + (1 - (v - y0) / (y1 - y0)) * (B - 8);
@@ -308,7 +316,7 @@ function Curve({ club, settings, team, onBudget }: { club: SquadClub; settings: 
     path += `${i ? " L" : "M"}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)} L${X(next).toFixed(1)} ${Y(p.y).toFixed(1)}`;
   });
   const ticks: number[] = [];
-  const stepX = x1 - x0 > 60 ? 20 : x1 - x0 > 25 ? 10 : x1 - x0 > 12 ? 5 : 2;
+  const stepX = [2, 5, 10, 20, 50, 100, 200, 500].find((st) => (x1 - x0) / st <= 6) ?? 1000; // at most six labels, never touching
   for (let v = Math.ceil(x0 / stepX) * stepX; v <= x1; v += stepX) if (X(v) > L + 12 && X(v) < W - 18) ticks.push(v); // labels never clipped
   const grid = [y0 + 10, Math.round((y0 + y1) / 20) * 10, y1 - 10];
   const here = points.find((p) => p.id === team?.id);
@@ -318,7 +326,7 @@ function Curve({ club, settings, team, onBudget }: { club: SquadClub; settings: 
       <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Best score a game for each budget: ${points.map((p) => `${eur(p.x)} gives ${Math.round(p.y)}`).join(", ")}`}>
         {grid.map((g) => <g key={g}><line x1={L} x2={W - 4} y1={Y(g)} y2={Y(g)} className="grid" /><text x={0} y={Y(g) + 4}>{g}</text></g>)}
         {ticks.map((t) => <text key={t} x={X(t)} y={H - 3} textAnchor="middle">€{t}</text>)}
-        <line x1={X(budgetX)} x2={X(budgetX)} y1={8} y2={B} className="budget" />
+        {budgetX === null ? null : <line x1={X(budgetX)} x2={X(budgetX)} y1={8} y2={B} className="budget" />}
         <path d={`${path} L${X(x1).toFixed(1)} ${B} L${X(points[0]!.x).toFixed(1)} ${B} Z`} className="area" />
         <path d={path} className="line" />
         {points.map((p) => (
@@ -462,7 +470,7 @@ function Alone({ tiles, settings }: { tiles: Tile[]; settings: Settings }) {
           <li key={t.club}>
             <SorareImage src={t.crest} width={20} height={20} />
             <span>{t.club} alone</span>
-            <b>{c.mode === "none" ? `no team inside €${settings.budget}` : `${eur(c.price)} · ${Math.round(c.entry.mean)} a game`}</b>
+            <b>{c.mode === "none" ? (settings.budget === null ? "no team" : `no team inside €${settings.budget}`) : `${eur(c.price)} · ${Math.round(c.entry.mean)} a game`}</b>
           </li>
         );
       })}

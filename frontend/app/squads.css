@@ -49,6 +49,8 @@
 .sq-picker { padding: 16px 18px 12px; }
 .sq-picker-head { display: flex; align-items: center; gap: 12px; padding: 0 4px 6px; }
 .sq-picker-head h2 { font-size: 17px; }
+.sq-sort { height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sq-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sq-pager { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .sq-pager button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; }
 .sq-pager button:not(:disabled):hover { background: var(--hover); }
@@ -291,7 +293,7 @@
   .sq-ring img { width: 25px; height: 25px; }
   .sq-tile-name { font-size: 12px; }
   .sq-picker-head { flex-wrap: wrap; row-gap: 8px; }
-  .sq-picker-head .segmented { order: 3; width: 100%; }
+  .sq-picker-head .sq-sort { order: 3; width: 100%; }
   .sq-tile-top { flex-direction: column; align-items: flex-start; gap: 0; }
   .sq-tile-metric { margin-left: 0; font-size: 10px; }
   .sq-tile-price b { font-size: 15px; }

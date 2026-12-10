@@ -36,7 +36,7 @@ test("the picker lists every club for the budget, 12 a page, and a club opens wi
   await expect(picker.getByRole("listitem")).toHaveCount(block.clubs.length - 12);
   await expect(picker.getByText("2 of 2")).toBeVisible();
   // the order: the cheapest first, and the address keeps it
-  await picker.getByRole("group", { name: "Order clubs" }).getByRole("button", { name: "Cheapest" }).click();
+  await picker.getByRole("combobox", { name: "Order clubs" }).selectOption("price");
   await expect(page).toHaveURL(/sort=price/);
   const prices = await picker.locator(".sq-tile-price b").allInnerTexts();
   const euros = prices.map((t) => Number(t.replace(/[€,]/g, "")));

@@ -387,7 +387,7 @@ export function choice(t: Tile, s: Settings): Choice {
 
 /** How the picker orders clubs: the usual (games over Pro's first step), the cheapest, the most points a game, or points per euro. */
 export const SORTS = [
-  { value: "best", label: "Best" }, { value: "price", label: "Cheapest" }, { value: "points", label: "Points" }, { value: "value", label: "Per €" },
+  { value: "best", label: "Best record" }, { value: "price", label: "Cheapest" }, { value: "points", label: "Most points" }, { value: "value", label: "Points per €" },
 ] as const;
 export type Sort = (typeof SORTS)[number]["value"];
 export const sortOf = (raw: string | undefined): Sort => SORTS.find((x) => x.value === raw)?.value ?? "best";

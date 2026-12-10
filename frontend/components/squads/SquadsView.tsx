@@ -171,7 +171,9 @@ function Picker({ data, order, club, settings, page, setPage, onSort }: {
     <section className="sq-card sq-picker" aria-labelledby="sq-picker-h">
       <div className="sq-picker-head">
         <h2 id="sq-picker-h">{settings.budget === null ? "Clubs" : `Clubs for €${settings.budget}`}</h2>
-        <SegmentedControl label="Order clubs" value={settings.sort ?? "best"} options={[...SORTS]} onChange={(v) => onSort(v as Sort)} />
+        <select className="sq-sort" aria-label="Order clubs" value={settings.sort ?? "best"} onChange={(e) => onSort(e.target.value as Sort)}>
+          {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
         {pages > 1 ? (
           <nav className="sq-pager" aria-label="Clubs pages">
             <span aria-live="polite">{page + 1} of {pages}</span>

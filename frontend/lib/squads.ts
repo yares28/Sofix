@@ -360,7 +360,7 @@ export type SquadsPage = {
   club: SquadClub | null;
 };
 
-export type Settings = { budget: number | null; target: Target; mine: boolean };
+export type Settings = { budget: number | null; target: Target; mine: boolean; sort?: Sort };
 export type Choice =
   | { mode: "pro"; entry: TileEntry; price: number }
   | { mode: "arena"; entry: ArenaEntry; price: number }
@@ -385,11 +385,23 @@ export function choice(t: Tile, s: Settings): Choice {
   return { mode: "none", cheapest: first ? (s.mine ? first.toBuy : first.full) : null };
 }
 
-/** The picker's order: clubs with a team inside the budget, most games over Pro's first step first, then the cheaper; then the rest, cheapest first. */
+/** How the picker orders clubs: the usual (games over Pro's first step), the cheapest, the most points a game, or points per euro. */
+export const SORTS = [
+  { value: "best", label: "Best" }, { value: "price", label: "Cheapest" }, { value: "points", label: "Points" }, { value: "value", label: "Per €" },
+] as const;
+export type Sort = (typeof SORTS)[number]["value"];
+export const sortOf = (raw: string | undefined): Sort => SORTS.find((x) => x.value === raw)?.value ?? "best";
+
+/** The picker's order: clubs with a team inside the budget first (by `sort`; the usual: most games over Pro's first step, then
+ * the cheaper), then those short of the target, then the rest, cheapest first. */
 export function ranked(tiles: Tile[], s: Settings): { tile: Tile; choice: Choice }[] {
+  const sort = s.sort ?? "best";
   const out = tiles.map((tile) => ({ tile, choice: choice(tile, s) }));
+  const by = (c: Exclude<Choice, { mode: "none" }>) =>
+    sort === "price" ? c.price : sort === "points" ? -c.entry.mean : -c.entry.mean / Math.max(c.price, 0.01);
   const key = (x: { tile: Tile; choice: Choice }) =>
     x.choice.mode === "none" ? [2, 0, 0, x.choice.cheapest ?? 1e9]
+      : sort !== "best" ? [x.choice.mode === "short" ? 1 : 0, by(x.choice), 0, x.choice.price]
       : x.choice.mode === "short" ? [1, -x.choice.entry.cov, 0, x.choice.price]
       // a pair: the money its Pro board won, then its steps, then its price (cash and essence never convert)
       : x.tile.pair && x.choice.mode === "pro" ? [0, -(x.choice.entry.cash ?? 0), -(x.choice.entry.clears ?? 0), x.choice.price]

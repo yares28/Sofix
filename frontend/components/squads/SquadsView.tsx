@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import {
-  choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
-  type Fixture, type Season, type Settings, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
+  SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
+  type Fixture, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -38,6 +38,7 @@ function useCents(target: number): number {
 function href(code: string, club: string | null, s: Settings, season: Season, team: TeamMode = "one", pair?: string) {
   const q = new URLSearchParams({ league: code, cover: String(Math.round(s.target * 100)) });
   if (s.budget !== null) q.set("budget", String(s.budget));
+  if (s.sort && s.sort !== "best") q.set("sort", s.sort);
   if (team === "two") {
     q.set("team", "two");
     if (pair) q.set("pair", pair);
@@ -55,8 +56,9 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
   const [draft, setDraft] = useState(initial.budget === null ? "" : String(initial.budget));
   const [target, setTarget] = useState<Target>(initial.target);
   const [mine, setMine] = useState(initial.mine);
+  const [sort, setSort] = useState<Sort>(initial.sort ?? "best");
   const [page, setPage] = useState(0);
-  const settings = useMemo(() => ({ budget, target, mine }), [budget, target, mine]);
+  const settings = useMemo(() => ({ budget, target, mine, sort }), [budget, target, mine, sort]);
 
   useEffect(() => {
     const pairId = data.tiles.find((t) => t.club === club.club)?.pair?.id;
@@ -136,7 +138,7 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
         </button>
       </form>
 
-      {data.team === "any" ? null : <Picker data={data} order={order} club={club.club} settings={settings} page={page} setPage={setPage} />}
+      {data.team === "any" ? null : <Picker data={data} order={order} club={club.club} settings={settings} page={page} setPage={setPage} onSort={(v) => { setSort(v); setPage(0); }} />}
 
       <Hero data={data} club={club} verdict={verdict} team={shown} seven={seven} showArena={showArena} settings={settings} swapped={swapped}
         onBudget={(n) => { setBudget(n); setDraft(String(n)); }} />
@@ -158,8 +160,9 @@ export default function SquadsView({ data, settings: initial }: { data: SquadsPa
   );
 }
 
-function Picker({ data, order, club, settings, page, setPage }: {
+function Picker({ data, order, club, settings, page, setPage, onSort }: {
   data: SquadsPage; order: ReturnType<typeof ranked>; club: string; settings: Settings; page: number; setPage: (n: number) => void;
+  onSort: (s: Sort) => void;
 }) {
   const pages = Math.max(1, Math.ceil(order.length / PAGE));
   const shown = order.slice(page * PAGE, page * PAGE + PAGE);
@@ -168,6 +171,7 @@ function Picker({ data, order, club, settings, page, setPage }: {
     <section className="sq-card sq-picker" aria-labelledby="sq-picker-h">
       <div className="sq-picker-head">
         <h2 id="sq-picker-h">{settings.budget === null ? "Clubs" : `Clubs for €${settings.budget}`}</h2>
+        <SegmentedControl label="Order clubs" value={settings.sort ?? "best"} options={[...SORTS]} onChange={(v) => onSort(v as Sort)} />
         {pages > 1 ? (
           <nav className="sq-pager" aria-label="Clubs pages">
             <span aria-live="polite">{page + 1} of {pages}</span>
@@ -198,9 +202,16 @@ function Picker({ data, order, club, settings, page, setPage }: {
                   {tile.pair ? <PairCrests tile={tile} size={24} /> : <SorareImage src={tile.crest} width={30} height={30} />}
                 </span>
                 <span className="sq-tile-text">
-                  {tile.pair ? (
-                    <span className="sq-tile-name sq-two"><span>{tile.pair.clubs[0]}</span><span>{tile.pair.clubs[1]}</span></span>
-                  ) : <span className="sq-tile-name">{tile.club}</span>}
+                  <span className="sq-tile-top">
+                    {tile.pair ? (
+                      <span className="sq-tile-name sq-two"><span>{tile.pair.clubs[0]}</span><span>{tile.pair.clubs[1]}</span></span>
+                    ) : <span className="sq-tile-name">{tile.club}</span>}
+                    {c.mode !== "none" && (settings.sort === "points" || settings.sort === "value") ? (
+                      <span className="sq-tile-metric">
+                        {settings.sort === "points" ? `${Math.round(c.entry.mean)} pts` : `${(c.entry.mean / Math.max(c.price, 0.01)).toFixed(1)}/€`}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="sq-tile-price">
                     <b>{c.mode === "none" ? (c.cheapest ? `€${Math.ceil(c.cheapest)}` : "—") : eur(c.price)}</b>
                     <span className="sq-pill" data-mode={c.mode === "none" && tile.promoted ? "new" : c.mode}>
@@ -515,12 +526,17 @@ function crestOf(club: SquadClub, p: SquadPlayer): string | null {
 }
 
 function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
-  const n = club.games.length;
   const players = cards.map((s) => [s, club.players[s]!] as const);
-  const five = club.games.map((_, i) => {
+  // one column a gameweek: two clubs play a round as two games, and each player's cell is his own club's game of it
+  const weeks: number[][] = club.rounds
+    ? [...new Set(club.rounds)].map((r) => club.rounds!.flatMap((x, i) => (x === r ? [i] : [])))
+    : club.games.map((_, i) => [i]);
+  const n = weeks.length;
+  const fiveIn = (i: number) => {
     const on = players.filter(([, p]) => p.played[i] === "S").map(([, p]) => p.pos);
     return on.includes("GK") && on.includes("DEF") && on.includes("MID") && on.includes("FWD") && on.filter((x) => x !== "GK").length >= 4;
-  });
+  };
+  const crestOfClub = (name: string | undefined) => club.clubs?.find((c) => c.club === name)?.crest ?? null;
   return (
     <section className="sq-card sq-strip" aria-labelledby="sq-strip-h" style={{ "--n": n } as CSSProperties}>
       <div className="sq-strip-head">
@@ -532,25 +548,40 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
         </ul>
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a region that scrolls must be reachable by keyboard */}
-      <div className="sq-scroll" role="region" aria-label="Who played, by game" tabIndex={0}>
+      <div className="sq-scroll" role="region" aria-label="Who played, by gameweek" tabIndex={0}>
         <table>
           <thead>
             <tr>
               <th scope="col"><span className="sq-sr">Player</span></th>
-              {club.games.map((g) => (
-                <th scope="col" key={g.id} aria-label={g.opponent ? `${g.home ? "home to" : "away at"} ${g.opponent}, ${day(g.date)}` : `round ${g.id.slice(1)}, ${day(g.date)}`}>
-                  {g.opponent ? <SorareImage src={g.crest} width={22} height={22} /> : null}
-                  <b>{g.opponent ? oppCode(g.opponent) : g.id}</b>
-                  {g.club ? <i className="sq-try">{g.club === "both" ? "Both" : shortName(g.club)}</i> : null}
-                  <span>{g.opponent ? `${g.home ? "H" : "A"} · ` : ""}{day(g.date)}</span>
-                </th>
-              ))}
+              {weeks.map((w) => {
+                const gs = w.map((i) => club.games[i]!);
+                const label = gs.map((g) => (g.opponent ? `${g.club && g.club !== "both" ? `${g.club} ` : ""}${g.home ? "home to" : "away at"} ${g.opponent}` : `round ${g.id.slice(1)}`)).join(" and ");
+                return (
+                  <th scope="col" key={gs[0]!.id} aria-label={`${label}, ${day(gs[0]!.date)}`}>
+                    {gs.length > 1 ? (
+                      gs.map((g) => (
+                        <span key={g.id} className="sq-vs"><SorareImage src={crestOfClub(g.club)} width={14} height={14} /><SorareImage src={g.crest} width={18} height={18} /><b>{oppCode(g.opponent)}</b></span>
+                      ))
+                    ) : (
+                      <>
+                        {gs[0]!.opponent ? <SorareImage src={gs[0]!.crest} width={22} height={22} /> : null}
+                        <b>{gs[0]!.opponent ? oppCode(gs[0]!.opponent) : gs[0]!.id}</b>
+                        {gs[0]!.club ? <i className="sq-try">{gs[0]!.club === "both" ? "Both" : shortName(gs[0]!.club)}</i> : null}
+                      </>
+                    )}
+                    <span>{gs.length === 1 && gs[0]!.opponent ? `${gs[0]!.home ? "H" : "A"} · ` : ""}{day(gs[0]!.date)}</span>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
             <tr className="sq-five">
               <th scope="row">Five starters</th>
-              {five.map((ok, i) => <td key={i}><i role="img" data-ok={ok ? "" : undefined} aria-label={ok ? "five starters" : "no five"} /></td>)}
+              {weeks.map((w, k) => {
+                const ok = w.some(fiveIn);
+                return <td key={k}><i role="img" data-ok={ok ? "" : undefined} aria-label={ok ? "five starters" : "no five"} /></td>;
+              })}
             </tr>
             {POSITIONS.map(([pos, label]) => {
               const rows = players.filter(([, p]) => p.pos === pos);
@@ -560,13 +591,14 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
                 ...rows.map(([slug, p]) => (
                   <tr key={slug}>
                     <th scope="row">{shortName(p.name)}</th>
-                    {club.games.map((g, i) => {
+                    {weeks.map((w, k) => {
+                      const i = w.find((j) => p.played[j] !== "x") ?? w[0]!; // his own club's game of the week
                       const s = p.played[i];
                       const c = scoreColour(p.scores[i] ?? 0);
-                      if (s === "S") return <td key={g.id}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${Math.round(p.scores[i]!)}`}>{Math.round(p.scores[i]!)}</span></td>;
-                      if (s === "x") return <td key={g.id}><span className="cell off" role="img" aria-label={`${g.club}'s game`} /></td>;
-                      if (s === "B") return <td key={g.id}><span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}>{p.mins[i]}′</span></td>;
-                      return <td key={g.id}><span className="cell dnp" role="img" aria-label="did not play" /></td>;
+                      if (s === "S") return <td key={k}><span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${Math.round(p.scores[i]!)}`}>{Math.round(p.scores[i]!)}</span></td>;
+                      if (s === "x") return <td key={k}><span className="cell off" role="img" aria-label="no game this week" /></td>;
+                      if (s === "B") return <td key={k}><span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${p.mins[i]} minutes, ${Math.round(p.scores[i]!)}`}>{p.mins[i]}′</span></td>;
+                      return <td key={k}><span className="cell dnp" role="img" aria-label="did not play" /></td>;
                     })}
                   </tr>
                 )),

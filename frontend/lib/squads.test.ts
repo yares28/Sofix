@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANY, budgetOf, choice, customTeam, ladder, ranked, readable, tier, within, type Tile } from "./squads";
+import { ANY, budgetOf, choice, customTeam, ladder, ranked, readable, sortOf, tier, within, type Sort, type Tile } from "./squads";
 import fixture from "../e2e/fixtures/squads-response.json";
 import pairFixture from "../e2e/fixtures/squads-pair-response.json";
 
@@ -87,6 +87,20 @@ describe("choice and ranked", () => {
     expect(budgetOf(undefined)).toBeNull();
     expect(budgetOf("")).toBeNull();
     expect(budgetOf("42")).toBe(42);
+  });
+  it("orders the clubs by price, points a game or points per euro, those short of the target and over budget after", () => {
+    const t = (club: string, price: number, mean: number) => {
+      const x = tile(club, [{ from: price, toBuy: price, full: price, over: 1 }]);
+      x.pro["0.9"]!.owned[0]!.mean = mean;
+      return x;
+    };
+    const tiles = [t("Dear", 60, 420), t("Cheap", 10, 300), t("Mid", 30, 390), t("Over", 99, 500)];
+    const order = (sort: Sort) => ranked(tiles, { ...s, budget: 80, sort }).map((x) => x.tile.club);
+    expect(order("price")).toEqual(["Cheap", "Mid", "Dear", "Over"]);
+    expect(order("points")).toEqual(["Dear", "Mid", "Cheap", "Over"]);
+    expect(order("value")).toEqual(["Cheap", "Mid", "Dear", "Over"]); // 30, 13 and 7 points a euro
+    expect(sortOf("value")).toBe("value");
+    expect(sortOf("nonsense")).toBe("best");
   });
   it("a club with no team at the target shows the best coverage below it, after the clubs that reach it", () => {
     // Bayern, 10 Dec 2026: no buyable forward started two of twelve games, so no team fields five in 90% of them

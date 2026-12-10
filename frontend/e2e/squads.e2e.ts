@@ -35,6 +35,12 @@ test("the picker lists every club for the budget, 12 a page, and a club opens wi
   await picker.getByRole("button", { name: "More clubs" }).click();
   await expect(picker.getByRole("listitem")).toHaveCount(block.clubs.length - 12);
   await expect(picker.getByText("2 of 2")).toBeVisible();
+  // the order: the cheapest first, and the address keeps it
+  await picker.getByRole("group", { name: "Order clubs" }).getByRole("button", { name: "Cheapest" }).click();
+  await expect(page).toHaveURL(/sort=price/);
+  const prices = await picker.locator(".sq-tile-price b").allInnerTexts();
+  const euros = prices.map((t) => Number(t.replace(/[€,]/g, "")));
+  expect(euros).toEqual([...euros].sort((a, b) => a - b));
 
   await page.goto("/squads?club=Celta%20de%20Vigo");
   await expect(page.getByRole("heading", { level: 1, name: "Celta de Vigo" })).toBeVisible();
@@ -126,6 +132,8 @@ test("two clubs: pairs ranked by what their Pro board won, one team from both, e
   const replay = page.getByRole("region", { name: "Pro or Arena, played all season" });
   await expect(replay.locator(".sq-sum > b")).toHaveText(String(ladder(rounds, block.board!).clears));
   await expect(replay.locator(".sq-col")).toHaveCount(rounds.length);
+  // who played: one column a gameweek, each player in his own club's game of it
+  await expect(page.locator(".sq-strip thead th")).toHaveCount(rounds.length + 1);
   const axe = await new AxeBuilder({ page }).include("main").analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   await page.getByRole("group", { name: "Team" }).getByRole("button", { name: "One club" }).click();

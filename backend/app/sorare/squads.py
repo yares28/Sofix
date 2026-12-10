@@ -153,6 +153,16 @@ class Search:
     def cards(self, row: int) -> tuple[str, ...]:
         return tuple(s for q, i in zip(POSITIONS, self.index[row], strict=True) for s in self.combos[q][i])
 
+    def same_size(self, cost: np.ndarray, ok: np.ndarray) -> np.ndarray:
+        """`ok` kept to the card count of its cheapest team (the best scoring of those tied): more money buys better cards,
+        never more cards (the owner, 10 Dec 2026)."""
+        rows = np.flatnonzero(ok & (self.cov > 0))  # a team that never fields five sets nothing
+        if not len(rows):
+            return ok
+        sizes = sum(np.array([len(x) for x in self.combos[q]])[self.index[:, k]] for k, q in enumerate(POSITIONS))
+        first = rows[np.lexsort((-self.mean[rows], cost[rows]))[0]]
+        return ok & (sizes == sizes[first])
+
 
 @dataclass
 class Club:
@@ -1196,7 +1206,7 @@ def pick(search: Search | None, *, budget: float, target: float, owned: bool) ->
     if search is None:
         return None
     cost = search.owned if owned else search.full
-    front = _frontier(cost, search.mean, (search.cov >= target - 1e-9) & (cost <= budget + 1e-9))
+    front = _frontier(cost, search.mean, search.same_size(cost, search.cov >= target - 1e-9) & (cost <= budget + 1e-9))
     if not front:
         return None
     r = front[-1][0]
@@ -1499,7 +1509,7 @@ def club_block(
         for target in targets:
             lanes: dict[str, list[dict[str, Any]]] = {}
             for lane, cost in (("full", c.pro.full), ("owned", c.pro.owned)):
-                front = _frontier(cost, c.pro.mean, c.pro.cov >= target - 1e-9)
+                front = _frontier(cost, c.pro.mean, c.pro.same_size(cost, c.pro.cov >= target - 1e-9))
                 lanes[lane] = [
                     {
                         "id": team_id(c.pro.cards(r), c.pro.full[r], c.pro.owned[r], c.pro.mean[r], c.pro.cov[r]),

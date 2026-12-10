@@ -884,7 +884,9 @@ Sorare's market value for that player, marked "est." on the gallery. This page d
 **Squads** (`/squads`, the Gallery's fifth view, 24 Nov 2026) is what a club team that plays every week costs. Pick a league, a
 budget (optional since 10 Dec 2026: left empty, each club shows its cheapest team), how often the team must field five starters
 (70-100%) and whether your cards count (free when they do). A club no team of which reaches that share (Bayern, when no forward
-with a card on sale started two of twelve games) shows the best share below it, with a note on its page. The club picker
+with a card on sale started two of twelve games) shows the best share below it, with a note on its page. The clubs can be ordered by the usual (games over Pro's first step), the cheapest, points a game or
+points per euro. More money buys better cards, never more cards: a team keeps the card count of the cheapest team that reaches
+the target (owner, 10 Dec 2026). The club picker
 ranks every club for that budget (ring: games its best five topped the first Pro step; price; PRO or ARENA). The club's page shows
 the price, its cards by position, "What more money buys" (the best score a game for each budget), "Who played" (each game: started
 with his score in Sorare's colours, came on with his minutes, or did not play) and the season replayed in Pro (the board's steps
@@ -906,8 +908,8 @@ to see the team at that price. **Season: Start of season** picks each team as yo
 **Team: Two clubs** picks one team of the usual size from two clubs together:
 - **Tries:** each club's game is a try in Pro, and its five come from that club's starters.
 - **Arena:** the seven plays each card's own game of the round.
-- **The page:** pairs are ranked by the cash their Pro board won. Each card shows its club's crest, Who played leaves the other
-  club's games blank, and the replay shows a bar per try.
+- **The page:** pairs are ranked by the cash their Pro board won. Each card shows its club's crest, Who played has a column a
+  gameweek (each player in his own club's game of it), and the replay shows a bar per try.
 - **When:** every pair of the four leagues is worked out each night after the games are read (`app.jobs.squads_pairs`, in the
   League history workflow), so a new pair list appears the morning after.
 

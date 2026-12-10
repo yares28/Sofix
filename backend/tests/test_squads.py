@@ -94,6 +94,21 @@ def test_the_team_is_the_best_score_inside_the_budget_not_the_cheapest():
     assert "star" not in poor.cards and poor.cost <= 17
 
 
+def test_more_money_buys_better_cards_never_more_cards():
+    # the owner, 10 Dec 2026: "going up in price the cards get more expensive, not more cards". A sixth card lifts the
+    # best five here (a midfielder who scores 80 when he starts, half the games), but the team keeps the cheapest team's
+    # five and upgrades a card instead (a defender who scores 90 every game).
+    rows = [*base_rows(), (market("ace", "MID", 6.0), ["S80", None] * 3), (market("star", "DEF", 12.0), ["S90"] * 6)]
+    c = club_of(rows)
+    rich = squads.pick(c.pro, budget=100, target=0.9, owned=False)
+    poor = squads.pick(c.pro, budget=17, target=0.9, owned=False)
+    assert len(poor.cards) == 5 and len(rich.cards) == 5
+    assert "star" in rich.cards and "ace" not in rich.cards and rich.mean > poor.mean
+    block = squads.club_block(c, None, squads.CAPTAIN, targets=(0.9,))
+    sizes = {len(t["cards"]) for t in block["teams"] if any(e["id"] == t["id"] for e in block["pro"]["0.9"]["full"])}
+    assert sizes == {5}
+
+
 def test_a_game_without_five_starters_scores_nothing_and_misses_the_coverage():
     rows = base_rows()
     rows[3] = (market("striker", "FWD", 3.0), ["S50", "S50", "S50", "S50", "S50", None])  # no forward in game 6

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import SiteNav from "../../components/SiteNav";
 import SquadsView from "../../components/squads/SquadsView";
 import { loadGrid } from "../../lib/api";
-import { budgetOf, leagueOf, LEAGUES, ranked, seasonOf, targetOf, teamOf } from "../../lib/squads";
+import { budgetOf, leagueOf, LEAGUES, ranked, seasonOf, sortOf, targetOf, teamOf } from "../../lib/squads";
 import { loadSquads } from "../../lib/squadsData";
 import { loadSystem } from "../../lib/system";
 
@@ -17,7 +17,7 @@ export default async function SquadsPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
   const code = leagueOf(one("league"));
-  const settings = { budget: budgetOf(one("budget")), target: targetOf(one("cover")), mine: one("mine") !== "0" };
+  const settings = { budget: budgetOf(one("budget")), target: targetOf(one("cover")), mine: one("mine") !== "0", sort: sortOf(one("sort")) };
   const team = teamOf(one("team"));
   const season = seasonOf(one("season"));
   const wanted = (tiles: { club: string; pair?: { id: string } }[]) =>

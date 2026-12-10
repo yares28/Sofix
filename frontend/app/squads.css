@@ -70,6 +70,8 @@
 .sq-tile[data-tone="good"] .arc { stroke: var(--sq-good); } .sq-tile[data-tone="mid"] .arc { stroke: var(--sq-mid); }
 .sq-ring img { width: 30px; height: 30px; object-fit: contain; }
 .sq-tile-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sq-tile-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sq-tile-metric { margin-left: auto; flex: none; font-size: 11px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sq-tile-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sq-tile-name.sq-two { display: flex; flex-direction: column; line-height: 1.2; }
 .sq-tile-name.sq-two span { overflow: hidden; text-overflow: ellipsis; }
@@ -214,6 +216,10 @@
 .sq-strip .cell.dnp::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
 /* two clubs: the other club's game is no game of his */
 .sq-strip .cell.off { background: transparent; box-shadow: none; border: 0; animation: none; }
+.sq-strip thead th .sq-vs { display: flex; align-items: center; justify-content: center; gap: 2px; margin-bottom: 2px; }
+.sq-strip thead th .sq-vs img { display: inline-block; width: 18px; height: 18px; margin: 0; }
+.sq-strip thead th .sq-vs img:first-child { width: 13px; height: 13px; opacity: .8; }
+.sq-strip thead th .sq-vs b { display: inline; margin-left: 1px; }
 .sq-strip thead th .sq-try { display: block; font-style: normal; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sq-pair { position: relative; display: inline-grid; width: calc(var(--s) * 1.55); height: calc(var(--s) * 1.3); }
 .sq-pair img { position: absolute; width: var(--s); height: var(--s); object-fit: contain; }
@@ -284,6 +290,10 @@
   .sq-ring { width: 46px; height: 46px; }
   .sq-ring img { width: 25px; height: 25px; }
   .sq-tile-name { font-size: 12px; }
+  .sq-picker-head { flex-wrap: wrap; row-gap: 8px; }
+  .sq-picker-head .segmented { order: 3; width: 100%; }
+  .sq-tile-top { flex-direction: column; align-items: flex-start; gap: 0; }
+  .sq-tile-metric { margin-left: 0; font-size: 10px; }
   .sq-tile-price b { font-size: 15px; }
   .sq-pill { font-size: 10px; padding: 3px 6px; }
   .sq-hero { padding: 20px 18px; gap: 18px; }

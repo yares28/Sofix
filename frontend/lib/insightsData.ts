@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { published, readModel } from "./db";
 import { GamePreviewsSchema, type GamePreviews } from "./gamePreview";
 import { PriceLineSchema, VerdictsSchema, type PricePoint, type Verdicts } from "./verdict";
@@ -33,4 +33,10 @@ export async function loadPriceLine(slug: string): Promise<PricePoint[]> {
   const shard = /^[a-z]/.test(slug) ? slug[0]! : "0";
   const lines = await block(`card_prices:${shard}`, PriceLineSchema);
   return (lines?.[slug] ?? []).map(([day, cents]) => [day, cents / 100]);
+}
+
+const CardArtSchema = z.object({ players: z.record(z.string(), z.object({ url: z.string().nullish() }).passthrough()) });
+/** His Limited card of this season from Sorare's public listing (`sorare_card_art`, backend/app/sorare/card_art.py), whoever owns it. */
+export async function loadSeasonCard(slug: string): Promise<string | null> {
+  return (await block("sorare_card_art", CardArtSchema))?.players[slug]?.url ?? null;
 }

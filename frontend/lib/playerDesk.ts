@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Position, Sheet, Sheets } from "./playerSheet";
+import { BOARD_OF, fdrOf, nameMatch, type FdrFixture } from "./arcadeFdr";
 
 /**
  * The player desk (plans/score-timelines.md F, J, T; backend app/sorare/player_desk.py, published by the timelines job): who he is, his last ten
@@ -76,6 +77,29 @@ export function crestFor(name: string, crests: Record<string, string>): string |
     else if (more === extra) tie = true;
   }
   return tie ? null : best;
+}
+
+/**
+ * His games ahead with the boards' word on each: his side's FDR, and the board's crest where the timelines job saw no such club (a Europa
+ * League opponent from Israel). The board fixture is the one of the same league within four days (Sorare times some games at midnight)
+ * whose side across from his is named like his opponent, nearest first. A game no board holds is left as it was.
+ */
+export function withBoards<G extends { kickoff: string; competition: string; venue: "H" | "A"; opponent: string; crest: string | null }>(
+  games: G[], fixtures: FdrFixture[], crests: Map<string, string | null>,
+): (G & { fdr?: { band: number; title: string } })[] {
+  return games.map((g) => {
+    const league = BOARD_OF[g.competition];
+    const at = Date.parse(g.kickoff);
+    const found = fixtures
+      .filter((f) => f.league === league && Math.abs(Date.parse(f.kickoff) - at) <= 4 * 86_400_000)
+      .map((f) => ({ f, score: nameMatch(g.opponent, (g.venue === "H" ? f.away : f.home).name), gap: Math.abs(Date.parse(f.kickoff) - at) }))
+      .filter((m) => m.score > 0)
+      .sort((a, b) => b.score - a.score || a.gap - b.gap)[0]?.f;
+    if (!found) return g;
+    const [his, theirs] = g.venue === "H" ? [found.home, found.away] : [found.away, found.home];
+    const { band, title } = fdrOf(his);
+    return { ...g, crest: g.crest ?? crests.get(theirs.code) ?? null, ...(band ? { fdr: { band, title } } : {}) };
+  });
 }
 
 /** One line of where he ranks: the stat, his number per start, his place and how many he is ranked among. */

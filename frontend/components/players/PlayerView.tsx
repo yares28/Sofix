@@ -13,6 +13,8 @@ import type { ScoutLine } from "../../lib/scouting";
 import CardArt from "../cards/CardArt";
 import Link from "../navigation/NavigationLink";
 import SorareImage from "../play/SorareImage";
+import Image from "next/image";
+import { crestSource } from "../Crest";
 import PlayerHistory from "./PlayerHistory";
 import type { PlayerHistory as History } from "../../lib/playerGames";
 
@@ -28,10 +30,10 @@ const asOfLabel = (iso: string): string => new Intl.DateTimeFormat("en-GB", { da
 const band = (n: number): CSSProperties => ({ background: scoreColour(n).fill, color: scoreColour(n).ink });
 
 /** A score on Sorare's hexagon, coloured by its band. */
-function Hex({ value, size = "m", ring = false, dark = false, label }: { value: number; size?: "s" | "m" | "l"; ring?: boolean; dark?: boolean; label?: string }) {
+function Hex({ value, size = "m", ring = false, label }: { value: number; size?: "s" | "m" | "l"; ring?: boolean; label?: string }) {
   const n = Math.round(value);
   return ring ? (
-    <span className={`pd-hx pd-hx--${size} pd-hx--ring`} style={{ background: dark ? "var(--ink)" : scoreColour(n).fill }} aria-label={label}>
+    <span className={`pd-hx pd-hx--${size} pd-hx--ring`} style={{ background: scoreColour(n).fill }} aria-label={label}>
       <span>{n}</span>
     </span>
   ) : (
@@ -39,14 +41,16 @@ function Hex({ value, size = "m", ring = false, dark = false, label }: { value: 
   );
 }
 
-/** A crest, or a grey shield where Sorare has none. */
+/** A crest (Sorare's, else a board's from football-data or UEFA), or a grey shield where neither has one. */
 function Crest({ src, name, size = 22 }: { src: string | null | undefined; name: string; size?: number }) {
   const box = { width: size * 0.86, height: size };
+  const board = crestSource(src);
+  if (board) return <Image src={board} alt={name} width={size} height={size} unoptimized loading="lazy" referrerPolicy="no-referrer" />;
   if (src) return <SorareImage src={src} alt={name} width={size} height={size} />;
   return name ? <span className="pd-shield" role="img" aria-label={name} style={box} /> : <span className="pd-shield" aria-hidden style={box} />;
 }
 
-export type AheadGame = { kickoff: string; competition: string; venue: "H" | "A"; opponent: string; xs: number; crest: string | null };
+export type AheadGame = { kickoff: string; competition: string; venue: "H" | "A"; opponent: string; xs: number; crest: string | null; fdr?: { band: number; title: string } };
 type Ranks = { laliga: { of: number; groups: RankGroup[] } | null; all: { of: number; groups: RankGroup[] } } | null;
 
 export default function PlayerView({
@@ -65,6 +69,8 @@ export default function PlayerView({
   ahead = [],
   ranks = null,
   verdict = null,
+  seasonCard = null,
+  ownCard = null,
 }: {
   slug: string;
   /** Sofix's verdict, a band right under the hero's top (components/players/Verdict.tsx) */
@@ -87,6 +93,9 @@ export default function PlayerView({
   /** His games ahead with Sofix's xS if he starts. */
   ahead?: AheadGame[];
   ranks?: Ranks;
+  /** His Limited card of this season, whoever owns it (sorare_card_art), and yours (an in-season one first). */
+  seasonCard?: string | null;
+  ownCard?: string | null;
 }) {
   const game = planned?.games[0] ?? null;
   const theirs = !planned && league && typeof league.x === "number" ? league : null;
@@ -118,7 +127,7 @@ export default function PlayerView({
   // Always his card (owner's rule, 2 Oct 2026): yours, else his latest Limited card of this season, else any card of his; his photo only without one.
   const isCard = (url: string | null | undefined): url is string => !!url && /\/card(data)?\//.test(url);
   const latest = (inSeason?: boolean) => [...(desk?.cards ?? [])].reverse().find((c) => (inSeason === undefined || c[2] === inSeason) && isCard(c[3]))?.[3];
-  const art = [identity.pic, latest(true), league?.pic, latest()].find(isCard) ?? identity.pic;
+  const art = [ownCard, seasonCard, latest(true), identity.pic, league?.pic, latest()].find(isCard) ?? identity.pic;
   const summary = useMemo(() => seasonSummary(history?.games ?? [], new Date(now)), [history, now]);
   const [first, ...rest] = identity.name.split(" ");
   const lastStarts: { date: string | null; opponent: string; crest: string | null | undefined; score: number }[] = desk?.last.length
@@ -126,6 +135,9 @@ export default function PlayerView({
     : (sheet?.last ?? []).map(([s, opponent]) => ({ date: null, opponent, crest: undefined, score: s }));
   const ranked = ranks ? (laliga && ranks.laliga ? ranks.laliga : ranks.all) : null;
   const ranges = new Map(next.map((g) => [g.kickoff.slice(0, 10), g]));
+  // The game's crests where its source has none: his club's, and the opponent's as found for the same game ahead.
+  const aheadCrest = shown ? ahead.find((a) => Math.abs(Date.parse(a.kickoff) - Date.parse(shown.kickoff)) < 3 * 3_600_000)?.crest : null;
+  const crestOf = (name: string | null | undefined, crest: string | null | undefined) => crest ?? (name && name === shown?.team ? identity.crest : aheadCrest);
 
   // The season in one line: games, starts, average and what each start adds beside the decisive level, then cards and how the sources did.
   const season: [ReactNode, string, string?][] = [];
@@ -184,7 +196,7 @@ export default function PlayerView({
                   ? [[shown.team, shown.teamCrest], [shown.opponent, shown.opponentCrest]]
                   : [[shown.opponent, shown.opponentCrest], [shown.team, shown.teamCrest]]
                 ).map(([name, crest], i) => (
-                  <span key={i}>{name ? <><Crest src={crest} name="" size={26} /><b>{name}</b></> : null}{i === 0 ? <small>v</small> : null}</span>
+                  <span key={i}>{name ? <><Crest src={crestOf(name, crest)} name="" size={26} /><b>{name}</b></> : null}{i === 0 ? <small>v</small> : null}</span>
                 ))}
               </p>
             ) : (
@@ -250,16 +262,17 @@ export default function PlayerView({
             ) : null}
             {ahead.length ? (
               <div className="pd-ahead">
-                <p className="pd-band-h"><b>Next {ahead.length} games</b><small>xS if he starts</small></p>
+                <p className="pd-band-h"><b>Next {ahead.length} games</b><small>xS if he starts{ahead.some((g) => g.fdr) ? ", FDR under" : ""}</small></p>
                 <ol className="pd-tm-row" style={{ "--n": ahead.length } as CSSProperties}>
-                  {ahead.map((g, i) => {
+                  {ahead.map((g) => {
                     const range = ranges.get(g.kickoff.slice(0, 10));
-                    const say = `${g.xs} if he starts ${g.venue === "H" ? "v" : "at"} ${g.opponent}, ${day(g.kickoff)}${range?.low != null && range.high != null ? `; lands between ${range.low} and ${range.high}, 8 times in 10` : ""}`;
+                    const say = `${g.xs} if he starts ${g.venue === "H" ? "v" : "at"} ${g.opponent}, ${day(g.kickoff)}${range?.low != null && range.high != null ? `; lands between ${range.low} and ${range.high}, 8 times in 10` : ""}${g.fdr ? `; ${g.fdr.title}` : ""}`;
                     return (
                       <li className="pd-tm" key={g.kickoff} title={say}>
-                        <Hex value={g.xs} ring dark={i === 0} label={say} />
+                        <Hex value={g.xs} ring label={say} />
                         <Crest src={g.crest} name={g.opponent} />
                         <small>{dayMonth(g.kickoff)}</small>
+                        {g.fdr ? <i className="pd-fdr" style={{ background: `var(--fdr${g.fdr.band}-strong)` }} aria-hidden /> : null}
                       </li>
                     );
                   })}
@@ -312,23 +325,24 @@ export default function PlayerView({
             <section className="pd-card pd-roles" aria-labelledby="pd-roles-h">
               <div className="pd-card-h"><h2 id="pd-roles-h">Roles</h2><small>all-around per 90</small></div>
               <div className="pd-roles-in">
-                <svg className="pd-pitch" viewBox="0 0 132 196" width="132" height="196" role="img" aria-label={`Where he started: ${roles.map((r) => `${ROLE_NAME[r[0]] ?? r[0]} ${r[1]}`).join(", ")}`}>
-                  <rect x="1" y="1" width="130" height="194" rx="14" className="pt" />
-                  <line x1="1" y1="98" x2="131" y2="98" className="ln" />
-                  <circle cx="66" cy="98" r="20" className="ln" />
-                  <rect x="31" y="163" width="70" height="32" className="ln" />
-                  <rect x="31" y="1" width="70" height="32" className="ln" />
-                  {[...roles].reverse().map(([name], i, all) => {
+                {/* The pitch across the card, attacking to the right: each role he started in where it plays, with his all-around points a 90 there. */}
+                <div className="pd-field" role="img" aria-label={`Where he started: ${roles.map(([name, n, raw, , norm]) => `${ROLE_NAME[name] ?? name}, ${n} start${n === 1 ? "" : "s"}, ${raw.toFixed(1)} a 90${norm !== null ? ` against the role's ${norm.toFixed(1)}` : ""}`).join("; ")}`}>
+                  <i className="pd-f-half" /><i className="pd-f-ring" /><i className="pd-f-box pd-f-box--l" /><i className="pd-f-box pd-f-box--r" />
+                  {roles.map(([name, n, raw, , norm], i) => {
                     const [x, y] = ROLE_SPOT[name] ?? [66, 98];
-                    const main = i === all.length - 1;
+                    const left = ((196 - y) / 196) * 100;
+                    const top = (x / 132) * 100;
                     return (
-                      <g key={name} opacity={main ? 1 : 0.35 + 0.15 * i}>
-                        <circle cx={x} cy={y} r={main ? 16 : 12} />
-                        <text x={x} y={y + 4} textAnchor="middle">{name}</text>
-                      </g>
+                      <span key={name} className={`pd-f-role${i === 0 ? " pd-f-role--main" : ""}${top > 64 ? " pd-f-role--up" : ""}`} style={{ left: `${left}%`, top: `${top}%`, opacity: i === 0 ? 1 : Math.max(0.55, 1 - i * 0.15) }}>
+                        <span className="pd-f-chip" title={ROLE_NAME[name] ?? name}>{name}</span>
+                        <span className="pd-f-say">
+                          <b style={i === 0 ? { color: scoreColour(35 + raw).fill } : undefined}>{raw.toFixed(1)}</b>
+                          <small>{n} start{n === 1 ? "" : "s"}{norm !== null ? ` · role ${norm.toFixed(1)}` : ""}</small>
+                        </span>
+                      </span>
                     );
                   })}
-                </svg>
+                </div>
                 <ol className="pd-rungs">
                   {roles.map(([name, n, raw, pulled, norm], i) => (
                     <li key={name} className={i === 0 ? "pd-rung pd-rung--main" : "pd-rung"} title={`${raw.toFixed(1)} all-around points a 90 minutes in ${n} start${n === 1 ? "" : "s"} as ${ROLE_NAME[name] ?? name}${norm !== null ? `; ${norm.toFixed(1)} for the usual ${name}` : ""}. Sofix counts ${pulled.toFixed(1)} until he has more starts there.`}>
@@ -345,7 +359,6 @@ export default function PlayerView({
                   ))}
                 </ol>
               </div>
-              <p className="pd-key"><u />the role&rsquo;s average</p>
             </section>
           ) : null}
 
@@ -377,7 +390,7 @@ export default function PlayerView({
           <div className="pd-buy-h"><h2 id="pd-buy-h">Best card to buy</h2><small>Limited · market value</small></div>
           {buy.map(([kind, pos, avg, eur, per], i) => (
             <div key={kind} className={i === 0 ? "pd-buy-row pd-buy-row--best" : "pd-buy-row"}>
-              <span className="pd-buy-art"><CardArt src={cardOf(desk?.cards, pos, kind === "in-season") ?? identity.pic} name={`${identity.name}, ${kind}`} /></span>
+              <span className="pd-buy-art"><CardArt src={cardOf(desk?.cards, pos, kind === "in-season") ?? (kind === "in-season" ? seasonCard : [identity.pic, league?.pic].find((u) => isCard(u) && u !== seasonCard)) ?? identity.pic} name={`${identity.name}, ${kind}`} /></span>
               <span className="pd-buy-say">
                 <span><b>{POSITION_WORD[pos] ?? pos}</b>{i === 0 && buy.length > 1 ? <span className="pd-best">Best buy</span> : null}</span>
                 <small>{kind}, {avg.toFixed(1)} a game, {euro(eur)}</small>

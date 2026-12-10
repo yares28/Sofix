@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crestFor, ordinal, peers, rankGroups } from "./playerDesk";
+import { crestFor, ordinal, peers, rankGroups, withBoards } from "./playerDesk";
+import type { FdrFixture } from "./arcadeFdr";
 import type { Sheet, Sheets } from "./playerSheet";
 
 const CRESTS = {
@@ -76,5 +77,32 @@ describe("rankGroups", () => {
 describe("ordinal", () => {
   it("says 1st, 2nd, 3rd, 11th, 12th, 13th, 21st, 112th", () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 112].map((n) => `${n}${ordinal(n)}`)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "112th"]);
+  });
+});
+
+describe("withBoards", () => {
+  const side = (code: string, name: string, difficulty: number) => ({ code, name, difficulty, bucket: 3 as const, label: "Even", cleanSheet: null, xgFor: null, xgAgainst: null });
+  const FIX: FdrFixture[] = [
+    { league: "EL", kickoff: "2027-01-21T20:00:00Z", home: side("HBS", "H. Beer-Sheva", 60), away: side("CEL", "Celta", 30) },
+    { league: "PD", kickoff: "2027-01-10T20:00:00Z", home: side("SEV", "Sevilla FC", 52), away: side("CEL", "Celta", 48) },
+  ];
+  const BOARD_CRESTS = new Map([["HBS", "hbs.png"], ["SEV", "sev.png"]]);
+  const game = (kickoff: string, competition: string, venue: "H" | "A", opponent: string, crest: string | null) => ({ kickoff, competition, venue, opponent, xs: 50, crest });
+
+  it("gives his side's FDR and the board's crest where the timelines job has none", () => {
+    const [g] = withBoards([game("2027-01-21T20:00:00Z", "uefa-europa-league", "A", "H. Beer-Sheva", null)], FIX, BOARD_CRESTS);
+    expect(g!.crest).toBe("hbs.png");
+    expect(g!.fdr).toEqual({ band: 1, title: "Very favourite · difficulty 30 of 100 (lower is easier)" });
+  });
+
+  it("finds a game Sorare timed at midnight on its day, and keeps a crest already found", () => {
+    const [g] = withBoards([game("2027-01-10T00:00:00Z", "laliga-es", "A", "Sevilla", "sorare-sev.png")], FIX, BOARD_CRESTS);
+    expect(g!.crest).toBe("sorare-sev.png");
+    expect(g!.fdr?.band).toBe(3);
+  });
+
+  it("leaves a game no board holds as it was", () => {
+    const g = game("2027-01-10T00:00:00Z", "copa-del-rey", "H", "Sevilla", null);
+    expect(withBoards([g], FIX, BOARD_CRESTS)).toEqual([g]);
   });
 });

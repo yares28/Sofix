@@ -70,7 +70,7 @@ test.describe("one player's page", () => {
     await page.goto(`/players/${SLUG}`);
     await expect(page.locator(".pd-specs .pd-role")).toHaveText("RB");
     const roles = page.getByRole("region", { name: "Roles" });
-    await expect(roles.getByRole("img", { name: /Right-back 12, Centre-back 3/ })).toBeVisible();
+    await expect(roles.getByRole("img", { name: /Right-back, 12 starts, [0-9.]+ a 90.*; Centre-back, 3 starts/ })).toBeVisible();
     const cards = page.getByRole("region", { name: "Card position" });
     await expect(cards).toContainText("Defender");
     await expect(cards).toContainText("Midfielder");
@@ -87,11 +87,16 @@ test.describe("one player's page", () => {
     await expect(strip).toContainText("one away from a ban");
     await expect(strip).toContainText("mean miss, Sofix v Sorare");
     const history = page.getByRole("region", { name: "This season" });
-    await expect(history).toContainText("Started");
-    await expect(history).toContainText("Came on");
-    await expect(history).toContainText("Did not play");
-    await expect(history).toContainText("Result not read");
-    await expect(history.locator(".pd-saved-game")).toHaveCount(4);
+    // One column a saved game; choosing one shows it, the newest at first.
+    const columns = history.locator(".pd-sc-col");
+    await expect(columns).toHaveCount(4);
+    await expect(columns.last()).toHaveAttribute("aria-pressed", "true");
+    const said: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await columns.nth(i).click();
+      said.push((await history.locator(".pd-history-appearance > span").textContent()) ?? "");
+    }
+    expect(said.sort()).toEqual(["Came on", "Did not play", "Result not read", "Started"]);
     const injuries = page.getByRole("region", { name: "Injuries and suspensions" });
     await expect(injuries).toContainText("Returned by");
     await expect(injuries).toContainText("Still reported");

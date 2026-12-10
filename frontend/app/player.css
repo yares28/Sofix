@@ -83,6 +83,8 @@
 .pd-tm img { width: 22px; height: 22px; object-fit: contain; }
 .pd-tm small { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .pd-tm .pd-opp { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* The game's FDR for his side, a short line in its band under the date (title on the game says the label and the number). */
+.pd-fdr { display: block; width: 18px; height: 3px; border-radius: 2px; margin-top: -4px; }
 
 /* Where he ranks among his position, stat by stat. */
 .pd-ranks { padding: 22px 28px 24px; border-top: 1px solid var(--line); }
@@ -117,12 +119,30 @@
 .pd-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
 .pd-card-h h2 { margin: 0; }
 .pd-card-h small { font-size: 12px; color: var(--ink-2); }
-.pd-roles-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
-.pd-pitch .pt { fill: #f2f6f0; stroke: #dde6d8; }
-.pd-pitch .ln { fill: none; stroke: #dde6d8; }
-.pd-pitch circle:not(.ln) { fill: #1d1d1f; }
-.pd-pitch text { font-size: 11px; font-weight: 700; fill: #fff; }
-.pd-rungs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pd-roles-in { display: grid; gap: 16px; }
+/* The pitch, lines drawn in CSS so it takes the card's width at any height; roles sit on it by percent. */
+.pd-field { position: relative; height: clamp(240px, 26vw, 330px); border-radius: 18px; background: #f2f6f0; box-shadow: inset 0 0 0 1px #dde6d8; overflow: hidden; }
+.pd-field > i { position: absolute; border: 1px solid #dde6d8; pointer-events: none; }
+.pd-f-half { left: 50%; top: 0; bottom: 0; border-width: 0 0 0 1px !important; }
+.pd-f-ring { left: 50%; top: 50%; width: 22%; aspect-ratio: 1; max-width: 110px; border-radius: 50%; transform: translate(-50%, -50%); }
+.pd-f-box { top: 26%; height: 48%; width: 15%; }
+.pd-f-box--l { left: -1px; }
+.pd-f-box--r { right: -1px; }
+.pd-f-role { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translate(-50%, -22px); animation: pd-f-in .5s cubic-bezier(.16, 1, .3, 1) both; }
+.pd-f-role--up { flex-direction: column-reverse; transform: translate(-50%, calc(-100% + 22px)); }
+.pd-f-chip { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 700; box-shadow: 0 0 0 4px #f2f6f0; }
+.pd-f-role:not(.pd-f-role--main) .pd-f-chip { width: 36px; height: 36px; font-size: 12px; }
+.pd-f-say { display: flex; flex-direction: column; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 0 0 1px rgb(0 0 0 / 4%); white-space: nowrap; }
+.pd-f-say b { font-size: 22px; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pd-f-role--main .pd-f-say { background: var(--ink); }
+.pd-f-role:not(.pd-f-role--main) .pd-f-say b { font-size: 17px; }
+.pd-f-say small { font-size: 11px; color: var(--ink-2); }
+.pd-f-role--main .pd-f-say small { color: color-mix(in srgb, var(--on-ink) 62%, transparent); }
+@keyframes pd-f-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pd-f-role { animation: none; } }
+
+/* The list says what the pitch says, on a phone only, where the pitch just places the roles. */
+.pd-rungs { list-style: none; margin: 0; padding: 0; display: none; flex-direction: column; gap: 8px; }
 .pd-rung { display: grid; grid-template-columns: 44px minmax(0, 1fr) 84px; gap: 14px; align-items: center; padding: 13px 16px; border-radius: 16px; background: var(--hover); }
 .pd-rung--main { background: var(--ink); color: var(--on-ink); }
 .pd-chip { display: grid; place-items: center; height: 28px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--ink); color: var(--on-ink); opacity: .6; }
@@ -138,7 +158,6 @@
 .pd-meter b { position: absolute; top: -5px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: currentColor; }
 .pd-rung-n { font-size: 22px; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .pd-rung--main .pd-rung-n { font-size: 30px; letter-spacing: -0.04em; color: inherit; }
-.pd-roles .pd-key { justify-content: flex-end; align-items: center; gap: 6px; }
 
 .pd-cardpos-in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .pd-cards { display: flex; gap: 14px; }
@@ -207,8 +226,11 @@
   .pd-rank-cols { grid-template-columns: 1fr; gap: 18px; }
   .pd-season { padding: 16px; }
   .pd-season dd { font-size: 18px; }
-  .pd-roles-in { grid-template-columns: 1fr; }
-  .pd-pitch, .pd-meter, .pd-roles .pd-key { display: none; }
+  .pd-field { height: 180px; }
+  .pd-f-say { display: none; }
+  .pd-f-role, .pd-f-role--up { transform: translate(-50%, -50%); }
+  .pd-rungs { display: flex; }
+  .pd-meter { display: none; }
   .pd-norm-word { display: inline; }
   .pd-rung { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 14px; }
   .pd-rung-mid > span:first-child { flex-direction: column; gap: 2px; }
@@ -336,7 +358,29 @@
 .pd-saved-game small { font-size: 12px; color: var(--ink-2); }
 .pd-saved-games, .pd-absences ol { list-style: none; padding: 0; margin: 0; }
 .pd-saved-game { display: grid; grid-template-columns: minmax(0, 1fr) 180px 180px; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
-.pd-saved-games[data-long="true"] .pd-saved-game { content-visibility: auto; contain-intrinsic-size: auto 85px; }
+/* The season chart: a column a game, the bar what he scored, Sofix's line and Sorare's ring on it. */
+.pd-sc { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.pd-sc-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: 11px; color: var(--ink-2); text-align: right; transform: translateY(-6px); }
+.pd-sc-plot { display: grid; grid-template-columns: repeat(var(--n), minmax(14px, 1fr)); list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: thin; }
+.pd-sc-plot li { display: grid; grid-template-rows: 200px auto; min-width: 0; }
+.pd-sc-col { position: relative; display: block; width: 100%; height: 200px; padding: 0; border: 0; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; cursor: pointer; border-radius: 6px 6px 0 0; }
+.pd-sc-col:hover, .pd-sc-col[aria-pressed="true"] { background-color: var(--hover); }
+.pd-sc-col:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.pd-sc-col > i { position: absolute; left: 50%; transform: translateX(-50%); }
+.pd-sc-bar { bottom: 0; width: min(62%, 22px); border-radius: 4px 4px 0 0; transform-origin: bottom; animation: pd-sc-up .6s cubic-bezier(.16, 1, .3, 1) both; }
+.pd-sc-bar--on { opacity: .45; }
+.pd-sc-none { bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: #d2d2d7; transform: translate(-50%, 50%) !important; }
+.pd-sc-sofix { width: min(90%, 30px); height: 3px; margin-bottom: -1.5px; border-radius: 2px; background: var(--ink); }
+.pd-sc-sorare { width: 9px; height: 9px; margin-bottom: -4.5px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); box-sizing: border-box; }
+.pd-sc-month { height: 18px; padding-top: 6px; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: visible; }
+.pd-sc-key { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; margin: 10px 0 4px; font-size: 11px; color: var(--ink-2); }
+.pd-sc-key span { display: inline-flex; align-items: center; gap: 6px; }
+.pd-sc-key u { display: inline-block; }
+.pd-sc-k-bar { width: 10px; height: 12px; border-radius: 2px; background: var(--fdr2-strong); }
+.pd-sc-k-sofix { width: 14px; height: 3px; border-radius: 2px; background: var(--ink); }
+.pd-sc-k-sorare { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; }
+@keyframes pd-sc-up { from { transform: translateX(-50%) scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .pd-sc-bar { animation: none; } }
 .pd-history-fixture, .pd-history-appearance { display: grid; align-content: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
 .pd-history-fixture b { font-size: 14px; font-weight: 600; }
 .pd-history-appearance span { font-size: 13px; }
@@ -450,6 +494,7 @@
 .vd-tag { position: absolute; font-size: 12px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vd-tag--low { left: 0; top: 55%; color: var(--ink-2); }
 .vd-tag--median { top: 55%; transform: translate(calc(-100% - 6px), 0); color: var(--ink); }
+.vd-tag--right { transform: translate(6px, 0); }
 .vd-card { position: absolute; transform: translateX(-50%); animation: vd-rise .5s cubic-bezier(.16, 1, .3, 1) both; }
 .vd-card img { display: block; width: 100%; height: auto; aspect-ratio: 240 / 390; object-fit: cover; border-radius: 4px; box-shadow: 0 8px 14px color-mix(in srgb, var(--tone) 35%, transparent); }
 .vd-legend { margin: 0; display: flex; gap: 14px; flex-wrap: wrap; padding-top: 6px; }

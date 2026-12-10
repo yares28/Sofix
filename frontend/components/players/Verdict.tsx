@@ -18,7 +18,8 @@ const plural = (label: Label) => `${label.toLowerCase()}s`;
 function Strip({ dots, me, median, pos, pic, name }: { dots: Dot[]; me: number; median: number; pos: string; pic: string | null; name: string }) {
   const all = [...dots.map((d) => d.ppe), me, median].filter((v) => v > 0);
   const lo = Math.log(Math.min(...all) * 0.8), hi = Math.log(Math.max(...all) * 1.25);
-  const x = (v: number) => ((Math.log(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (W - 24) + 12;
+  // Rounded: the server and the browser may differ in the last digit of a logarithm, which React reports as a mismatch.
+  const x = (v: number) => Math.round((((Math.log(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (W - 24) + 12) * 100) / 100;
   const sorted = [...dots].sort((a, b) => a.ppe - b.ppe);
   // a tinted zone behind each label's run of dots, split halfway between neighbours of different labels
   const zones: { label: Label; from: number; to: number }[] = [];
@@ -47,8 +48,9 @@ function Strip({ dots, me, median, pos, pic, name }: { dots: Dot[]; me: number; 
         <line className="vd-him" x1={x(me)} x2={x(me)} y1={BASE - 54} y2={BASE - 6} />
         <circle className="vd-me" cx={x(me)} cy={BASE - 6} r={6} />
       </svg>
-      {low ? <span className="vd-tag vd-tag--low">{low.ppe}</span> : null}
-      <span className="vd-tag vd-tag--median" style={at(x(median))}>usual {POSITIONS[pos]?.[0] ?? "player"} {median}</span>
+      {/* The lowest dot's number at the left, unless the usual player's line is there: its label then reads to the right of the line. */}
+      {low && x(median) > W * 0.3 ? <span className="vd-tag vd-tag--low">{low.ppe}</span> : null}
+      <span className={`vd-tag vd-tag--median${x(median) > W * 0.3 ? "" : " vd-tag--right"}`} style={at(x(median))}>usual {POSITIONS[pos]?.[0] ?? "player"} {median}</span>
       {pic ? (
         <span className="vd-card" style={{ ...at(x(me)), width: `${(CARD / W) * 100}%`, bottom: `${((H - BASE + 46 + 8) / H) * 100}%` }}>
           <SorareImage src={pic} width={240} height={390} />

@@ -1075,10 +1075,10 @@ Those readings freeze at lock; a missing source leaves its last saved reading in
 card, club crest, **role** (where Futbol Fantasy's predicted eleven puts him, else the role he starts in most), shirt, age, nation, L5/L15/L40
 and his in-season and classic card values; beside it, dark, **his next game**: xS if he starts (and in that role), the decisive chance, his
 start %, the picture of the game ("Lands between 41 and 80, 8 times in 10"), Sorare's xS, FF's start and the kickoff. Then a **timeline** of
-his last ten starts (crest, date, score) and his next games (xS if he starts), **where he ranks** among his position, 21 stats per start,
+his last ten starts (crest, date, score) and his next games (xS if he starts, and a short line under each in the colour of his side's FDR; a crest Sorare lacks comes from the fixture boards), **where he ranks** among his position, 21 stats per start,
 LaLiga or all leagues, and the **season** in one line (games, starts, average, yellows, FF's start calls, Sofix v Sorare miss). Below:
-**Roles** (all-around points per 90 in each role he started, beside the role's average), **Card position** (when his cards carry two
-positions: what Sorare scored him as each, his last eight games) and **Best card to buy** (points per € for each card). Then the **stat
+**Roles** (a pitch across the card with each role he started where it plays: all-around points per 90, starts and the role's average; a list on a phone), **Card position** (when his cards carry two
+positions: what Sorare scored him as each, his last eight games) and **Best card to buy** (points per € for each card, drawn as yours, else this season's Limited card for the in-season one). Then the **stat
 sheet**, a picker of **Next game**, **Last 10** or **Saved starts**: what he does in a start with the points Sorare gives for each, and the
 total ("Next game" is his saved-start average moved by the game, never more than 60% off). The daily history job builds the stat sheet
 from permanently saved games and says "to <date>"; it needs at least three final starts with complete stats and a known playing side, position and decisive level. An unread stat sheet is not a zero-action game.
@@ -1087,7 +1087,7 @@ The approved local export import added 2025/26 and early 2026/27 to **Saved star
 the daily job's readings and includes both seasons in the sheet; **This season** still shows only the current season.
 Old export projections do not become saved forecasts. Games absent from the export still wait for a source reading.
 
-**This season** lists every saved game, newest first, with its real home and away sides, competition, appearance, minutes,
+**This season** charts every saved game, oldest on the left (10 Dec 2026): the bar is what he scored (faded when he came on), the line Sofix's forecast and the ring Sorare's; choosing a column shows that game with its real home and away sides, competition, appearance, minutes,
 score and cards. Sofix and Sorare forecasts appear beside the result where they were saved before lock. The summary counts
 games played and starts, averages known appearance scores, and checks each forecast's mean miss on known starts only. **FF start calls** counts how often Futbol Fantasy called his start right
 (50% or more and he started, under 50% and he did not), and each game shows what FF said.

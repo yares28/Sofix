@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANY, budgetOf, choice, customTeam, ladder, ranked, readable, sortOf, tier, within, type Sort, type Tile } from "./squads";
+import { ANY, budgetOf, choice, customTeam, ladder, outText, ranked, readable, sortOf, tier, within, type Sort, type Tile } from "./squads";
 import fixture from "../e2e/fixtures/squads-response.json";
 import pairFixture from "../e2e/fixtures/squads-pair-response.json";
 
@@ -143,5 +143,16 @@ describe("customTeam", () => {
     const mine = customTeam(pair, team.cards, { captain: 0.5, season: readable(pairFixture.data)!.seasonBonus, firstStep: 320 });
     expect(mine.cov).toBeCloseTo(team.cov, 3);
     expect(mine.over).toBe(team.over);
+  });
+});
+
+describe("outText", () => {
+  it("says Sorare's injury in plain words with its expected return, or a ban with its games", () => {
+    expect(outText({ why: "Facial Injury", back: "2026-12-13", games: null })).toBe("Facial injury, back 13 Dec");
+    expect(outText({ why: "ACL Knee Injury", back: null, games: null })).toBe("ACL knee injury");
+    expect(outText({ why: "Hamstring", back: "2027-01-10", games: null })).toBe("Hamstring, back 10 Jan");
+    expect(outText({ why: "Suspended", back: null, games: 2 })).toBe("Suspended, 2 games");
+    expect(outText({ why: "Suspended", back: null, games: 1 })).toBe("Suspended, 1 game");
+    expect(outText({ why: "Suspended", back: null, games: null })).toBe("Suspended");
   });
 });

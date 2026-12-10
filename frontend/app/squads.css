@@ -202,6 +202,16 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-weeks i { height: 6px; border-radius: 2px; background: var(--line); }
 .sq-weeks i[data-on] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .sq-started { margin-top: -4px; font-size: 11px; color: var(--ink-2); }
+/* Sorare's open injury or ban: the player stays in the pick, marked (owner, 10 Dec 2026) */
+.sq-out { position: absolute; top: 7px; left: 7px; z-index: 3; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; border-radius: 999px; background: #c8322d; color: #fff; font-size: 11px; font-weight: 750; box-shadow: 0 4px 10px -4px rgba(0,0,0,.45); }
+.sq-out i, .sq-out-dot, .sq-ps-out i { display: inline-grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 900; line-height: 1; }
+.sq-out i { width: 15px; height: 15px; background: #fff; color: #c8322d; font-size: 13px; }
+.sq-art:has(.sq-out) .sq-own { top: 33px; }
+.sq-out-line { margin-top: -6px; font-size: 11px; font-weight: 650; color: color-mix(in srgb, #c8322d 85%, var(--ink)); }
+.sq-out-dot { width: 15px; height: 15px; margin-left: 6px; background: #c8322d; color: #fff; font-size: 12px; vertical-align: -2px; }
+.sq-ps-out { display: flex; align-items: center; gap: 10px; margin: -6px 0 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, #c8322d 10%, var(--surface)); color: color-mix(in srgb, #c8322d 75%, var(--ink)); font-size: 14px; font-weight: 600; }
+.sq-ps-out i { width: 20px; height: 20px; background: #c8322d; color: #fff; font-size: 14px; }
+.sq-ps-out small { margin-left: auto; color: inherit; font-size: 12px; font-weight: 500; }
 /* a card on the one-row team (about 120 px wide): the stat's name under its number, a smaller price and hexagon */
 @container sq-card (max-width: 170px) {
   .sq-id { gap: 5px; }
@@ -282,14 +292,19 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 
 /* ---- Who played ---- */
 .sq-strip { padding: 26px 30px 26px; }
-.sq-strip-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 12px; }
+.sq-strip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
 .sq-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--ink-2); }
 .sq-key li { display: inline-flex; align-items: center; gap: 6px; }
 .sq-key .bands { display: inline-flex; gap: 2px; }
 .sq-key i { display: inline-block; width: 16px; height: 12px; border-radius: 4px; }
 .sq-key i.on { background: var(--surface); border: 1.5px solid #e6b91e; }
 .sq-key i.dnp { background: var(--hover); }
-.sq-scroll { overflow-x: auto; }
+/* the gameweek row stays on screen while the table scrolls, the names while it slides sideways */
+.sq-scroll { overflow: auto; max-height: calc(100dvh - 120px); }
+.sq-strip thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-bottom: 6px; }
+.sq-strip thead tr th:first-child { z-index: 3; }
+.sq-period { margin-right: auto; }
+.sq-strip-note { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
 .sq-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .sq-strip table { width: 100%; min-width: calc(130px + var(--n) * 54px); border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
 /* a season's 38 rounds scroll sideways: the names stay in view */

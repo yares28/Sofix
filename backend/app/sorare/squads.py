@@ -86,15 +86,19 @@ PRICE_QUERY = (
     "query($s:[String!]!){ players(slugs: $s) { slug ... on Player { "
     f"ins: lowestPriceAnyCard(rarity: limited, inSeason: true) {{ {_OFFER} }} "
     f"cla: lowestPriceAnyCard(rarity: limited, inSeason: false) {{ {_OFFER} }} "
-    "commonPlayer(rarity: limited) { a: marketValue(rarity: limited, seasonEligibility: IN_SEASON) { eurCents } } } } "
+    "commonPlayer(rarity: limited) { a: marketValue(rarity: limited, seasonEligibility: IN_SEASON) { eurCents } } "
+    "activeInjuries { active expectedEndDate kind } activeSuspensions { active matches } } } "
     "config { exchangeRate { ethRates { eurCents gbpCents usdCents } } } }"
 )
 """One `players(slugs:)` root (Sorare refuses a root field twice): each player's cheapest listed in-season and classic Limited
-card and his in-season market value. A player costs about 40 of the complexity a question may have: 500 without a key, 30000
+card, his in-season market value, and his open injury or ban (owner, 10 Dec 2026: marked, never left out of the pick).
+A player costs about 40 of the complexity a question may have: 500 without a key, 30000
 with one (read 24 Nov 2026), and `players(slugs:)` takes at most 100 slugs ("slugs is too long", read 10 Dec 2026)."""
-PRICE_BATCH = (12, 100)
+PRICE_BATCH = (10, 100)  # without a key 12 a question fit the 500 before the injury fields
 
-Price = dict[str, float | None]  # in: listed in-season euros, inEst: in-season market value, cl: listed classic euros
+# in: listed in-season euros, inEst: in-season market value, cl: listed classic euros; out (only when he is): Sorare's
+# open injury or ban, {why, back: the expected return day or None, games: a ban's games or None}
+Price = dict[str, Any]
 
 Step = tuple[int, float, int]  # target, cash, essence
 
@@ -116,6 +120,7 @@ class Player:
     classic: float | None = None  # the cheapest listed classic card, None when none is for sale
     owned_classic: bool = False
     came_from: str | None = None  # start of season: the club he played for last season, when not this one
+    out: dict[str, Any] | None = None  # Sorare's open injury or ban today (`Price`'s `out`)
     mine: np.ndarray | None = None  # two clubs: the tries that are his club's games
 
     @property
@@ -291,6 +296,7 @@ def _player(
         eur=float(listed if listed is not None else price.get("inEst") or r["eur"]),
         listed=listed is not None,
         classic=price.get("cl"),
+        out=price.get("out"),
         owned_classic=r["slug"] in owned_classic,
         owned=r["slug"] in owned,
         art=art.get(r["slug"]) or (r.get("pic") if "/card/" in (r.get("pic") or "") else None),
@@ -1468,6 +1474,7 @@ def _player_out(p: Player) -> dict[str, Any]:
         ),
         "scores": [round(float(x), 1) for x in p.scores],
         "mins": [int(x) for x in p.mins],
+        "out": p.out,
     }
 
 
@@ -1681,7 +1688,26 @@ def read_prices(answer: Mapping[str, Any]) -> dict[str, Price]:
             "inEst": est / 100 if isinstance(est, int | float) else None,
             "cl": cla / 100 if cla is not None else None,
         }
+        if absent := _out(p):
+            out[p["slug"]]["out"] = absent
     return out
+
+
+def _out(p: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Sorare's open ban, else its open injury, of one player: what, and until when when Sorare says."""
+    ban = next(
+        (s for s in p.get("activeSuspensions") or [] if isinstance(s, dict) and s.get("active") is not False), None
+    )
+    if ban:
+        games = ban.get("matches")
+        return {"why": "Suspended", "back": None, "games": games if isinstance(games, int) else None}
+    hurt = next(
+        (i for i in p.get("activeInjuries") or [] if isinstance(i, dict) and i.get("active") is not False), None
+    )
+    if hurt:
+        end = hurt.get("expectedEndDate")
+        return {"why": hurt.get("kind") or "Injured", "back": end[:10] if isinstance(end, str) else None, "games": None}
+    return None
 
 
 def prices(client: SorareClient, slugs: Iterable[str]) -> dict[str, Price]:

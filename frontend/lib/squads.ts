@@ -40,6 +40,8 @@ const player = z.object({
   from: z.string().nullable().default(null), // start of season: his club last season, when not this one (any clubs: his club)
   crest: z.string().nullable().default(null), // any clubs: his club's crest
   played: z.string(), scores: z.array(z.number()), mins: z.array(z.number()),
+  // Sorare's open injury or ban today (10 Dec 2026): marked on the page, never left out of the pick
+  out: z.object({ why: z.string(), back: z.string().nullable(), games: z.number().int().nullable() }).nullable().default(null),
 });
 // The one classic card a team buys (Sorare lets an in-season lineup take one): for the full price, and with your cards counted.
 const classicOf = { classic: z.string().nullable().default(null), classicToBuy: z.string().nullable().default(null) };
@@ -303,6 +305,14 @@ export function oppCode(name: string): string {
 /** The day of a kickoff, Madrid time: "22 Aug". */
 export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
 
+export type Out = { why: string; back: string | null; games: number | null };
+/** Sorare's injury in plain words ("Facial injury, back 13 Dec"), or a ban with its games ("Suspended, 2 games"). */
+export function outText(o: Out): string {
+  const why = o.why.split(" ").map((w, i) => (i === 0 || (w.length > 1 && w === w.toUpperCase()) ? w : w.toLowerCase())).join(" ");
+  if (o.games != null) return `${why}, ${o.games} game${o.games === 1 ? "" : "s"}`;
+  return o.back ? `${why}, back ${new Date(`${o.back}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}` : why;
+}
+
 /** What the picker needs of each frontier entry, never the games: the price both ways, the score and its 320s. */
 export type TileEntry = Entry & { toBuy: number; full: number; mean: number; over: number; cov: number; cash?: number; clears?: number };
 export type ArenaEntry = Entry & { toBuy: number; full: number; mean: number; started: number };
@@ -391,6 +401,12 @@ export const SORTS = [
 ] as const;
 export type Sort = (typeof SORTS)[number]["value"];
 export const sortOf = (raw: string | undefined): Sort => SORTS.find((x) => x.value === raw)?.value ?? "best";
+
+/** Who played's gameweeks (owner, 10 Dec 2026): the last 5 (the default), the last 10, the whole season, or last season. */
+export type Period = "5" | "10" | "season" | "last";
+export const periodOf = (raw: string | undefined): Period => (raw === "10" || raw === "season" || raw === "last" ? raw : "5");
+/** The weeks a period shows, oldest first: the last 5 or 10, else all of them. */
+export const periodWeeks = <T,>(weeks: T[], period: Period): T[] => (period === "5" || period === "10" ? weeks.slice(-Number(period)) : weeks);
 
 /** The picker's order: clubs with a team inside the budget first (by `sort`; the usual: most games over Pro's first step, then
  * the cheaper), then those short of the target, then the rest, cheapest first. */

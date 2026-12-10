@@ -240,6 +240,55 @@ def test_buy_now_prices_are_the_cheapest_listings_in_euros_and_the_market_value_
     assert out["alonso"] == {"in": 2.0, "inEst": 4.09, "cl": None}  # $2.20 at Sorare's rates; no classic listed
 
 
+def test_an_injured_or_suspended_player_carries_sorares_word_and_stays_in_the_pick():
+    # Owner, 10 Dec 2026: "Mark, keep them". Sorare's public players(slugs:) answers activeInjuries and activeSuspensions.
+    answer = {
+        "players": [
+            {
+                "slug": "esteve",
+                "ins": offer(469),
+                "cla": None,
+                "commonPlayer": None,
+                "activeInjuries": [
+                    {"active": True, "expectedEndDate": "2026-12-13T00:00:00Z", "kind": "Facial Injury"}
+                ],
+                "activeSuspensions": [],
+            },
+            {
+                "slug": "banned",
+                "ins": offer(100),
+                "cla": None,
+                "commonPlayer": None,
+                "activeInjuries": [{"active": False, "expectedEndDate": None, "kind": "Knee Injury"}],
+                "activeSuspensions": [{"active": True, "matches": 2, "reason": "Red card"}],
+            },
+            {
+                "slug": "fit",
+                "ins": offer(100),
+                "cla": None,
+                "commonPlayer": None,
+                "activeInjuries": [],
+                "activeSuspensions": [],
+            },
+        ],
+        "config": {"exchangeRate": {"ethRates": {"eurCents": 150000}}},
+    }
+    out = squads.read_prices(answer)
+    assert out["esteve"]["out"] == {"why": "Facial Injury", "back": "2026-12-13", "games": None}
+    assert out["banned"]["out"] == {"why": "Suspended", "back": None, "games": 2}  # a healed injury says nothing
+    assert "out" not in out["fit"]
+    assert "activeInjuries" in squads.PRICE_QUERY and "activeSuspensions" in squads.PRICE_QUERY
+    row = {"slug": "esteve", "name": "Maxime Esteve", "pos": "DEF", "eur": 5.0}
+    p = squads._player(row, 2, owned=frozenset(), art={}, prices=out, owned_classic=frozenset())
+    assert squads._player_out(p)["out"] == out["esteve"]["out"]
+    assert (
+        squads._player_out(
+            squads._player({**row, "slug": "fit"}, 2, owned=frozenset(), art={}, prices=out, owned_classic=frozenset())
+        )["out"]
+        is None
+    )
+
+
 def test_every_player_is_priced_with_a_key_since_sorare_takes_100_slugs_a_question():
     # Sorare answers "slugs is too long (maximum is 100)" (read 10 Dec 2026): 600 a question priced nobody, ever.
     class Keyed:

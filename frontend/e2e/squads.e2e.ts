@@ -132,7 +132,9 @@ test("two clubs: pairs ranked by what their Pro board won, one team from both, e
   const replay = page.getByRole("region", { name: "Pro or Arena, played all season" });
   await expect(replay.locator(".sq-sum > b")).toHaveText(String(ladder(rounds, block.board!).clears));
   await expect(replay.locator(".sq-col")).toHaveCount(rounds.length);
-  // who played: one column a gameweek, each player in his own club's game of it
+  // who played: one column a gameweek (the last 5 to begin with), each player in his own club's game of it
+  await expect(page.locator(".sq-strip thead th")).toHaveCount(Math.min(5, rounds.length) + 1);
+  await page.getByRole("combobox", { name: "Gameweeks shown" }).selectOption("season");
   await expect(page.locator(".sq-strip thead th")).toHaveCount(rounds.length + 1);
   const axe = await new AxeBuilder({ page }).include("main").analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
@@ -157,6 +159,18 @@ test("a card swaps for another at its position: the team's price and score follo
   await page.getByRole("button", { name: "Back to the best team" }).click();
   await expect(page.locator(".sq-price")).toHaveText(price0);
   await expect(page.getByRole("region", { name: "The team" }).locator("li[data-swapped]")).toHaveCount(0);
+});
+
+test("an injured player stays in the team, marked on his card, in Who played and in his summary with Sorare's word", async ({ page }) => {
+  await page.goto("/squads?club=Celta%20de%20Vigo");
+  const [slug, p] = Object.entries(celta.players).find(([, q]) => q.out)!;
+  expect(teamAt(null, 0.9, true)!.cards).toContain(slug); // kept in the pick (owner: "Mark, keep them")
+  const card = page.getByRole("region", { name: "The team" }).locator("li").filter({ has: page.getByRole("button", { name: p.name, exact: true }) });
+  await expect(card.locator(".sq-out")).toHaveText("+Injured");
+  await expect(card.locator(".sq-out-line")).toHaveText("Hamstring, back 20 Dec");
+  await expect(page.getByRole("region", { name: "Who played, by gameweek" }).getByRole("img", { name: "Hamstring, back 20 Dec" })).toBeVisible();
+  await card.getByRole("button", { name: p.name, exact: true }).click();
+  await expect(page.getByRole("dialog", { name: p.name }).locator(".sq-ps-out")).toHaveText("+Hamstring, back 20 DecSorare");
 });
 
 test("a tapped card opens its player's summary: his page one tap away, closed with Close or Escape; each card counts its starts by gameweek", async ({ page }) => {
@@ -199,6 +213,17 @@ test("who played shows each game's starters and who came on, each with his score
   await page.goto("/squads?club=Celta%20de%20Vigo");
   const team = teamAt(null, 0.9, true)!;
   const strip = page.getByRole("region", { name: "Who played, by game" });
+  const period = page.getByRole("combobox", { name: "Gameweeks shown" });
+  await expect(period).toHaveValue("5"); // owner, 10 Dec 2026: not every gameweek unless asked
+  await expect(strip.locator("thead th")).toHaveCount(6);
+  await period.selectOption("10");
+  await expect(strip.locator("thead th")).toHaveCount(Math.min(10, celta.games.length) + 1);
+  await expect(page).toHaveURL(/played=10/);
+  await period.selectOption("last"); // the start-of-season block's games: each player's own last season
+  await expect(page).toHaveURL(/played=last/);
+  await expect(page.getByText("Reading last season…")).toBeHidden();
+  await expect(period).toHaveValue("last");
+  await period.selectOption("season");
   await expect(strip.locator("thead th")).toHaveCount(celta.games.length + 1);
   const keeper = team.cards.map((s) => [s, celta.players[s]!] as const).find(([, p]) => p.pos === "GK")!;
   const g = keeper[1].played.indexOf("S");

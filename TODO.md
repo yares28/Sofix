@@ -61,12 +61,20 @@ Said on the live Squads page (RB Leipzig), after the ranked stats and the player
    more filters to see for only this season, last x, last season, etc..." Today it shows every gameweek of this season, nothing else
    (`WhoPlayed` in frontend/components/squads/SquadsView.tsx). Last season needs the backend to publish last season's games per
    player (backend/app/sorare/squads.py builds a club from this season's `player_games` only). Canvas first.
+   Built 10 Dec: one dropdown (Last 5 by default, Last 10, This season, Last season from the start-of-season block, which already
+   holds each current player's own games last season); the gameweek row stays on screen while the table scrolls. The "y axis
+   changes" did not reproduce in a browser; the header leaving the screen is the likely cause, now fixed.
 2. **A came-on cell shows only minutes.** "I'll need to see the minutes and score he receives": every played cell shows both.
 3. **The team got bigger.** "Idk why you made this bigger, make it as before": the 10 Dec two-row layout went back to one row
    with a column per card.
 4. **Injuries.** "What if the player is injured, does he show up here? Does it say anywhere?" Today: yes, an injured player can be
    picked and nothing says so; his missed games show as "did not play". Futbol Fantasy's injury list (LaLiga) and Sorare's own
    injury data are the candidates; to be researched and shown on the canvas.
+   Researched 10 Dec: Sorare's public `players(slugs:)` answers `activeInjuries {kind expectedEndDate}` and
+   `activeSuspensions` for every league without a key. Canvas: https://claude.ai/artifact/33YAhkB4p1Utv3E828LBzC.
+   **Your answer (10 Dec): "Mark, keep them"**: an injured player stays in the pick; Squads only marks him.
+   Built 10 Dec: the refresh asks Sorare for it with each price; a red pill on the card, Sorare's word and date under it, a dot in
+   Who played and a line in his summary. Shows after the next Squads refresh once pushed.
 
 ## Squads: what a team that always plays costs (you, 24 Nov 2026)
 

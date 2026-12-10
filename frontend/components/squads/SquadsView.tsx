@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import {
-  SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
-  type Fixture, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
+  SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, outText, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
+  type Fixture, type Out, type Period, periodWeeks, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
 import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
@@ -37,7 +37,7 @@ function useCents(target: number): number {
 }
 
 /** The page's address: league, team (one club, or two and the pair), season, budget, target and your cards. */
-function href(code: string, club: string | null, s: Settings, season: Season, team: TeamMode = "one", pair?: string) {
+function href(code: string, club: string | null, s: Settings, season: Season, team: TeamMode = "one", pair?: string, played: Period = "5") {
   const q = new URLSearchParams({ league: code, cover: String(Math.round(s.target * 100)) });
   if (s.budget !== null) q.set("budget", String(s.budget));
   if (s.sort && s.sort !== "best") q.set("sort", s.sort);
@@ -48,10 +48,14 @@ function href(code: string, club: string | null, s: Settings, season: Season, te
   else if (club) q.set("club", club);
   if (!s.mine) q.set("mine", "0");
   if (season === "start") q.set("season", "start");
+  if (played !== "5") q.set("played", played);
   return `/squads?${q}`;
 }
 
-export default function SquadsView({ data, settings: initial, people = {} }: { data: SquadsPage; settings: Settings; people?: Record<string, SquadPlayerSummary> }) {
+export default function SquadsView({ data, settings: initial, people = {}, played: initialPlayed = "5", last }: {
+  data: SquadsPage; settings: Settings; people?: Record<string, SquadPlayerSummary>; played?: Period;
+  last?: SquadClub | null; // last season's club: undefined until asked for, null when the league keeps no last season
+}) {
   const club = data.club!;
   const router = useRouter();
   const [budget, setBudget] = useState(initial.budget);
@@ -60,12 +64,16 @@ export default function SquadsView({ data, settings: initial, people = {} }: { d
   const [mine, setMine] = useState(initial.mine);
   const [sort, setSort] = useState<Sort>(initial.sort ?? "best");
   const [page, setPage] = useState(0);
+  const [played, setPlayed] = useState<Period>(initialPlayed);
   const settings = useMemo(() => ({ budget, target, mine, sort }), [budget, target, mine, sort]);
 
   useEffect(() => {
     const pairId = data.tiles.find((t) => t.club === club.club)?.pair?.id;
-    window.history.replaceState(null, "", href(data.code, club.club, settings, data.season, data.team, pairId)); // shareable, no new render on the server
-  }, [data.code, data.tiles, club.club, settings, data.season, data.team]);
+    const url = href(data.code, club.club, settings, data.season, data.team, pairId, played);
+    // last season's games come from the start-of-season block: the server reads it once the address asks for them
+    if (played === "last" && last === undefined) router.replace(url, { scroll: false });
+    else window.history.replaceState(null, "", url); // shareable, no new render on the server
+  }, [data.code, data.tiles, club.club, settings, data.season, data.team, played, last, router]);
 
   const order = useMemo(() => ranked(data.tiles, settings), [data.tiles, settings]);
   const mineTile = data.tiles.find((t) => t.club === club.club)!;
@@ -155,7 +163,8 @@ export default function SquadsView({ data, settings: initial, people = {} }: { d
           undo: swapped ? () => { setSwaps({}); setSwapAt(null); } : null,
         }} />
 
-      <WhoPlayed club={club} cards={cards} />
+      <WhoPlayed club={club} cards={cards} period={played} last={last} start={data.season === "start"}
+        onPeriod={setPlayed} />
 
       <Replay key={swapped ? JSON.stringify(swaps) : "published"} data={data} club={club} team={shown} seven={seven} initial={showArena ? "arena" : "pro"} mine={mine} />
     </div>
@@ -409,11 +418,13 @@ function Team({ club, cards, seven, classic, swap, people }: {
                 const isClassic = slug === classic;
                 const price = cardPrice(p, isClassic);
                 const yours = isClassic ? p.ownedClassic : p.owned;
+                const out = p.out ?? null; // a cached club from before 10 Dec has no `out`
                 return (
                   <li key={slug} data-sub={r ? "" : undefined} data-swapped={swap?.swapped.includes(slug) ? "" : undefined}
                     data-open={open === slug || swap?.at === slug ? "" : undefined}>
                     <button type="button" className="sq-art" aria-haspopup="dialog" aria-label={p.name} onClick={() => setOpen(slug)}>
                       <CardArt src={p.art} name={p.name} />
+                      {out ? <OutPill out={out} /> : null}
                       {club.clubs || p.crest ? <span className="sq-badge"><SorareImage src={p.crest ?? crestOf(club, p)} width={20} height={20} /></span> : null}
                       {yours ? <span className="sq-own">Yours</span> : null}
                       {isClassic ? <span className="sq-classic" title="An older season's card: Sorare lets a lineup take one">Classic</span> : null}
@@ -438,6 +449,7 @@ function Team({ club, cards, seven, classic, swap, people }: {
                         : <i key={k} data-on={p.played[i] === "B" ? "" : undefined} />)}
                     </span>
                     <small className="sq-started">started {starts} of {n}</small>
+                    {out ? <small className="sq-out-line">{outText(out)}</small> : null}
                   </li>
                 );
               })}
@@ -447,12 +459,21 @@ function Team({ club, cards, seven, classic, swap, people }: {
       </div>
       {swap?.at ? <SwapList club={club} swap={swap} out={swap.at} /> : null}
       <SquadPlayerSheet
-        player={shown && open ? { slug: open, name: shown.name, art: shown.art, club: clubOf(club, shown), crest: shown.crest ?? crestOf(club, shown) ?? club.crest, summary: people[open] ?? null } : null}
+        player={shown && open ? { slug: open, name: shown.name, art: shown.art, club: clubOf(club, shown), crest: shown.crest ?? crestOf(club, shown) ?? club.crest, summary: people[open] ?? null, out: shown.out ?? null } : null}
         onClose={() => setOpen(null)}
         onSwap={swap && open ? () => { swap.open(open); setOpen(null); } : undefined}
       />
     </section>
   );
+}
+
+/** Sorare's open injury or ban, on the card's art: the player stays in the pick (owner, 10 Dec 2026), marked. */
+export function OutPill({ out }: { out: Out }) {
+  return <span className="sq-out" title={outText(out)}><i aria-hidden="true">+</i>{out.why === "Suspended" ? "Suspended" : "Injured"}</span>;
+}
+
+function OutDot({ out }: { out: Out | null }) {
+  return out ? <span className="sq-out-dot" role="img" aria-label={outText(out)} title={outText(out)}>+</span> : null;
 }
 
 /** The players who could take a card's place at his position, best first, with what each does to the team. */
@@ -478,7 +499,7 @@ function SwapList({ club, swap, out }: { club: SquadClub; swap: Swap; out: strin
             return (
               <li key={s}>
                 <button type="button" onClick={() => swap.apply(out, s)} aria-label={`Swap in ${q.name}: ${dMean >= 0 ? "+" : "−"}${Math.abs(dMean).toFixed(1)} a game, ${cost}`}>
-                  <span className="sq-art"><CardArt src={q.art} name={q.name} /></span>
+                  <span className="sq-art"><CardArt src={q.art} name={q.name} />{q.out ? <OutPill out={q.out} /> : null}</span>
                   <b className="sq-name">{shortName(q.name)}</b>
                   <span className="sq-delta" data-tone={dMean >= 0 ? "good" : "bad"}>{dMean >= 0 ? "+" : "−"}{Math.abs(dMean).toFixed(1)} a game</span>
                   <span className="sq-delta">{cost} · {starts}/{n}</span>
@@ -569,10 +590,19 @@ function crestOf(club: SquadClub, p: SquadPlayer): string | null {
   return club.clubs?.find((c) => c.club === name)?.crest ?? null;
 }
 
-function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
-  const players = cards.map((s) => [s, club.players[s]!] as const);
-  const weeks = weeksOf(club);
+function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
+  club: SquadClub; cards: string[]; period: Period; last: SquadClub | null | undefined; start: boolean; onPeriod: (p: Period) => void;
+}) {
+  // last season: each of these players' own games last season, as the start-of-season view keeps them
+  const club = period === "last" && last ? last : now;
+  const players = cards.flatMap((s) => (club.players[s] ? [[s, club.players[s]!] as const] : []));
+  const missing = cards.filter((s) => !club.players[s]).map((s) => now.players[s]?.name ?? s);
+  const all = weeksOf(club);
+  const weeks = periodWeeks(all, period);
   const n = weeks.length;
+  const options: [Period, string][] = start
+    ? [["5", "Last 5"], ["10", "Last 10"], ["season", "Last season"]]
+    : [["5", "Last 5"], ["10", "Last 10"], ["season", "This season"], ["last", "Last season"]];
   const fiveIn = (i: number) => {
     const on = players.filter(([, p]) => p.played[i] === "S").map(([, p]) => p.pos);
     return on.includes("GK") && on.includes("DEF") && on.includes("MID") && on.includes("FWD") && on.filter((x) => x !== "GK").length >= 4;
@@ -582,6 +612,9 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
     <section className="sq-card sq-strip" aria-labelledby="sq-strip-h" style={{ "--n": n } as CSSProperties}>
       <div className="sq-strip-head">
         <h2 id="sq-strip-h">Who played</h2>
+        <select className="sq-sort sq-period" aria-label="Gameweeks shown" value={period} onChange={(e) => onPeriod(e.target.value as Period)}>
+          {options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+        </select>
         <ul className="sq-key" aria-hidden="true">
           <li><span className="bands">{[10, 30, 45, 55, 70, 80].map((v) => <i key={v} style={{ background: scoreColour(v).fill }} />)}</span>started</li>
           <li><i className="on" />came on</li>
@@ -631,7 +664,7 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
                 <tr key={pos} className="sq-sec"><th scope="rowgroup" colSpan={n + 1}>{label}</th></tr>,
                 ...rows.map(([slug, p]) => (
                   <tr key={slug}>
-                    <th scope="row">{shortName(p.name)}</th>
+                    <th scope="row">{shortName(p.name)}<OutDot out={now.players[slug]?.out ?? null} /></th>
                     {weeks.map((w, k) => {
                       const i = hisGame(p, w);
                       const s = p.played[i];
@@ -648,6 +681,9 @@ function WhoPlayed({ club, cards }: { club: SquadClub; cards: string[] }) {
           </tbody>
         </table>
       </div>
+      {period === "last" && last === undefined ? <p className="sq-strip-note" role="status">Reading last season…</p>
+        : period === "last" && last === null ? <p className="sq-strip-note" role="status">Sofix keeps no last season for this league yet.</p>
+        : period === "last" && missing.length ? <p className="sq-strip-note">No league games last season: {missing.join(", ")}</p> : null}
     </section>
   );
 }

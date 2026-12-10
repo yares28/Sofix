@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import { ordinal, ROLE_NAME } from "../../lib/playerDesk";
-import { day, eur } from "../../lib/squads";
+import { day, eur, outText, type Out } from "../../lib/squads";
 import type { SquadPlayerSummary, StatRank } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -20,7 +20,7 @@ export function RankChip({ r }: { r: StatRank }) {
   return <em className="sq-rk" data-tone={r.tone}>{r.rank}{ordinal(r.rank)}</em>;
 }
 
-export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null };
+export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null };
 
 /** A tapped card's player: his form, last starts, what he is best and worst at among his position, his roles and card positions. */
 export default function SquadPlayerSheet({ player, onClose, onSwap }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void }) {
@@ -78,6 +78,7 @@ function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onS
           </div>
           <button type="button" className="sq-ps-close" onClick={onClose}>Close</button>
         </header>
+        {p.out ? <p className="sq-ps-out"><i aria-hidden="true">+</i>{outText(p.out)}<small>Sorare</small></p> : null}
         {!s ? <p className="sq-ps-none">Sofix has no games of his saved yet.</p> : null}
         {form.length || s?.aa != null ? (
           <div className="sq-ps-form">

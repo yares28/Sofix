@@ -3,6 +3,9 @@ import { foreignMarket } from "../../../lib/foreignPlayers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PlayerView from "../../../components/players/PlayerView";
+import Verdict from "../../../components/players/Verdict";
+import { loadPriceLine, loadVerdicts } from "../../../lib/insightsData";
+import { dots, listed, verdictFor } from "../../../lib/verdict";
 import SiteNav from "../../../components/SiteNav";
 import { loadGrid } from "../../../lib/api";
 import type { GameweekPlan } from "../../../lib/play";
@@ -37,7 +40,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
   const query = await searchParams;
   const single = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const foreignRead = loadForeignPlayer(slug);
-  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead, scouting] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug]), loadScouting()]);
+  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead, scouting, verdicts, priceLine] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug]), loadScouting(), loadVerdicts(), loadPriceLine(slug)]);
   const sheet = sheets.players[slug] ?? null;
   const week = weekContext(grid, data, new Date(), { w: single("w"), gw: single("gw") });
   const forecasts = data && week.current?.gw ? await loadPlayerForecasts(data, week.current.gw) : null;
@@ -73,6 +76,12 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
 
   const identity = identityOf(slug, planned, market);
   if (!planned && !market && owned) Object.assign(identity, { name: owned.name, pos: owned.pos, club: owned.club, pic: owned.pic });
+  // Sofix's verdict (plans/score-timelines.md J): his row, his position's regulars on the strip, every labelled player for the dialog.
+  const mine = verdictFor(verdicts, slug);
+  const vpos = verdicts?.cards[slug]?.[4] ?? identity.pos ?? null;
+  const verdict = verdicts && mine && vpos && verdicts.medians[vpos] ? (
+    <Verdict verdict={mine} name={identity.name} pos={vpos} pic={identity.pic ?? null} dots={dots(verdicts, vpos, slug)} median={verdicts.medians[vpos]!} line={priceLine} list={listed(verdicts)} />
+  ) : null;
   return (
     <>
       <SiteNav meta={meta} system={system} week={week} />
@@ -89,6 +98,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           role={role}
           ahead={games}
           ranks={ranks}
+          verdict={verdict}
           next={next}
           league={market}
           history={history}

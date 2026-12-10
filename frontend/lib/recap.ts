@@ -1,7 +1,7 @@
 import { absenceText } from "./absence";
 import { decisiveOf, playerXs, type XsVersion } from "./xs";
 import { formatShortKickoff } from "./grid";
-import { gameweekMatches } from "./matches";
+import { gameweekMatches, type Match } from "./matches";
 import { paidTiers, type FfStatus, type Lineup, type Plan, type PlayerGame, type PlayingPlayer, type StartSource } from "./play";
 import { predictedTable, zone } from "./table";
 import type { Bucket, FixtureGrid, GridTeam } from "./types";
@@ -114,6 +114,21 @@ export type WeekGame = {
 };
 const side = (team: GridTeam): Side => ({ name: team.name, code: team.code, crest: team.crest_url ?? null, color: team.color ?? null });
 
+/** One game as Recap and the game dialog draw it. */
+export function weekGame(match: Match, comp: Competition): WeekGame {
+  const h = match.homeCell.prediction, a = match.awayCell.prediction, result = match.homeCell.result;
+  const xgA = a?.xg_for ?? h?.xg_against ?? null;
+  return {
+    id: match.fixtureId, comp, kickoff: match.kickoff, day: madridDay(match.kickoff), confirmed: match.homeCell.date_confirmed,
+    live: /IN_PLAY|PAUSED|LIVE/i.test(match.homeCell.status), score: result ? `${result.goals_for}–${result.goals_against}` : null,
+    home: side(match.home), away: side(match.away),
+    win: h?.probabilities.win ?? null, draw: h?.probabilities.draw ?? null, loss: h?.probabilities.loss ?? null, both: h?.both_score ?? null,
+    xg: h?.xg_for != null && xgA != null ? [h.xg_for, xgA] : null,
+    xd: h?.xd_for != null && a?.xd_for != null ? [h.xd_for, a.xd_for] : null,
+    cs: h ? [h.clean_sheet ?? null, a?.clean_sheet ?? null] : null,
+  };
+}
+
 /** Every game of a competition whose Madrid day falls between `from` and `to` (inclusive), from whichever rounds hold them. */
 export function weekGames(grid: FixtureGrid, comp: Competition, from: string, to: string): WeekGame[] {
   const seen = new Map<number, WeekGame>();
@@ -121,17 +136,7 @@ export function weekGames(grid: FixtureGrid, comp: Competition, from: string, to
     for (const match of gameweekMatches(grid, column).matches) {
       const day = madridDay(match.kickoff);
       if (day < from || day > to || seen.has(match.fixtureId)) continue;
-      const h = match.homeCell.prediction, a = match.awayCell.prediction, result = match.homeCell.result;
-      const xgA = a?.xg_for ?? h?.xg_against ?? null;
-      seen.set(match.fixtureId, {
-        id: match.fixtureId, comp, kickoff: match.kickoff, day, confirmed: match.homeCell.date_confirmed,
-        live: /IN_PLAY|PAUSED|LIVE/i.test(match.homeCell.status), score: result ? `${result.goals_for}–${result.goals_against}` : null,
-        home: side(match.home), away: side(match.away),
-        win: h?.probabilities.win ?? null, draw: h?.probabilities.draw ?? null, loss: h?.probabilities.loss ?? null, both: h?.both_score ?? null,
-        xg: h?.xg_for != null && xgA != null ? [h.xg_for, xgA] : null,
-        xd: h?.xd_for != null && a?.xd_for != null ? [h.xd_for, a.xd_for] : null,
-        cs: h ? [h.clean_sheet ?? null, a?.clean_sheet ?? null] : null,
-      });
+      seen.set(match.fixtureId, weekGame(match, comp));
     }
   });
   return [...seen.values()].sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff) || x.home.name.localeCompare(y.home.name));

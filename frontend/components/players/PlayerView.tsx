@@ -64,8 +64,11 @@ export default function PlayerView({
   role = null,
   ahead = [],
   ranks = null,
+  verdict = null,
 }: {
   slug: string;
+  /** Sofix's verdict, a band right under the hero's top (components/players/Verdict.tsx) */
+  verdict?: ReactNode;
   identity: Identity;
   planned: PlayingPlayer | null;
   /** His selected-GW index row when he is not in your plans. */
@@ -226,6 +229,8 @@ export default function PlayerView({
             ) : null}
           </div>
         </div>
+
+        {verdict}
 
         {lastStarts.length || ahead.length ? (
           <div className={`pd-line${ahead.length ? "" : " pd-line--past"}`}>

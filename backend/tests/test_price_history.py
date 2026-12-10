@@ -71,3 +71,21 @@ def test_players_and_seasons_come_from_their_laliga_games_and_never_read_ones_go
     assert (
         store["b"]["2025"]["days"] == {} and store["b"]["2025"]["through"] is None
     )  # no sale: no figure, never nought
+
+
+def test_the_price_line_keeps_the_current_card_s_last_ninety_days_by_first_letter():
+    store = {
+        "valera": {
+            "2025": {"days": {"2026-11-01": [900, 3]}},  # last season's card: not his card now
+            "2026": {
+                "days": {"2026-08-01": [500, 2], "2026-11-20": [320, 4], "2026-12-08": [250, 1], "2026-12-09": [299, 2]}
+            },
+        },
+        "9lives": {"2026": {"days": {"2026-12-01": [100, 3]}}},
+        "nobody": {"2026": {"days": {"2026-07-02": [100, 1]}}},
+    }
+    shards = p.lines(store, datetime(2026, 12, 10, tzinfo=UTC))
+    assert shards == {
+        "v": {"valera": [["2026-11-20", 320], ["2026-12-09", 299]]},
+        "0": {"9lives": [["2026-12-01", 100]]},
+    }

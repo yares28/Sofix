@@ -3,6 +3,8 @@ import Link from "../../../components/navigation/NavigationLink";
 import { connection } from "next/server";
 import EuropeFixtures from "../../../components/EuropeFixtures";
 import FixturesList from "../../../components/FixturesList";
+import { loadGamePreviews, previewsOf } from "../../../lib/insightsData";
+import { gameweekMatches } from "../../../lib/matches";
 import SiteNav from "../../../components/SiteNav";
 import { loadGrid } from "../../../lib/api";
 import { europeGames } from "../../../lib/europe";
@@ -24,7 +26,7 @@ export default async function Season({ searchParams }: { searchParams: SearchPar
   const requested = await searchParams;
   if (requested.league !== undefined) return BoardRoute({ view: "plain", searchParams });
   await connection();
-  const [{ grid, meta, error }, params, system, sorare] = await Promise.all([loadGrid(), searchParams, loadSystem(), loadSorare()]);
+  const [{ grid, meta, error }, params, system, sorare, previews] = await Promise.all([loadGrid(), searchParams, loadSystem(), loadSorare(), loadGamePreviews()]);
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : null);
   const week = weekContext(grid, sorare, new Date(), { w: one("w"), md: Number(one("md")) || null });
   const current = week.current;
@@ -54,7 +56,7 @@ export default async function Season({ searchParams }: { searchParams: SearchPar
             </nav>
             {round >= 0 ? (
               <div className="season-round">
-                <FixturesList grid={grid} column={round} tag="LaLiga" />
+                <FixturesList grid={grid} column={round} tag="LaLiga" previews={previewsOf(previews, gameweekMatches(grid, round).matches)} />
               </div>
             ) : null}
             {europe.length ? (

@@ -47,8 +47,7 @@ def build(rows: Mapping[str, Mapping[str, Any]], now: datetime) -> dict[str, lis
         players = game.get("players") or {}
         if goals is None or not players:
             continue
-        end = max((int(p["tl"][-1]["minute"]) for p in players.values() if p.get("tl")), default=90)
-        end = max(end, 90)
+        end = _end(players)
         for slug, player in players.items():
             span = on_pitch(player, end)
             team = player.get("team")
@@ -63,6 +62,56 @@ def build(rows: Mapping[str, Mapping[str, Any]], now: datetime) -> dict[str, lis
             row[2] += scored
             row[3] += min(part, scored)
     return out
+
+
+def _end(players: Mapping[str, Mapping[str, Any]]) -> int:
+    return max(90, max((int(p["tl"][-1]["minute"]) for p in players.values() if p.get("tl")), default=90))
+
+
+def _at(players: Mapping[str, Mapping[str, Any]], stats: tuple[str, ...], minute: int, span: int) -> str | None:
+    return next(
+        (s for s, p in players.items() for st in stats for m, _, _ in _events(p, st) if abs(m - minute) <= span), None
+    )
+
+
+def web(rows: Mapping[str, Mapping[str, Any]], club: str, now: datetime, crests: Mapping[str, str]) -> dict[str, Any]:
+    """One club's goals this season for its Team page: each LaLiga game whose goals add up, oldest first, every goal of the club
+    as [minute, scorer, assist, who was on] (scorer None for an own goal, assist None when nobody set it up), and its players'
+    totals as `build` counts them."""
+    first = season_start(now)
+    mine = {
+        key: g
+        for key, g in rows.items()
+        if g.get("comp") == LEAGUE
+        and str(g.get("date") or "") >= first
+        and club in ((g.get("home") or {}).get("slug"), (g.get("away") or {}).get("slug"))
+    }
+    games = []
+    for game in sorted(mine.values(), key=lambda g: str(g.get("date") or "")):
+        goals = _goals(game)
+        if goals is None:
+            continue
+        home = (game.get("home") or {}).get("slug") == club
+        rival = game.get("away" if home else "home") or {}
+        players = {s: p for s, p in (game.get("players") or {}).items() if p.get("team") == club}
+        end = _end(game.get("players") or {})
+        made = []
+        for minute in sorted(goals.get(club) or []):
+            on = sorted(s for s, p in players.items() if (span := on_pitch(p, end)) and span[0] <= minute <= span[1])
+            made.append([minute, _at(players, ("goals",), minute, 0), _at(players, PART[1:], minute, 1), on])
+        games.append(
+            {
+                "date": str(game.get("date") or "")[:10],
+                "vs": rival.get("name") or rival.get("slug"),
+                "crest": crests.get(rival.get("slug") or ""),
+                "home": home,
+                "for": int(game.get("homeGoals" if home else "awayGoals") or 0),
+                "against": int(game.get("awayGoals" if home else "homeGoals") or 0),
+                "goals": made,
+            }
+        )
+    ours = {s for g in mine.values() for s, p in (g.get("players") or {}).items() if p.get("team") == club}
+    return {"games": games, "players": {s: v for s, v in build(mine, now).items() if s in ours}}
 
 
 def run(rows: Mapping[str, Mapping[str, Any]], now: datetime) -> dict[str, Any]:

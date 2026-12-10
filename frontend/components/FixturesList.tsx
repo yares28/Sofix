@@ -3,12 +3,16 @@ import { formatDay } from "../lib/grid";
 import { gameweekMatches, type Match } from "../lib/matches";
 import type { FixtureGrid, GridTeam } from "../lib/types";
 import Crest from "./Crest";
+import { GameButton, type Preview } from "./GameDialog";
+import { weekGame } from "../lib/recap";
 
 interface Props {
   grid: FixtureGrid;
   column: number; // the app-wide gameweek
   /** Season → Fixtures names the competition in the heading, beside the European games. */
   tag?: string;
+  /** Each game's people for its dialog, by "HOME-AWAY" (block `game_previews`). */
+  previews?: Record<string, Preview>;
 }
 
 const MADRID = "Europe/Madrid";
@@ -17,7 +21,7 @@ const dayTitle = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, weekday: "
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: MADRID, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** A plain list of one gameweek's fixtures and results, grouped by day (Madrid time). */
-export default function FixturesList({ grid, column, tag }: Props) {
+export default function FixturesList({ grid, column, tag, previews = {} }: Props) {
   const gameweek = grid.matchdays[column];
   if (!gameweek) return null;
   const { matches, notPlaying } = gameweekMatches(grid, column);
@@ -54,7 +58,7 @@ export default function FixturesList({ grid, column, tag }: Props) {
           <ul className="fixture-rows">
             {group.matches.map((match) => (
               <li key={match.fixtureId}>
-                <FixtureRow match={match} />
+                <FixtureRow match={match} preview={previews[`${match.home.code}-${match.away.code}`] ?? null} />
               </li>
             ))}
           </ul>
@@ -64,7 +68,7 @@ export default function FixturesList({ grid, column, tag }: Props) {
   );
 }
 
-function FixtureRow({ match }: { match: Match }) {
+function FixtureRow({ match, preview }: { match: Match; preview: Preview | null }) {
   const { home, away, homeCell } = match;
   const result = homeCell.status === "finished" ? homeCell.result : null;
   const middle = result
@@ -83,10 +87,10 @@ function FixtureRow({ match }: { match: Match }) {
   return (
     <div className={`fixture-row ${result ? "played" : ""} ${homeCell.status}`} aria-label={label} role="group">
       <TeamName team={home} side="home" />
-      <span className={`fixture-middle ${result ? "score" : "time"}`} aria-hidden="true">
+      <GameButton game={weekGame(match, "PD")} preview={preview} className={`fixture-middle ${result ? "score" : "time"}`}>
         {homeCell.status === "live" && <span className="live-dot" />}
         {middle}
-      </span>
+      </GameButton>
       <TeamName team={away} side="away" />
     </div>
   );

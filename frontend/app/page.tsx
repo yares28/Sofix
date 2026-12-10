@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import AwayWeek from "../components/AwayWeek";
 import { MissionsGlance, PlanLineups, WeekNews } from "../components/recap/Recap";
 import TheRound from "../components/recap/TheRound";
+import { loadGamePreviews, previewsOf } from "../lib/insightsData";
 import TableSkyline from "../components/recap/TableSkyline";
 import BestHand from "../components/recap/BestHand";
 import LineupsSwitch from "../components/recap/LineupsSwitch";
@@ -55,13 +56,14 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   // Reads start together: each one waiting for the one before made every view slower (AGENTS.md "Pages").
   // The other competitions' grids feed only the round's other rows (each a few games once cut to the week).
   const OTHERS = ["PL", "BL1", "FL1", "CL", "EL", "CONF"] as const;
-  const [{ grid, meta, error }, system, sorare, lineups, missions, pool, ...others] = await Promise.all([
+  const [{ grid, meta, error }, system, sorare, lineups, missions, pool, previews, ...others] = await Promise.all([
     loadGrid(),
     loadSystem(),
     loadSorare(),
     loadLineups(),
     loadMissions(),
     loadMissionPool(),
+    loadGamePreviews(),
     ...OTHERS.map((competition) => loadGrid(competition)),
   ]);
   const opening = grid ? openingColumn(grid) : 0;
@@ -165,7 +167,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         {away ? <AwayWeek plan={plan} variant="recap" dates={weekDates(away)} href={href("/fixtures")} /> : null}
         <LiveRefresh from={selectedSorare && "lock" in selectedSorare ? selectedSorare.lock : null} to={end} />
         <div className="rc-grid">
-          <TheRound games={games} title={away ? "The games" : "The round"} href={href("/fixtures")} />
+          <TheRound games={games} title={away ? "The games" : "The round"} href={href("/fixtures")} previews={previewsOf(previews, games)} />
           {!away ? (
             <TableSkyline after={skyline(grid, column)} round={md.number} href={href("/table")}
               now={latest >= 0 ? (latest === column ? null : skyline(grid, latest)) ?? skyline(grid, column) : null} latest={latest >= 0 ? grid.matchdays[latest]?.number ?? null : null} />

@@ -651,4 +651,17 @@ Stats scouting views. Prices are read only for the player being looked at or ran
 - **D part 2, the team goals he is part of (10 Dec 2026), data.** `app/sorare/goal_share.py`, published by the timelines job as
   `goal_share` (R2): for every LaLiga player this season, his minutes on the pitch, his team's goals in them and the ones he scored
   or set up (games whose goals do not add up are left out, a game without his timeline is not recorded). First figures: Yamal
-  part of 15 of the 27 goals Barcelona scored with him on (3.3 a 90), Mbappé 13 of 27, Oyarzabal 2 of 8. On Stats after its canvas.
+  part of 15 of the 27 goals Barcelona scored with him on (3.3 a 90), Mbappé 13 of 27, Oyarzabal 2 of 8. On the Team page (owner's canvas comment, 10 Dec).
+- **J, the verdict; D part 2 on the Team page; M, the game dialog (10 Dec 2026), built from the approved canvas.** Verdict
+  (`app/sorare/verdict.py`, block `verdicts`, written by the Sorare step): his expected points a gameweek (mean xS of his next five
+  LaLiga games times his start chance) per euro of his cheapest Limited card, against his position's median; regulars (start 60%+)
+  ranked: top 15% Very good buy, next 25% Good buy, next 30% Maybe, bottom 30% Sell; a cap gem at least at the Good buy cut is a Gem.
+  These are first bands, not the replay's: the 2024-2026 sales replay and R wait for the price store to fill. On the player page: the
+  label, why, his position's regulars as dots with his card, his 30-day price line (`card_prices:<letter>`, days with two sales or
+  more, from the daily price job), and every labelled player in a dialog by label and position. Team page: "Who X's goals come from"
+  (`goal_share.web` in `team_dynamics:<CODE>`): the three most often part of a goal, then every goal by who scored, set up or was on,
+  newest in view. Game dialog (`app/sorare/game_preview.py`, block `game_previews`, LaLiga games of the next 14 days): opened from
+  Recap's round and Season's rows; who leads minute by minute from the board's xG (a Poisson count to each minute: B failed, so goals
+  are spread evenly), the likeliest scores, each side's three cards the game suits, penalty taker and who usually goes off early (off
+  in more than half his starts, median before 75'). Tests: `test_verdict.py`, `test_game_preview.py`, `test_goal_share.py`,
+  `verdict.test.ts`, `gamePreview.test.ts`, `player.e2e.ts`, `team.e2e.ts`, `board.e2e.ts`.

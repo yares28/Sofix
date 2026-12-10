@@ -393,6 +393,7 @@ def build(
     clubs = league_clubs(rows)
     art = art or {}
     pages = team_page.build(rows, clubs, art, desk or {})
+    newest = datetime.fromisoformat(str(games[-1].get("date") or "2000-01-01")[:10]) if games else datetime(2000, 1, 1)
     out: dict[str, dict[str, Any]] = {}
     for slug, name in clubs.items():
         info = by_odds_name(name)
@@ -407,7 +408,14 @@ def build(
                 w.capitalize() for w in player["slug"].split("-") if not w.isdigit()
             )
             player["pic"] = card.get("url")
-        out[info.code] = {"club": {"slug": slug, "name": name, "code": info.code}, "coach": sheet, "page": pages[slug]}
+        page = pages[slug]
+        # who each goal came from, on the Team page (goal_share.py); read at call time, as it imports this module
+        from app.sorare import goal_share
+
+        page["goalWeb"] = goal_share.web(rows, slug, newest, (desk or {}).get("crests") or {})
+        for s in page["goalWeb"]["players"]:
+            page["people"].setdefault(s, team_page.person(s, art, (desk or {}).get("profiles") or {}))
+        out[info.code] = {"club": {"slug": slug, "name": name, "code": info.code}, "coach": sheet, "page": page}
     return out
 
 

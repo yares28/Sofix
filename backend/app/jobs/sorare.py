@@ -54,6 +54,7 @@ from app.sorare import (
     foreign_history,
     foreign_scores,
     frozen,
+    game_preview,
     keeper,
     mission_pool,
     outfield,
@@ -70,6 +71,7 @@ from app.sorare import (
     squads,
     start_fixes,
     starts,
+    verdict,
 )
 from app.sorare import missions as sorare_missions
 from app.sorare import publish as sorare_publish
@@ -997,6 +999,12 @@ def run(
         put(db, sorare_publish.PRO_KEY, pro_block, now)
         put(db, pro_sheets.WATCH_KEY, pro_sheets.watch(pro_block, now), now)
     put(db, SORARE_KEY, payload, now)
+    # the player page's verdict and the game dialog's people, R2 only (sorare/verdict.py, sorare/game_preview.py)
+    if not dry_run:
+        market_rows: list[dict[str, Any]] = payload.get("market") or []
+        made_verdicts = optional(db, failed, "verdicts", lambda: verdict.run(market_rows, fetched), None)
+        made_previews = optional(db, failed, "game previews", lambda: game_preview.run(market_rows, fetched), None)
+        summary["verdicts"], summary["previews"] = made_verdicts, made_previews
     # the recommended plan's starters with the chance Sorare gave each: a reading that moves one starts a refresh (frontend/lib/planNews.ts)
     watch = sorare_publish.plan_watch(payload)
     if watch:

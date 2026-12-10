@@ -8,6 +8,7 @@ import { EuropePhase, SeasonChart } from "./TeamCharts";
 import { AfterChange, AfterGoal, GoalPeriods, GoalTypes, Ranks, Starters, VsExpected } from "./TeamGoals";
 import { CardPicks, RunIn, SetPieces, WhoPlays, WithWithout } from "./TeamSquad";
 import { Changes, Situations, UsualEleven } from "./TeamCoach";
+import TeamGoalWeb from "./TeamGoalWeb";
 
 const POINTS = { W: 3, D: 1, L: 0 } as const;
 
@@ -220,6 +221,9 @@ export default function TeamBoard({ view, dyn }: { view: TeamView; dyn: TeamDyna
     <div className="tp">
       <Hero view={view} dyn={dyn} mode={mode} setMode={setMode} />
       {showLeague && <SeasonChart title="LaLiga season" games={view.league.season} wide />}
+      {showLeague && dyn?.page.goalWeb ? (
+        <TeamGoalWeb web={dyn.page.goalWeb} people={dyn.page.people} club={clubName(view.club.name)} played={view.league.season.filter((f) => f.played).length} />
+      ) : null}
       {showEurope && (
         <div className="tp-row tp-row-eu">
           <SeasonChart title={eu.name} games={eu.season} europe />

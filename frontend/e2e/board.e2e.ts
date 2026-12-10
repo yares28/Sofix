@@ -608,8 +608,16 @@ test("home (Recap): the hero with the best cards as a hand, the round's ticket s
   const sheet = page.getByRole("region", { name: /^Match sheet:/ });
   await expect(sheet).toContainText("both score");
   await expect(sheet).toContainText("Clean sheet");
-  // The sheet opens right under the picked game's row, not at the bottom of the round.
+  // A game opens its dialog (who leads minute by minute, the likeliest scores, each side's people); closed, its sheet waits right under its row.
   await first.click();
+  const game = page.getByRole("dialog");
+  await expect(game.getByText("Minute by minute")).toBeVisible();
+  await expect(game.locator(".gd-scores li")).toHaveCount(6);
+  await expect(game.locator(".gd-side")).toHaveCount(2);
+  await expect(game.getByText("The game suits").first()).toBeVisible();
+  await expect(game.getByText(/\d of 3 scored/).first()).toBeVisible();
+  await game.getByRole("button", { name: "Close" }).click();
+  await expect(game).toBeHidden();
   await expect(laliga.getByRole("region", { name: /^Match sheet:/ })).toBeVisible();
   // The Missions card reads today's missions from Sorare itself.
   await expect(page.locator(".rc-missions").getByRole("button", { name: /Load today's missions|Check extension and load/ })).toBeVisible();

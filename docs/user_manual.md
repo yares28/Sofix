@@ -232,6 +232,8 @@ For a future match, use the probability/price context as a forecast, not as a ce
 stored forecast stays attached so the result can be reviewed honestly. Changing the header week changes this list,
 the difficulty overview and the current-table cutoff together.
 
+Tap a game (its time or score here, its ticket on Recap) to open it (10 Dec 2026): who is likelier to lead at each minute and for how long, the six likeliest scores, and for each side the three cards the game suits, the penalty taker and who usually goes off early.
+
 ## 4. Difficulty
 
 The competition icons sit on the right of the hero. **All** combines the four domestic leagues and the three European
@@ -336,6 +338,8 @@ their own pace, grey until the range rules out the competition's figure, and how
 minutes), the coach's changes game by game, the usual eleven with each player's exit minute and its depth chart (behind each regular, who starts in his role when he is out; tap him for each stand-in's share of those games and who comes on for him), and the coach's habits. The figures from
 kept games come from the timelines job's `team_dynamics:<CODE>` block; until it is published the page says so. Other leagues keep
 the fixture page above.
+
+**Who its goals come from** (10 Dec 2026, LaLiga): the three players most often part of a goal (scored, set up or on the pitch), then every LaLiga goal of the season by game, each player a row; scroll sideways for older goals.
 
 ## 7. Play — Sorare planner
 
@@ -1042,6 +1046,8 @@ read in your browser from your signed-in Sorare tab (extension 0.4.15 or later, 
 ## 10. Players
 
 ![LaLiga player search and squad-upgrade comparison](images/players.png)
+
+A LaLiga player's page gives **Sofix's verdict** (10 Dec 2026): Very good buy, Good buy, Maybe or Sell, from his points a euro against the usual regular of his position, with his card's price over 30 days; **All good buys** (and the rest) opens every labelled player. The labels are first bands until the sales replay sets them.
 
 Use **Competition** on Players to choose LaLiga, Premier League, Bundesliga or Ligue 1; the calendar week stays selected. The top-bar search finds players across all four leagues, and a player bookmark opens directly without visiting the league first. All 20 Premier League, 18 Bundesliga and 18 Ligue 1 squads are collected automatically during refresh, including players you do not own. Their recent history is collected by match and reused between runs. A failed squad read retains identities and expires its forecasts; a forecast older than 24 hours is hidden unless the exact selected GW has a saved record.
 

@@ -50,6 +50,28 @@ const sorare = { ...sorareFixture, data: moved(sorareFixture.data) };
 // services/fixture_grid.py does, so the Table's Predicted view has them.
 const projection = JSON.parse(readFileSync(new URL("../../backend/artifacts/opening_projection.json", import.meta.url), "utf8"));
 // Decisive actions per game by kind, likewise from the committed file (sorare/team_decisives.py load_groups).
+// Sofix's verdict on a few LaLiga defenders (block `verdicts`), Foyth among the good buys.
+const verdictRows = [
+  ["juan-marcos-foyth", "Juan Foyth", "Good buy", 2.4, 14.8, 44.3, 49.6, 0.89, 2.99],
+  ["alejandro-catena-marugan", "Alejandro Catena", "Very good buy", 3.4, 18.9, 39.0, 43.8, 0.89, 2.08],
+  ["diego-rico-salguero", "Diego Rico", "Maybe", 1.8, 10.2, 40.1, 46.0, 0.87, 3.93],
+  ["victor-chust-garcia", "Víctor Chust", "Sell", 0.9, 5.1, 41.0, 47.5, 0.86, 8.04],
+];
+const verdictsFixture = {
+  at: "2026-12-10T08:00:00Z", cuts: [3.455, 2.268, 1.366], medians: { GK: 0.55, DEF: 5.66, MID: 7.32, FWD: 6.25 },
+  players: Object.fromEntries(verdictRows.map(([slug, , ...row]) => [slug, row])),
+  cards: Object.fromEntries(verdictRows.map(([slug, name]) => [slug, [name, "Villarreal", null, null, "DEF"]])),
+};
+// The people of every LaLiga home game of the recorded grid (block `game_previews`), the same three for each side.
+const previewSide = (code) => ({
+  suits: [1, 2, 3].map((n) => ({ slug: `${code.toLowerCase()}-suit-${n}`, name: `${code} Suit ${n}`, pic: null, role: "CM", xs: 52 - n })),
+  pen: { slug: `${code.toLowerCase()}-taker`, name: `${code} Taker`, pic: null, pens: 3, scored: 2 },
+  early: [{ slug: `${code.toLowerCase()}-early`, name: `${code} Early`, pic: null, off: 66, of: 6, starts: 9 }],
+});
+const previewsFixture = () => ({
+  at: new Date().toISOString(),
+  games: Object.fromEntries(grid.data.teams.flatMap((t) => t.cells.flat().filter((c) => c?.venue === "H").map((c) => [`${t.code}-${c.opponent_code}`, { kickoff: c.kickoff_utc, sides: { [t.code]: previewSide(t.code), [c.opponent_code]: previewSide(c.opponent_code) } }]))),
+});
 const teamDynamicsFixture = JSON.parse(readFileSync(new URL("./fixtures/team-dynamics-GET.json", import.meta.url), "utf8"));
 const decisives = JSON.parse(readFileSync(new URL("../../backend/artifacts/team_decisives.json", import.meta.url), "utf8")).teams;
 const groups = (code) => {
@@ -445,6 +467,15 @@ const server = createServer((req, res) => {
     return url.pathname.endsWith("/GET") ? send(res, 200, { success: true, data: teamDynamicsFixture }) : send(res, 404, { success: false });
   }
 
+  // R2-only blocks (lib/insightsData.ts): the verdicts, every home game's preview people, and one card's sales line.
+  const block = url.pathname.match(/^\/api\/block\/(.+)$/);
+  if (req.method === "GET" && block) {
+    const key = decodeURIComponent(block[1]);
+    if (key === "verdicts") return send(res, 200, { success: true, data: verdictsFixture });
+    if (key === "game_previews") return send(res, 200, { success: true, data: previewsFixture() });
+    if (key === "card_prices:j") return send(res, 200, { success: true, data: { "juan-marcos-foyth": Array.from({ length: 40 }, (_, i) => [new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10), 280 + ((i * 37) % 60)]) } });
+    return send(res, 404, { success: false });
+  }
   if (req.method === "GET" && url.pathname === "/api/fixture-grid") {
     if (url.searchParams.get("competition") === "ALL") return send(res, 200, allFixture(grid.meta));
     if (["PL", "BL1", "FL1", "CL", "EL", "CONF"].includes(url.searchParams.get("competition"))) return send(res, 200, leagueFixture(url.searchParams.get("competition"), grid.meta, state.conference === "finished"));

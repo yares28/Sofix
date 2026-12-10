@@ -72,6 +72,22 @@ test("a LaLiga club's page switches between LaLiga, Europe and both, and every c
   expect(scan.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join("; ")}`)).toEqual([]);
 });
 
+test("Who a club's goals come from: the three most often part of a goal, then every goal by who scored, set up or was on", async ({ page }) => {
+  await page.goto("/team/GET");
+  const web = page.getByRole("region", { name: "Who Getafe's goals come from" });
+  await expect(web).toBeVisible({ timeout: 30_000 });
+  await expect(web.locator(".tg-podium li")).toHaveCount(3);
+  await expect(web.locator(".tg-podium li").first()).toContainText("Martín Satriano");
+  await expect(web.locator(".tg-podium li").first()).toContainText("5 of 7");
+  const rows = web.getByRole("row");
+  expect(await rows.count()).toBeGreaterThan(2);
+  expect(await rows.count()).toBeLessThanOrEqual(13);
+  await expect(web.locator(".tg-col .tg-g").first()).toHaveText("G");
+  // Its newest goals are in view: the board starts scrolled to its right end.
+  const scrolled = await web.locator(".tg-web").evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft);
+  expect(scrolled).toBeLessThanOrEqual(1);
+});
+
 test("a club whose block is not published yet says so and still shows its table figures", async ({ page }) => {
   await page.goto("/team/ELC");
   await expect(page.getByRole("heading", { level: 1, name: "Elche" })).toBeVisible({ timeout: 30_000 });

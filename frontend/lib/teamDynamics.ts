@@ -169,6 +169,16 @@ export const TeamDynamicsSchema = z.object({
     europe: z.string().nullable(),
     comps: z.object({ L: Comp, E: Comp.optional(), B: Comp }),
     games: z.array(Game),
+    // who each LaLiga goal of the season came from (backend/app/sorare/goal_share.py `web`): [minute, scorer, assist, on the pitch]
+    goalWeb: z
+      .object({
+        games: z.array(z.object({
+          date: z.string(), vs: z.string().nullable(), crest: z.string().nullable().optional(), home: z.boolean(), for: z.number(), against: z.number(),
+          goals: z.array(z.tuple([z.number(), z.string().nullable(), z.string().nullable(), z.array(z.string())])),
+        })),
+        players: z.record(z.string(), z.tuple([z.number(), z.number(), z.number(), z.number()])),
+      })
+      .optional(),
     people: z.record(
       z.string(),
       z.object({ name: z.string(), pic: z.string().optional(), pos: z.array(z.string()).optional(), l15: z.number().optional() }),
@@ -181,6 +191,7 @@ export type Coach = z.infer<typeof CoachSchema>;
 export type CompFigures = z.infer<typeof Comp>;
 export type SquadEntry = z.infer<typeof SquadPlayer>;
 export type KeptGame = z.infer<typeof Game>;
+export type GoalWeb = NonNullable<TeamDynamics["page"]["goalWeb"]>;
 export type StartersFigures = z.infer<typeof Starters>;
 export type KeptRanks = z.infer<typeof Kept>;
 export type AfterGoalFigures = z.infer<typeof AfterGoal>;

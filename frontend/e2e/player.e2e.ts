@@ -99,6 +99,23 @@ test.describe("one player's page", () => {
     await expect(injuries.getByRole("link", { name: "Futbol Fantasy" }).first()).toHaveAttribute("href", "https://www.futbolfantasy.com/jugadores/juan-foyth");
   });
 
+  test("gives Sofix's verdict with his price, and opens every player with a label in a dialog", async ({ page }) => {
+    await page.goto(`/players/${SLUG}`);
+    const verdict = page.getByRole("region", { name: "Sofix's verdict" });
+    await expect(verdict.locator(".vd-label")).toHaveText("Good buy", { timeout: 30_000 });
+    await expect(verdict).toContainText("14.8 a euro");
+    await expect(verdict.locator(".vd-eur b")).toHaveText("€2.99");
+    await expect(verdict.locator(".vd-stroke")).toBeVisible();
+    await verdict.locator(".vd-open").click();
+    const lists = page.getByRole("dialog");
+    await expect(lists.getByRole("button", { name: /^Good buy/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(lists.locator(".vd-tile")).toHaveCount(1);
+    await lists.getByRole("button", { name: /^Sell/ }).click();
+    await expect(lists.locator(".vd-tile")).toContainText("Víctor Chust");
+    await page.keyboard.press("Escape");
+    await expect(lists).toBeHidden();
+  });
+
   test("says so for a player nobody knows, and links from the search", async ({ page }) => {
     const missing = await page.goto("/players/nobody-at-all");
     expect(missing?.status()).toBe(404);

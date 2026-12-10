@@ -24,7 +24,7 @@ import sys
 import time
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -130,6 +130,28 @@ def run(client: Any, store: dict[str, Any], players: Mapping[str, set[int]], now
     return done
 
 
+LINES = "card_prices:"
+LINE_DAYS = 90
+SALES = 2  # a day with a single sale is left off the line, as on the canvas: one buyer is not a price
+
+
+def lines(store: Mapping[str, Any], now: datetime) -> dict[str, dict[str, list[list[int | str]]]]:
+    """The player page's price line: each player's current-season card, [day, median cents] over the last LINE_DAYS days with
+    two sales or more, in shards by his slug's first letter (`card_prices:<letter>`, as the player desk)."""
+    season = str(season_of(now.date().isoformat()))
+    since = (now - timedelta(days=LINE_DAYS)).date().isoformat()
+    out: dict[str, dict[str, list[list[int | str]]]] = defaultdict(dict)
+    for slug, seasons in store.items():
+        days = [
+            [d, v[0]]
+            for d, v in ((seasons.get(season) or {}).get("days") or {}).items()
+            if d >= since and v[1] >= SALES
+        ]
+        if days:
+            out[slug[0] if "a" <= slug[:1] <= "z" else "0"][slug] = days
+    return dict(out)
+
+
 def load(path: Path) -> dict[str, Any]:
     if path.exists():
         loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
@@ -174,6 +196,10 @@ def main(argv: list[str] | None = None) -> int:
             logger.warning("prices: Sorare refused (%s); the next run goes on from here", str(exc)[:200])
             done, code = -1, 1
     uploaded = save(path, store)
+    if r2.configured():
+        now = datetime.now(UTC)
+        for shard, line in lines(store, now).items():
+            r2.put_block(f"{LINES}{shard}", line, now)
     logger.info("prices: %d players read, %d kept, uploaded %s", done, len(store), uploaded)
     return code
 

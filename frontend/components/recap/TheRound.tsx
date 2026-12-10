@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import Link from "../FootballLink";
 import Crest from "../Crest";
+import GameDialog, { type Preview } from "../GameDialog";
 import { scoreColour } from "../../lib/cards";
 import { COMPETITIONS, type Competition } from "../../lib/competitions";
 import { formatShortKickoff } from "../../lib/grid";
@@ -84,7 +85,7 @@ const label = (g: WeekGame) => `${g.home.name} ${g.score ?? "v"} ${g.away.name}$
 function Stub({ g, on, onPick, index }: { g: WeekGame; on: boolean; onPick: () => void; index: number }) {
   const fav = favourite(g);
   return (
-    <button type="button" className={on ? "rx-stub on" : "rx-stub"} style={{ animationDelay: `${index * 40}ms` }} onClick={onPick} aria-pressed={on} aria-label={label(g)}>
+    <button type="button" className={on ? "rx-stub on" : "rx-stub"} style={{ animationDelay: `${index * 40}ms` }} onClick={onPick} aria-pressed={on} aria-haspopup="dialog" aria-label={label(g)}>
       {upset(g) ? <span className="rx-upset">Upset</span> : null}
       <Crest team={{ code: g.home.code, color: g.home.color ?? "#8e8e93", crest_url: g.home.crest }} size={40} />
       <span className={fav === "home" ? "rx-tn fav" : "rx-tn"}>{g.home.name}</span>
@@ -101,7 +102,7 @@ function Stub({ g, on, onPick, index }: { g: WeekGame; on: boolean; onPick: () =
 function Wide({ g, on, onPick }: { g: WeekGame; on: boolean; onPick: () => void }) {
   const fav = favourite(g);
   return (
-    <button type="button" className={on ? "rx-wt on" : "rx-wt"} onClick={onPick} aria-pressed={on} aria-label={label(g)}>
+    <button type="button" className={on ? "rx-wt on" : "rx-wt"} onClick={onPick} aria-pressed={on} aria-haspopup="dialog" aria-label={label(g)}>
       <span className="rx-sd">
         <Crest team={{ code: g.home.code, color: g.home.color ?? "#8e8e93", crest_url: g.home.crest }} size={44} />
         <span><b className={fav === "home" ? "fav" : undefined}>{g.home.name}</b><Chips xg={g.xg?.[0] ?? null} xd={g.xd?.[0] ?? null} /></span>
@@ -156,13 +157,15 @@ function Sheet({ g }: { g: WeekGame }) {
   );
 }
 
-export default function TheRound({ games, href, title }: { games: WeekGame[]; href?: string; title: string }) {
+export default function TheRound({ games, href, title, previews = {} }: { games: WeekGame[]; href?: string; title: string; previews?: Record<string, Preview> }) {
   // LaLiga first, every day of the week; a week without LaLiga (an international break) opens on All.
   const [chosen, setComp] = useState<Competition | "all" | null>(null);
   const comp = chosen ?? (games.some((g) => g.comp === "PD") ? "PD" : "all");
   const [day, setDay] = useState<string>("all");
   const [menu, setMenu] = useState<"comp" | "day" | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  const [open, setOpen] = useState<WeekGame | null>(null);
+  const pick = (g: WeekGame) => { setPicked(g.id); setOpen(g); };
   const box = useRef<HTMLDivElement>(null);
   // A menu closes on a click outside it or on Escape.
   useEffect(() => {
@@ -210,17 +213,18 @@ export default function TheRound({ games, href, title }: { games: WeekGame[]; hr
           <div className="rx-lane" key={lane.comp}>
             {comp === "all" ? <div className="rx-lh"><b>{COMPETITIONS[lane.comp]}</b><span>{n} game{n === 1 ? "" : "s"}</span></div> : null}
             {wide ? (
-              <div className="rx-wide" style={cols}>{lane.games.map((g) => <Wide key={g.id} g={g} on={sel?.id === g.id} onPick={() => setPicked(g.id)} />)}</div>
+              <div className="rx-wide" style={cols}>{lane.games.map((g) => <Wide key={g.id} g={g} on={sel?.id === g.id} onPick={() => pick(g)} />)}</div>
             ) : (
               <>
                 {day === "all" && n <= 10 ? <div className="rx-days" style={cols} aria-hidden="true">{runs.map((r) => <div key={r.day} className="rx-day" style={{ gridColumn: `span ${r.n}` }}>{dayLabel(r.day)}</div>)}</div> : null}
-                <div className="rx-stubs" style={cols}>{lane.games.map((g, i) => <Stub key={g.id} g={g} index={i} on={sel?.id === g.id} onPick={() => setPicked(g.id)} />)}</div>
+                <div className="rx-stubs" style={cols}>{lane.games.map((g, i) => <Stub key={g.id} g={g} index={i} on={sel?.id === g.id} onPick={() => pick(g)} />)}</div>
               </>
             )}
             {sel && sel.comp === lane.comp ? <Sheet key={sel.id} g={sel} /> : null}
           </div>
         );
       })}
+      <GameDialog game={open} preview={open ? previews[`${open.home.code}-${open.away.code}`] ?? null : null} onClose={() => setOpen(null)} />
     </section>
   );
 }

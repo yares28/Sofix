@@ -193,6 +193,10 @@ R2_ONLY = (
     "team_dynamics:",
     "role_points",
     "scouting",
+    "goal_share",
+    "verdicts",
+    "game_previews",
+    "card_prices:",
 )
 SAME_UPLOAD = timedelta(seconds=1)  # R2 lists whole seconds; an upload is never earlier than its Neon write
 

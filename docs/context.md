@@ -157,7 +157,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Scope/status:** normal job publication reconciliation; implemented. **Requires:** PUBLICATION-R2-001, LOCAL-ISOLATION-001.
 
-**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
+**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`; who each club's goals come from, `goal_share`; Sofix's verdicts, `verdicts`, and the game dialog's people, `game_previews`, both from the Sorare step; each player's card sales line, `card_prices:*`, from the daily price job) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
 
 **Boundary:** R2 timestamps have whole-second precision. A database rewrite within the one-second tolerance is deliberately considered current; if its immediate upload failed, sync may leave the old block until another write. This is a known recovery limitation, not proof of immediate convergence. Without R2 configuration, zero counters mean no work attempted, not successful publication.
 
@@ -967,7 +967,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "2eaca2a88b5a350ad6e4e132d0f0c3bd59cab6664fb2ffb689aae7005327750b",
+          "backend/app/jobs/sorare.py": "71c9106ad1fd597ec1f47738834d8053568486635a921e2597c4abb8b229eb06",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
           "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
         }
@@ -1384,7 +1384,7 @@ This block is the single machine-readable index for the sections above. Test ref
         "note": "R2_ONLY gained scouting (Stats' Gems and Comebacks, written by the timelines job); read and write paths unchanged",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "62aa43e71dec8669d64995d8358906ec0f3262135ce2b91d5755f663aeddbba7",
+          "backend/app/services/r2.py": "eae17b89c3ebd6fa74d2fa52fdb5bd7f69fa518741ac502a9b9b08f4f8e75d3b",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1430,7 +1430,7 @@ This block is the single machine-readable index for the sections above. Test ref
         "date": "2026-12-09",
         "note": "R2_ONLY gained scouting (Stats' Gems and Comebacks, written by the timelines job); test_r2_only covers it",
         "files": {
-          "backend/app/services/r2.py": "62aa43e71dec8669d64995d8358906ec0f3262135ce2b91d5755f663aeddbba7",
+          "backend/app/services/r2.py": "eae17b89c3ebd6fa74d2fa52fdb5bd7f69fa518741ac502a9b9b08f4f8e75d3b",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }

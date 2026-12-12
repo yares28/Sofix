@@ -2558,7 +2558,7 @@ def market_out(
     games: dict[str, list[dict[str, Any]]] | None = None,
     after: tuple[dict[str, Forecast], dict[str, list[dict[str, Any]]]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Every LaLiga player for the Players page (S5), keyed the app's way: his price when Sorare quotes one (else None), and for
+    """Every LaLiga player for the Players page (S5), keyed the app's way: his lowest price (the market value, with `est`, when no card is listed; else None), and for
     the gameweek being planned his chance of playing and of starting (with whose number it is), his score if he plays, his
     xScore and his first game. A player without a game this week has no xScore. `sources` holds every source's chance of starting
     and `ffMatch`/`ffPlayer` his Futbol Fantasy match and id, so the Lineups page can show Sofix's and Sorare's chance for anyone.
@@ -2619,6 +2619,7 @@ def market_out(
                 "average": round(float(row["average"]), 1) if row.get("average") is not None else None,
                 "projection": row.get("projection"),
                 "eur": round(float(eur), 2) if eur is not None else None,
+                **({"est": True} if eur is not None and row.get("est") else {}),  # no card of his is listed
                 "pic": row.get("pic") or "",
                 **week,
             }

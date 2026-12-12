@@ -1,7 +1,7 @@
 """The player page's verdict (plans/score-timelines.md Feature J), from the refresh's LaLiga market.
 
 His expected points a gameweek are Sofix's xS if he starts over his next five LaLiga games (`xs_ahead:LL`) times his start chance
-(the market's `p`: Futbol Fantasy, then Sorare, then Sofix). Their price is his card's cached market value, so his points a euro
+(the market's `p`: Futbol Fantasy, then Sorare, then Sofix). Their price is his card's lowest price on the market, so his points a euro
 read against his position's median (every priced player of that position) give his ratio. The labels are first bands set by rank
 among the regulars (start chance `REGULAR`+): the top 15% Very good buy, the next 25% Good buy, the next 30% Maybe and the bottom 30%
 Sell; a cap gem (`scouting`) at Good buy or better is a Gem. They stand until the 2024-2026 replay on the kept card prices sets

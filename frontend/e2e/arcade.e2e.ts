@@ -773,6 +773,7 @@ test("Today filters the game matrix by Madrid midnight without losing selected l
   await expect(tickets.locator(".arc-ticket[aria-pressed=true]")).toHaveCount(0); // starts empty
   await tickets.getByRole("button", { name: /Club v Rival 0/ }).click();
   await tickets.getByRole("button", { name: /Club v Rival 1/ }).click();
+  await expect(picker.locator(".arc-pitch")).toContainText("your 2 games"); // the second tap has landed
   const team = await picker.locator(".arc-pitch").textContent();
   await picker.getByRole("button", { name: "Today", exact: true }).click();
   await expect(tickets.getByRole("button")).toHaveCount(2);
@@ -897,6 +898,13 @@ test("Gems and packs saves odds until an explicit read and explains a chosen qua
   await expect(gems.getByText(/Saved/)).toBeVisible();
   expect(await table.evaluate(t => t.getBoundingClientRect().right <= t.closest(".arc-pack-calculator")!.getBoundingClientRect().right)).toBe(true);
   expect(await reads()).toBe(1);
+  // the pack menu shows the whole name of the pack (it was squeezed to a few letters at 1440 px, 12 Dec 2026)
+  const { width: was, height } = page.viewportSize()!;
+  for (const width of [was, 1100, 390]) {
+    await page.setViewportSize({ width, height });
+    expect(await gems.getByLabel("Choose pack").evaluate(e => e.getBoundingClientRect().width), `at ${width}`).toBeGreaterThanOrEqual(240);
+  }
+  await page.setViewportSize({ width: was, height });
   await gems.getByLabel("Choose pack").selectOption("silver");
   await gems.getByLabel("Number of packs").fill("10");
   const calculator = gems.getByRole("region", { name: "Pack calculator" });

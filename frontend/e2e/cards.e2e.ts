@@ -118,7 +118,7 @@ test("every LaLiga player has a start chance and an xScore, not only yours, pric
   await search.fill("Unpriced");
   const kid = page.locator(".s5-res", { hasText: "Unpriced Kid" });
   await expect(kid.locator(".s5-stat", { hasText: "Starts" })).toContainText("4%");
-  await expect(kid.locator(".s5-stat", { hasText: "Limited price" }).locator("b")).toHaveText("—");
+  await expect(kid.locator(".s5-stat", { hasText: "Lowest price" }).locator("b")).toHaveText("—");
 
   await page.goto("/players/unpriced-kid");
   const hero = page.locator(".pd-hero");

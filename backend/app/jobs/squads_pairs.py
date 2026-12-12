@@ -55,6 +55,12 @@ def run(code: str, now: datetime, *, start: bool = False, write: bool = True) ->
         now_block = kept_blocks.read(db, f"{squads.PREFIX}{code}")
         head = now_block.payload if now_block and isinstance(now_block.payload, dict) else {}
         record = kept_blocks.read(db, f"{squads.PRICES}{code}")
+        dressed = kept_blocks.read(db, f"{squads.NEXT}{code}") if start else now_block
+        crests = {
+            g["opponent"]: g.get("crest")
+            for c in ((dressed.payload if dressed else None) or {}).get("clubs") or []
+            for g in c.get("europe") or []
+        }
         art = card_art.load(db).urls
         grid = squads.grid_of(db, code)
         since = season_start(now)
@@ -99,6 +105,7 @@ def run(code: str, now: datetime, *, start: bool = False, write: bool = True) ->
         owned_classic=frozenset(c["player"] for c in limited if not c.get("inSeason")) - owned,
         start_of_season=start,
         grid=grid,
+        crests=crests,
     )
     if write and anyone is not None:
         r2.put_block(f"{squads.ANY_NEXT if start else squads.ANY}{code}", anyone, now)

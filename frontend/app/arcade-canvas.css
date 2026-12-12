@@ -92,6 +92,8 @@
 
 /* The chain: moves window by window, a day label where the day changes. */
 .arc-chain, .arc-clubs, .arc-gems { display: grid; gap: 14px; }
+/* Gems and packs sits in half the page on a desktop: it lays itself out by its own width, not the window's */
+.arc-gems { container: arcade-gems / inline-size; }
 .arc-chain .arc-plan-head, .arc-clubs .arc-plan-head, .arc-gems .arc-plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .arc-chain-rail { list-style: none; margin: 0; padding: 4px 2px 10px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; }
 .arc-chain-rail li { display: grid; gap: 6px; scroll-snap-align: start; position: relative; }
@@ -155,8 +157,9 @@
 .arc-pack-toolbar > label:last-child { width: 160px; }
 .arc-pack-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .arc-pack-calculator { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; box-shadow: var(--shadow-card); }
-.arc-pack-choice { display: grid; grid-template-columns: minmax(0, 1fr) 142px; gap: 16px; align-items: end; }
-.arc-pack-quantity { display: grid; gap: 6px; }
+.arc-pack-choice { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.arc-pack-choice > label { flex: 1 1 240px; }
+.arc-pack-quantity { display: grid; gap: 6px; width: 142px; }
 .arc-pack-quantity > div { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .arc-pack-quantity :is(button, input) { border: 0; border-radius: 0; width: 44px; padding: 0; background: var(--surface); color: var(--ink); text-align: center; min-height: 44px; }
 .arc-pack-quantity button { flex-shrink: 0; cursor: pointer; font-size: 21px; }
@@ -247,14 +250,14 @@
 .arc-mix-outcomes tbody th { font-weight: 500; }
 .arc-mix-outcomes tbody tr:nth-child(2) { border-bottom: 2px solid var(--line); }
 .arc-pack-comparison .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 1000px) {
+@container arcade-gems (max-width: 1000px) {
   .arc-mix-option { padding: 18px; }
   .arc-mix-row { grid-template-columns: minmax(0, 1fr) 124px 24px; gap: 6px; }
   .arc-mix-row .arc-pack-quantity { width: 124px; }
   .arc-mix-row .arc-pack-quantity :is(button, input) { width: 36px; }
   .arc-mix-remove { width: 24px; }
 }
-@media (max-width: 700px) {
+@container arcade-gems (max-width: 700px) {
   .arc-pack-toolbar .segmented { grid-column: 1 / -1; margin: 0; justify-self: start; }
   .arc-pack-toolbar.is-comparing > label:first-child { grid-column: 1 / -1; max-width: none; }
   .arc-mix-options { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -271,14 +274,12 @@
   .arc-mix-outcomes thead th[rowspan] { width: 27%; }
 }
 
-@media (max-width: 1000px) {
+@container arcade-gems (max-width: 1000px) {
   .arc-pack-workspace { gap: 16px; }
   .arc-pack-calculator { padding: 18px; }
-  .arc-pack-choice { grid-template-columns: minmax(0, 1fr); }
-  .arc-pack-quantity { width: 142px; }
   .arc-pack-budgets article { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; }
 }
-@media (max-width: 700px) {
+@container arcade-gems (max-width: 700px) {
   .arc-pack-workspace, .arc-pack-budgets > div { grid-template-columns: minmax(0, 1fr); }
   .arc-pack-heading { align-items: flex-start; }
   .arc-pack-heading h2 { font-size: 21px; }
@@ -286,7 +287,6 @@
   .arc-pack-toolbar > label:last-child { width: auto; }
   .arc-gems :is(select, input) { font-size: 16px; }
   .arc-pack-calculator { padding: 16px; }
-  .arc-pack-choice { grid-template-columns: minmax(0, 1fr) 132px; gap: 10px; }
   .arc-pack-quantity { width: 132px; }
   .arc-pack-quantity :is(button, input) { width: 40px; }
   .arc-pack-goal > strong { font-size: 32px; }

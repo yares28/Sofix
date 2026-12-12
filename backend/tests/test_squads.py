@@ -305,6 +305,23 @@ def test_every_player_is_priced_with_a_key_since_sorare_takes_100_slugs_a_questi
     assert len(out) == 250 and all(p["in"] == 1.0 for p in out.values())
 
 
+def test_every_page_shows_the_lowest_price_and_marks_the_market_value_an_estimate():
+    # Owner, 12 Dec 2026: "All the pages where there are prices it has to use 'Lowest price' instead of 'Market value'".
+    rows = [{"slug": s, "eur": 5.0} for s in ("listed", "unlisted", "refused")] + [{"slug": "unknown", "eur": None}]
+    today = {
+        "listed": {"in": 1.2, "inEst": 4.9, "cl": None},
+        "unlisted": {"in": None, "inEst": 4.8, "cl": 0.5},
+        "unknown": {"in": None, "inEst": None, "cl": None},
+    }
+    squads.price_rows(rows, today)
+    assert rows == [
+        {"slug": "listed", "eur": 1.2, "est": False},
+        {"slug": "unlisted", "eur": 4.8, "est": True},
+        {"slug": "refused", "eur": 5.0, "est": True},  # Sorare did not answer: what the squad said, marked
+        {"slug": "unknown", "eur": None, "est": True},
+    ]
+
+
 def test_the_team_costs_what_its_cards_are_listed_at_and_falls_back_to_the_market_value():
     rows = base_rows()
     prices = {"keeper": {"in": 1.0, "inEst": 5.0, "cl": None}, "back": {"in": None, "inEst": 3.0, "cl": None}}
@@ -584,6 +601,7 @@ def test_before_kickoff_a_pick_that_did_not_start_scores_nothing():
         g["sofix_x"] = 90.0 if g is games["bench"][0] else 40.0  # xS loved the benched midfielder in game one
     c = squads.club("Club A", [m for m, _ in rows], games, LEAGUE, NOW, owned=frozenset(), art={})
     cards = ("keeper", "back", "mid", "striker", "wide", "bench")
+    assert squads._player_out(c.players["bench"])["xs"][:2] == [90.0, 40.0]  # each game's number, for a bar's lineup
     blind = squads.series(c, cards, blind=True)
     assert blind["xsReal"][0] == 50 * 4 + 0 + 0.5 * 0  # picked and captained on his xS, he did not play: 0, captain too
     assert squads.series(c, cards)["xsReal"][0] == 50 * 5 + 0.5 * 50  # after the teamsheets he is never picked
@@ -657,10 +675,121 @@ def test_a_clubs_european_games_show_beside_its_league_games_but_never_count_for
     assert len(c.games) == 6 and c.players["keeper"].scores.tolist() == [50.0] * 6  # league only, as before
     # Sorare's crest of the opponent goes on each European game; a club with none publishes no "eu" at all
     block = squads.club_block(c, None, squads.CAPTAIN)
-    squads.dress_europe([c], {"Game:cup:0": {"Club A": "crest:a", "Away FC": "crest:away"}})
-    assert c.europe[0]["crest"] == "crest:away" and c.europe[1]["crest"] is None
+    squads.dress_europe([c], {"Club A": "crest:a", "Away FC": "crest:away"})
+    assert c.europe[0]["crest"] == "crest:away" and c.europe[1]["crest"] == "crest:away"
     assert block["europe"] == c.europe
     plain = club_of(base_rows())
     assert "europe" not in squads.club_block(plain, None, squads.CAPTAIN)
     assert "eu" not in squads._player_out(plain.players["keeper"])
     assert 'game(id: "cup:0")' in squads.GAME_ART.format(a="g0", id="cup:0")
+
+
+def euro(gid: str, at: datetime, home: str, away: str, play: str = "S50", comp: str = "uefa-europa-league") -> dict:
+    """One European game of one player, as `games_for` writes a league game."""
+    return {
+        **games_for(home, [play], start=at)[0],
+        "game_id": gid,
+        "competition": comp,
+        "home": home,
+        "away": away,
+    }
+
+
+WED = datetime(2026, 9, 9, 19, tzinfo=UTC)
+
+
+def test_a_game_saved_under_two_spellings_of_a_club_is_one_game_of_that_club():
+    # Villarreal v Sabah, 8 Dec 2026: 12 players' rows said "Villarreal CF", 4 said "Villarreal", and those 4 were dropped, so
+    # they read as not having played. Sorare's short and full names of a club are one club: each game keeps its usual spelling.
+    games = {
+        "a": [*games_for("Villarreal CF", ["S50"] * 3), euro("G", WED, "Villarreal CF", "Sabah FK")],
+        "b": [*games_for("Villarreal CF", ["S50"] * 3), euro("G", WED, "Villarreal", "Sabah", "S71")],
+    }
+    squads.one_spelling(games)
+    assert {(g["home"], g["away"]) for gs in games.values() for g in gs if g["game_id"] == "G"} == {
+        ("Villarreal CF", "Sabah FK")
+    }
+    rows = [market("a", "DEF", 1.0, club="Villarreal"), market("b", "MID", 1.0, club="Villarreal")]
+    c = squads.club("Villarreal", rows, games, LEAGUE, NOW, owned=frozenset(), art={})
+    assert c is not None and [c.players[s].cups for s in "ab"] == [[("S", 50.0, 90)], [("S", 71.0, 90)]]
+
+
+def test_two_clubs_show_both_clubs_european_games_each_to_its_own_players():
+    a_rows, b_rows = five_of("Club A", ["S60"] * 4), five_of("Club B", ["S50"] * 4)
+    games = {m["slug"]: games_for(m["club"], plays) for m, plays in a_rows + b_rows}
+    games["a-gk0"].append(euro("GA", WED, "Club A", "Roma"))
+    games["b-gk0"].append(euro("GB", WED + timedelta(days=1), "Lens", "Club B", "S33"))
+    games["a-mid2"].append(euro("GAB", WED + timedelta(days=14), "Club A", "Club B", "B20:9"))
+    games["b-mid2"].append(euro("GAB", WED + timedelta(days=14), "Club A", "Club B", "S44"))
+    rows = [m for m, _ in a_rows + b_rows]
+    out = squads.pairs_blocks(
+        LEAGUE, rows, games, NOW, owned=frozenset(), art={}, board=None, lines=[], crests={"Roma": "crest:roma"}
+    )
+    assert out is not None
+    one = out[1][squads.pair_id("Club A", "Club B")]["clubs"][0]
+    assert [(g["id"], g["club"], g["opponent"], g["crest"]) for g in one["europe"]] == [
+        ("GA", "Club A", "Roma", "crest:roma"),
+        ("GB", "Club B", "Lens", None),
+        ("GAB", "both", "Club B", None),
+    ]
+    assert one["players"]["a-gk0"]["eu"]["played"] == "Sx-" and one["players"]["b-gk0"]["eu"]["played"] == "xS-"
+    assert one["players"]["a-mid2"]["eu"]["played"] == "-xB" and one["players"]["b-mid2"]["eu"]["scores"][2] == 44.0
+
+
+def test_last_season_and_any_clubs_show_each_players_own_european_games_a_column_a_midweek():
+    wed = datetime(2025, 9, 17, 19, tzinfo=UTC)
+    games = {s: games_for("Club A", ["S50"] * 6, start=LAST) for s in ("keeper", "back", "mid", "striker")}
+    games["wide"] = games_for("Club B", ["S70"] * 6, start=LAST)  # joined in the summer
+    games |= {f"x{c}": games_for(f"Club {c}", ["S40"] * 6, start=LAST) for c in "CD"}
+    games["keeper"].append(euro("GA", wed, "Roma", "Club A", "S61"))
+    games["wide"] += [
+        euro("GB", wed + timedelta(days=1), "Club B", "Lens", "B30:12"),
+        euro("GC", wed + timedelta(days=14), "Club B", "Porto"),
+    ]
+    rows = [m for m, _ in base_rows()]
+    block = squads.next_block(
+        LEAGUE, rows, games, NOW, owned=frozenset(), art={}, board=None, lines=[], crests={"Roma": "crest:roma"}
+    )
+    assert block is not None
+    c = block["clubs"][0]
+    assert [(g["opponent"], g["home"], g["crest"]) for g in c["europe"]] == [
+        ("Roma", False, "crest:roma"),
+        ("", False, None),
+    ]
+    assert c["players"]["keeper"]["eu"]["played"] == "Sx" and c["players"]["keeper"]["eu"]["scores"][0] == 61.0
+    assert c["players"]["wide"]["eu"]["played"] == "BS" and c["players"]["wide"]["eu"]["mins"] == [12, 90]
+    assert c["players"]["back"]["eu"]["played"] == "-x"  # his club played that week without him; then nobody of it did
+
+    anyone = squads.any_block(
+        LEAGUE, rows, games, NOW, owned=frozenset(), art={}, board=None, lines=[], start_of_season=True
+    )
+    assert anyone is not None
+    assert [(g["opponent"], g["crest"]) for g in anyone["clubs"][0]["europe"]] == [("", None), ("", None)]
+
+
+def test_one_question_a_club_names_every_european_crest():
+    games = {
+        "a": [euro("G1", WED, "Club A", "Roma"), euro("G2", WED + timedelta(days=7), "Lens", "Club A")],
+        "b": [euro("G3", WED, "Roma", "Lens"), *games_for("Club A", ["S50"])],
+    }
+
+    class Client:
+        asked: list[str] = []
+
+        def query(self, query: str) -> dict:
+            self.asked.append(query)
+            return {
+                "football": {
+                    "g0": {
+                        "homeTeam": {"slug": "a", "pictureUrl": "h0"},
+                        "awayTeam": {"slug": "roma", "pictureUrl": None},
+                    },
+                    "g1": None,
+                }
+            }
+
+    client = Client()
+    crests = squads.europe_crests(client, games, {"roma": "uefa-roma"})  # type: ignore[arg-type]
+    assert len(client.asked) == 1 and client.asked[0].count("game(id:") == 2  # G1 and G2 name all three clubs
+    # Sorare has no picture of some clubs: the crest the Table page has
+    assert crests == {"Club A": "h0", "Roma": "uefa-roma"}

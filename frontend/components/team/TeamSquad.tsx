@@ -102,7 +102,7 @@ export function CardPicks({ comp, people }: { comp: CompFigures; people: People 
       <header className="tp-head">
         <h2>Card picks</h2>
         <span className="tp-head-sub">
-          Sorare points for each euro of a Limited card · {comp.picks.priced} of {comp.picks.of} players priced
+          Sorare points for each euro of his lowest Limited price · {comp.picks.priced} of {comp.picks.of} players priced
         </span>
       </header>
       {rows.length === 0 ? (

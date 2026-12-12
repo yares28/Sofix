@@ -10,8 +10,6 @@ export type SquadPlayerSummary = {
   role: string | null;
   age: number | null;
   nation: string | null;
-  eurIn: number | null;
-  eurClassic: number | null;
   form: [l5: number | null, l15: number | null, l40: number | null];
   /** all-around a start (his score above the decisive level), signed */
   aa: number | null;
@@ -54,8 +52,6 @@ export function summaryOf(slug: string, sheets: Sheets, desk: DeskEntry | null, 
     role: roles?.usual[slug] ?? null,
     age: p?.age ?? null,
     nation: p?.nation ?? null,
-    eurIn: p?.eurIn ?? null,
-    eurClassic: p?.eurClassic ?? null,
     form: [p?.l5 ?? null, p?.l15 ?? null, p?.l40 ?? null],
     aa: sheet?.p90?.n ? sheet.p90.aa / sheet.p90.n : null,
     group: sheet ? `${(POSITION_WORD[sheet.pos] ?? sheet.pos).toLowerCase()}s` : null,

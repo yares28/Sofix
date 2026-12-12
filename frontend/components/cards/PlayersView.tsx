@@ -198,7 +198,7 @@ function ResultCard({
             <Foil rarity="limited" />
             {priceLabel(player.eur)}
           </b>
-          <span>Limited price</span>
+          <span title={player.est ? "No card of his is listed now: an estimate" : undefined}>{player.est ? "Estimate" : "Lowest price"}</span>
         </span>
       </span>
     </article>

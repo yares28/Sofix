@@ -2,13 +2,13 @@
 
 Run by the timelines job after the store is up to date, with the key. For every player with minutes in the kept games:
 
-- **who he is:** Sorare's L5, L15 and L40, age, shirt, nation and his Limited cards' market values (in-season and classic);
+- **who he is:** Sorare's L5, L15 and L40, age, shirt, nation and his Limited cards' lowest prices (in-season and classic);
 - **his roles:** starts and all-around points per 90 in each role his starts were named (`roles`), pulled towards the role's average
   while he has few starts there, and his usual role (what Play and Lineups show when Futbol Fantasy has no eleven);
 - **his last ten starts:** score, opponent and crest;
 - **card position:** for a player whose Limited cards are in more than one position (`Player.cardPositions`), Sorare's own score of his
   last eight games of 45 minutes or more as each position (`Game.playerGameScore(playerSlug, position)`: no model), his card of each
-  season with its art, and the best card to buy (his average as the card's position per euro of its market value).
+  season with its art, and the best card to buy (his average as the card's position per euro of its lowest price).
 
 Published to R2 only: `player_roles` (each player's usual role, each club's league) and `player_desk:<first letter>` (the rest). What
 Sorare answers is kept in `<store>/desk_cache.json` (crests, card seasons, the per-position scores), so a day asks only for what changed.
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services import r2
-from app.sorare import roles
+from app.sorare import roles, squads
 from app.sorare.client import SorareError
 from app.sorare.model import SORARE_POSITION
 
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 ROLES_KEY = "player_roles"
 DESK_PREFIX = "player_desk:"
 CACHE = "desk_cache.json"
-PRICE_FIELDS = ("eurIn", "eurClassic", "l10", "l15", "cardPositions")
+PRICE_FIELDS = ("eurIn", "eurInEst", "eurClassic", "l10", "l15", "cardPositions")
 CHUNK = 40  # players a question: a profile is light, the key allows 30,000 complexity
 CARD_CHUNK = 20  # card seasons a question
 LAST_STARTS = 10
@@ -136,6 +136,18 @@ def profiles(client: Any, slugs: list[str]) -> dict[str, dict[str, Any]]:
                 ),
             }
     return out
+
+
+def lowest(profile: Mapping[str, dict[str, Any]], prices: Mapping[str, Mapping[str, Any]]) -> None:
+    """Each player's two cards at their lowest price (`squads.prices`); a kind with no card listed keeps Sorare's market value,
+    marked an estimate (`eurInEst`, `eurClassicEst`)."""
+    for slug, me in profile.items():
+        price = prices.get(slug) or {}
+        for field, key in (("eurIn", "in"), ("eurClassic", "cl")):
+            listed = price.get(key)
+            me[f"{field}Est"] = listed is None
+            if listed is not None:
+                me[field] = listed
 
 
 def card_seasons(client: Any, wanted: list[tuple[str, int]]) -> dict[tuple[str, int], list[Any]]:
@@ -290,7 +302,7 @@ def card_position(
 
 
 def best_buy(profile: Mapping[str, Any], cards: list[list[Any]], averages: Mapping[str, float]) -> list[list[Any]]:
-    """Every card kind he has on the market as [kind, position, average as that position, market value, points per euro], best first.
+    """Every card kind he has on the market as [kind, position, average as that position, lowest price, points per euro], best first.
     The in-season card is the season Sorare lets enter in-season competitions; a classic price stands for one position only when all
     his classic seasons are that position (a price for cards of two positions is no price of either)."""
     positions = profile.get("cardPositions") or []
@@ -383,6 +395,7 @@ def run(
     cache = load_cache(folder)
     games = _his_games(rows.values())
     profile = profiles(client, sorted(games))
+    lowest(profile, squads.prices(client, profile))
     # each player's price and form, kept for the Team page's card picks (a player Sorare did not answer keeps his last)
     cache["profiles"].update(
         {s: {k: me[k] for k in PRICE_FIELDS if me.get(k) not in (None, [])} for s, me in profile.items()}

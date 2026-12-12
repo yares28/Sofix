@@ -14,7 +14,7 @@ const Gem = z.object({
   starts: z.number(),
   /** His all-around points a 90 minutes, every minute counted (null when no timeline is kept). */
   per90: z.number().nullable().optional(),
-  /** His cheapest listed in-season Limited card in euros (his market value when none is listed). */
+  /** His cheapest listed in-season Limited card in euros (an estimate, `listed` false, when none is listed). */
   eur: z.number().optional(),
   listed: z.boolean().optional(),
   /** His last ten appearances, oldest first: "S" a start, "B" off the bench, with the score and minutes. */

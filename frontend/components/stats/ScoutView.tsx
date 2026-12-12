@@ -14,7 +14,7 @@ const POSITIONS = [
   { key: "", label: "everyone" }, { key: "FWD", label: "forwards" }, { key: "MID", label: "midfielders" }, { key: "DEF", label: "defenders" },
 ];
 const ORDERS = [
-  { key: "gap", label: "biggest gap" }, { key: "start", label: "most likely to start" }, { key: "cheap", label: "cheapest card" }, { key: "level", label: "best as a starter" },
+  { key: "gap", label: "biggest gap" }, { key: "start", label: "most likely to start" }, { key: "cheap", label: "lowest price" }, { key: "level", label: "best as a starter" },
 ] as const;
 type Order = (typeof ORDERS)[number]["key"];
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -89,7 +89,7 @@ function Buy({ gem, face }: { gem: Gem; face: Face }) {
       {eur ? (
         <span className="sk-eur">
           <b>€{eur.toFixed(2)}</b>
-          <small>{gem.listed === false || gem.eur === undefined ? "market value" : "cheapest card"}</small>
+          <small>{gem.listed === false || gem.eur === undefined ? "estimate" : "lowest price"}</small>
         </span>
       ) : null}
     </span>

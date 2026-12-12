@@ -78,6 +78,10 @@ test.describe("one player's page", () => {
     await expect(buy.locator(".pd-buy-row--best")).toContainText("Midfielder");
     await expect(buy.locator(".pd-buy-row--best")).toContainText("15.6");
     await expect(buy.locator(".pd-best")).toHaveText("Best buy");
+    // the lowest price on the market, and an estimate only where no card is listed (owner, 12 Dec 2026)
+    await expect(buy).toContainText("Limited · lowest price");
+    await expect(page.locator(".pd-eur").first()).toHaveText("€12.50lowest in-season");
+    await expect(page.locator(".pd-eur").nth(1)).toHaveText("€3.20classic, est.");
   });
 
   test("shows saved games, source misses and absence spells without inventing missing results", async ({ page }) => {

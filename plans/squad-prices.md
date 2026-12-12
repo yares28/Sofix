@@ -84,7 +84,7 @@ So the two modes need different teams, exactly as you said:
 
 | Need | Where | Coverage |
 |---|---|---|
-| Every squad player, position, crest, price now | LaLiga: `sorare` block `market` (664 players, `eur` = Sorare's Limited in-season market value); PL/BL1/FL1/CL/EL/CONF: `league_squads:<code>` (`eur` per player) | all clubs |
+| Every squad player, position, crest, price now | LaLiga: `sorare` block `market` (664 players, `eur` = the lowest listed in-season Limited price since 12 Dec 2026, else the market value with `est`); PL/BL1/FL1/CL/EL/CONF: `league_squads:<code>` (`eur` per player) | all clubs |
 | Who started each game this season | `player_games:<slug>`: `started`, `mins`, `status` per game, every competition | 640/664 LaLiga players, 607/607 PL |
 | Card art | `sorare_card_art` (Limited, current season) and LaLiga `market.pic` | Sofix's rule: real cards |
 | Your cards | `sorare.collection` (`inSeason`, `rarity`, `player`) | yours |

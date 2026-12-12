@@ -55,7 +55,7 @@ const league = cache(
 const club = cache(
   async (code: LeagueCode, season: Season, name: string): Promise<SquadClub | null> =>
     (await block(code, season))?.clubs.find((c) => c.club === name) ?? null,
-  ["squads-club-v4"],
+  ["squads-club-v5"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );
 
@@ -73,7 +73,7 @@ const pair = cache(
     const b = readable(await raw(key, `squads/${code}/pairs/${encodeURIComponent(id)}${season === "start" ? "?season=start" : ""}`));
     return b?.clubs[0] ?? null;
   },
-  ["squads-pair-v3"],
+  ["squads-pair-v4"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );
 
@@ -81,7 +81,7 @@ const pair = cache(
 const anyClubs = cache(
   async (code: LeagueCode, season: Season): Promise<SquadsBlock | null> =>
     readable(await raw(`${season === "start" ? SQUADS_ANY_START_PREFIX : SQUADS_ANY_PREFIX}${code}`, `squads/${code}/any${season === "start" ? "?season=start" : ""}`)),
-  ["squads-any-v2"],
+  ["squads-any-v3"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );
 

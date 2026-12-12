@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { laneKey, ladder, prize, readable, shortName, within, type Target } from "../lib/squads";
+import { proLineup } from "../lib/squadLineup";
 import fixture from "./fixtures/squads-response.json";
 import startFixture from "./fixtures/squads-start-response.json";
 import pairFixture from "./fixtures/squads-pair-response.json";
@@ -274,6 +275,47 @@ test("the season replay: Pro steps on the board, the Arena's prizes, and Sofix's
   await replay.getByRole("group", { name: "Mode" }).getByRole("button", { name: /ARENA/ }).click();
   await expect(replay.locator(".sq-sum > span")).toHaveText("paid in the Arena");
   await expect(replay.locator(".sq-mini li")).not.toHaveCount(0);
+});
+
+test("a bar opens the lineup that got that score, and a game with no five starters shows its score too", async ({ page }) => {
+  await page.goto("/squads?club=Celta%20de%20Vigo&cover=70");
+  const team = teamAt(null, 0.7, true)!;
+  const rules = { captain: block.captain, season: block.seasonBonus, classic: team.classicToBuy ?? team.classic, blind: false };
+  const replay = page.getByRole("region", { name: "Pro or Arena, played all season" });
+  const bars = replay.locator(".sq-bar-wrap");
+  await expect(bars).toHaveCount(celta.games.length);
+  // owner, 12 Dec 2026: a team with someone who did not play shows what it scored, not an empty column
+  const missed = team.best.indexOf(null);
+  expect(missed).toBeGreaterThanOrEqual(0);
+  const short = proLineup(celta, team.cards, missed, "best", rules)!;
+  await expect(bars.nth(missed).locator(".sq-bar-v")).toHaveText(String(Math.round(short.value)));
+  await expect(replay.locator(".sq-axis > span").nth(missed)).toContainText("DNP");
+  const i = team.best.findIndex((v) => v !== null);
+  const five = proLineup(celta, team.cards, i, "best", rules)!;
+  await bars.nth(i).click();
+  const sheet = page.getByRole("dialog", { name: new RegExp(celta.games[i]!.opponent) });
+  await expect(sheet.locator(".sq-ln-score > b")).toHaveText(String(Math.round(five.total)));
+  await expect(sheet.getByRole("list", { name: "The lineup" }).getByRole("listitem").locator("b")).toHaveText(five.seats.map((x) => shortName(celta.players[x.slug]!.name)));
+  await expect(sheet.getByTitle("Captain")).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/lineup-1440.png` });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await smallText(page, 10)).toEqual([]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/lineup-390.png` });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  // the next game's lineup without closing
+  await sheet.getByRole("button", { name: "Next lineup" }).click();
+  await expect(page.getByRole("dialog", { name: new RegExp(celta.games[i + 1]!.opponent) })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  // the Arena: the five after the subs, and the two not counted
+  await replay.getByRole("group", { name: "Mode" }).getByRole("button", { name: /ARENA/ }).click();
+  await bars.first().click();
+  await expect(page.getByRole("dialog").getByRole("list", { name: "The lineup" }).getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("dialog").getByRole("region", { name: "Not counted" })).toBeVisible();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/lineup-arena.png` });
 });
 
 test("readable, no overflow and no accessibility violations at 1440 and 390 px", async ({ page }) => {

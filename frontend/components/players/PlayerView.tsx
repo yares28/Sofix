@@ -178,8 +178,8 @@ export default function PlayerView({
                   ))}
                 </span>
                 {profile.eurIn || profile.eurClassic ? <span className="pd-rule" aria-hidden /> : null}
-                {profile.eurIn ? <span className="pd-eur"><b>{euro(profile.eurIn)}</b><small>in-season card</small></span> : null}
-                {profile.eurClassic ? <span className="pd-eur pd-eur--grey"><b>{euro(profile.eurClassic)}</b><small>classic card</small></span> : null}
+                {profile.eurIn ? <span className="pd-eur"><b>{euro(profile.eurIn)}</b><small>{profile.eurInEst === false ? "lowest in-season" : "in-season, est."}</small></span> : null}
+                {profile.eurClassic ? <span className="pd-eur pd-eur--grey"><b>{euro(profile.eurClassic)}</b><small>{profile.eurClassicEst === false ? "lowest classic" : "classic, est."}</small></span> : null}
               </div>
             ) : null}
             {scout ? (
@@ -387,13 +387,13 @@ export default function PlayerView({
 
       {buy.length ? (
         <section className="pd-card pd-buy" aria-labelledby="pd-buy-h">
-          <div className="pd-buy-h"><h2 id="pd-buy-h">Best card to buy</h2><small>Limited · market value</small></div>
+          <div className="pd-buy-h"><h2 id="pd-buy-h">Best card to buy</h2><small>Limited · lowest price</small></div>
           {buy.map(([kind, pos, avg, eur, per], i) => (
             <div key={kind} className={i === 0 ? "pd-buy-row pd-buy-row--best" : "pd-buy-row"}>
               <span className="pd-buy-art"><CardArt src={cardOf(desk?.cards, pos, kind === "in-season") ?? (kind === "in-season" ? seasonCard : [identity.pic, league?.pic].find((u) => isCard(u) && u !== seasonCard)) ?? identity.pic} name={`${identity.name}, ${kind}`} /></span>
               <span className="pd-buy-say">
                 <span><b>{POSITION_WORD[pos] ?? pos}</b>{i === 0 && buy.length > 1 ? <span className="pd-best">Best buy</span> : null}</span>
-                <small>{kind}, {avg.toFixed(1)} a game, {euro(eur)}</small>
+                <small>{kind}, {avg.toFixed(1)} a game, {euro(eur)}{(kind === "in-season" ? profile?.eurInEst : profile?.eurClassicEst) === false ? "" : " est."}</small>
               </span>
               <span className="pd-buy-n"><b>{per.toFixed(1)}</b><small>pts per €</small></span>
             </div>

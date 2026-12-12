@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { scoreColour } from "../../lib/cards";
 import { ordinal, ROLE_NAME } from "../../lib/playerDesk";
-import { day, eur, outText, type Out } from "../../lib/squads";
+import { day, eur, outText, type Out, type SquadPlayer } from "../../lib/squads";
 import type { SquadPlayerSummary, StatRank } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -20,24 +20,29 @@ export function RankChip({ r }: { r: StatRank }) {
   return <em className="sq-rk" data-tone={r.tone}>{r.rank}{ordinal(r.rank)}</em>;
 }
 
-export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null };
+export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null; price: Pick<SquadPlayer, "eur" | "listed" | "classic"> };
 
-/** A tapped card's player: his form, last starts, what he is best and worst at among his position, his roles and card positions. */
-export default function SquadPlayerSheet({ player, onClose, onSwap }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+/** A dialog opened by what it shows; a click outside it closes it, as Escape does. */
+export function useSheet(dialog: RefObject<HTMLDialogElement | null>, open: boolean, onClose: () => void) {
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
-    if (player && !node.open) node.showModal();
-    if (!player && node.open) node.close();
-  }, [player]);
+    if (open && !node.open) node.showModal();
+    if (!open && node.open) node.close();
+  }, [dialog, open]);
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
     const outside = (event: MouseEvent) => { if (event.target === node) onClose(); };
     node.addEventListener("click", outside);
     return () => node.removeEventListener("click", outside);
-  }, [onClose]);
+  }, [dialog, onClose]);
+}
+
+/** A tapped card's player: his form, last starts, what he is best and worst at among his position, his roles and card positions. */
+export default function SquadPlayerSheet({ player, onClose, onSwap }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useSheet(dialog, player !== null, onClose);
   return (
     <dialog ref={dialog} className="pl-scrim sq-ps-scrim" aria-labelledby="sq-ps-h" onClose={onClose}>
       {player ? <Body key={player.slug} p={player} onClose={onClose} onSwap={onSwap} /> : null}
@@ -54,12 +59,10 @@ function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onS
     <div className="sq-ps">
       <aside className="sq-ps-side">
         <span className="sq-ps-card"><CardArt src={p.art} name={p.name} /></span>
-        {s?.eurIn || s?.eurClassic ? (
-          <div className="sq-ps-prices">
-            {s.eurIn ? <div><b>{eur(s.eurIn)}</b><span>in-season card</span></div> : null}
-            {s.eurClassic ? <div><b>{eur(s.eurClassic)}</b><span>classic card</span></div> : null}
-          </div>
-        ) : null}
+        <div className="sq-ps-prices">
+          <div><b>{eur(p.price.eur)}</b><span>{p.price.listed ? "lowest in-season" : "in-season, est."}</span></div>
+          {p.price.classic !== null ? <div><b>{eur(p.price.classic)}</b><span>lowest classic</span></div> : null}
+        </div>
         <div className="sq-ps-acts">
           <Link className="sq-ps-open" href={`/players/${p.slug}`} prefetch={false}>Open player page</Link>
           {onSwap ? <button type="button" className="sq-ps-swap" onClick={onSwap}>Swap him</button> : null}

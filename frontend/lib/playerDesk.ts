@@ -10,7 +10,8 @@ import { BOARD_OF, fdrOf, nameMatch, type FdrFixture } from "./arcadeFdr";
 const Profile = z.object({
   l5: z.number().nullish(), l15: z.number().nullish(), l40: z.number().nullish(),
   age: z.number().nullish(), shirt: z.number().nullish(), nation: z.string().nullish(),
-  eurIn: z.number().nullish(), eurClassic: z.number().nullish(),
+  // the lowest price of each kind; `Est`: none listed, Sorare's market value instead
+  eurIn: z.number().nullish(), eurClassic: z.number().nullish(), eurInEst: z.boolean().nullish(), eurClassicEst: z.boolean().nullish(),
   cardPositions: z.array(z.string()).nullish(),
 });
 /** [date, opponent, crest (null: Sorare has none), H/A, his score] */
@@ -19,7 +20,7 @@ const Start = z.tuple([z.string(), z.string(), z.string().nullable(), z.enum(["H
 const Role = z.tuple([z.string(), z.number(), z.number(), z.number(), z.number().nullable(), z.string().nullable()]);
 /** [season, position, in-season, picture] */
 const Card = z.tuple([z.number(), z.string(), z.boolean(), z.string().nullable()]);
-/** [kind, position, a game as it, € market value, points per €] */
+/** [kind, position, a game as it, € lowest price, points per €] */
 const Buy = z.tuple([z.enum(["in-season", "classic"]), z.string(), z.number(), z.number(), z.number()]);
 export const DeskEntrySchema = z.object({
   club: z.string().nullish(),

@@ -512,8 +512,9 @@ export type MarketPlayer = {
   crest: string | null;
   average: number | null;
   projection: number | null;
-  /** His Limited in-season price, or null when Sorare quotes none. */
+  /** His lowest price: the cheapest in-season Limited card of him listed; with none listed Sorare's market value (`est`), or null. */
   eur: number | null;
+  est?: boolean;
   pic: string;
   /**
    * The gameweek being planned, worked out the same way as for your cards (absent when he has no game in it, and on older payloads):

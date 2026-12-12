@@ -892,14 +892,17 @@ ranks every club for that budget (ring: games its best five topped the first Pro
 the price, its cards by position, "What more money buys" (the best score a game for each budget), "Who played" (each game: started
 in his score's colours or came on outlined, each with his score and minutes, or did not play; its dropdown shows the last 5
 gameweeks, the last 10, this season or last season, the gameweek row staying on screen while it scrolls; the club's European
-games this season sit between the gameweeks by date, on a faint band named UCL, UEL or UECL, and never count for Pro, the
-Arena or the five-starters line; 10 Dec 2026). A player
+games sit between the gameweeks by date, on a faint band named UCL, UEL or UECL, and never count for Pro, the
+Arena or the five-starters line; 10 Dec 2026. Two clubs show both clubs' European games; last season and any clubs show each
+player's own, a column a midweek; 12 Dec 2026). A player
 Sorare lists as injured or suspended stays in the team and is marked: a red pill on his card with Sorare's word and return date
 under it, a red dot in Who played and a line in his summary (owner: "Mark, keep them", 10 Dec 2026). The page also shows the season replayed in Pro (the board's steps
 cleared and won) or the Arena (the weeks a prize was reached), by the best, median or average five in hindsight or by Sofix's xS
-before kickoff. The team is the best real score inside the budget, not the cheapest (plans/squad-prices.md); the refresh works it out
+before kickoff. A game without five starters shows the score of the best five it allowed, 0 for who did not play, on a striped bar marked DNP; it
+clears no step. Tap a bar for the lineup that got that score, its captain, minutes and (Arena) the two not counted, and step to the
+games beside it (12 Dec 2026). The team is the best real score inside the budget, not the cheapest (plans/squad-prices.md); the refresh works it out
 once a day (read models `squads:LALIGA`, `squads:PL`, `squads:BL1`, `squads:FL1`). The address keeps league, club, budget, target
-and cards. Prices are what the cards cost now: the cheapest listed Limited card, or Sorare's market value marked "est." when none
+and cards. Prices are the lowest on the market now: the cheapest listed Limited card, or Sorare's market value marked "est." when none
 is listed (until 10 Dec 2026 every card was "est.": the refresh asked Sorare for 600 players at a time and it takes 100). A team may hold one classic card (Sorare allows one per in-season lineup), the one that saves most, tagged "Classic";
 a classic card of yours fills that place for nothing. Each day's prices are kept (`squad_prices:<code>`). Tap a point on the curve
 to see the team at that price. **Season: Start of season** picks each team as you would before the first game:
@@ -1113,8 +1116,8 @@ when the player is linked. A spell closes only when a fresh page reports him ava
 mark him recovered. "Returned by" is when Sofix read his return, rather than a medical date. No saved spell does not mean
 he has never been injured. This history does not change the start chance.
 
-Each result shows his chance to start, his xScore, recent average, Sorare projection **if he plays**, cached Limited market value
-(a dash when Sorare quotes none), and the improvement
+Each result shows his chance to start, his xScore, recent average, Sorare projection **if he plays**, his lowest Limited price at the last refresh
+("Estimate" when no card of his is listed: Sorare's market value; a dash when it quotes none), and the improvement
 against the fifth-best owned card in the same position. Only a player at least **70% to start** (his chance to play when
 no start chance is known) counts as an upgrade; a better one less likely to start shows his gain in grey with "starts 40%". “You have him” prevents an owned player being presented as
 a new signing. The price is Sorare's last-synced market valuation, not the lowest current listing and not an offer
@@ -1445,7 +1448,8 @@ the extension that holds the token.
 - Match probabilities, player availability, scores and rewards remain uncertain.
 - Sorare xScore's score if he starts is fitted (since 4 Oct 2026); its blind check on the held-out weeks is still collecting gameweeks.
 - Reward simulations use a common measured score spread and simplify cross-player/lineup correlation.
-- A market value is not a tradable quote.
+- Every page shows the lowest price on the market at the last refresh (12 Dec 2026). "est." is Sorare's market value, used only when no card is
+  listed, and is not a price you can buy at.
 - Sorare can change rules or its page/API; the Check response is authoritative before any draft/entry.
 - The app is personal/non-commercial and its third-party imagery/marks remain owned by their respective holders.
 

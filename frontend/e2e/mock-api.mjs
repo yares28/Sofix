@@ -510,7 +510,7 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/scouting") {
     const market = sorareFixture.data.market ?? [];
     const last = [["B", 30, 20], ["B", 28, 15], ["S", 55, 90], ["B", 31, 25], ["B", 25, 9], ["B", 33, 30], ["S", 61, 84], ["B", 29, 18], ["B", 30, 22], ["B", 27, 12]];
-    // the cheapest card falls with each gem: the last one is the cheapest (Cheapest card order puts it first)
+    // the cheapest card falls with each gem: the last one is the cheapest (Lowest price order puts it first)
     const gems = ["pedri-2026", ...market.slice(0, 13).map((p) => p.slug)].map((slug, i) => ({ slug, pos: "MID", level: 52 - i * 0.4, cost: 40, gap: 12 - i * 0.4, starts: 3, per90: 18, eur: 4.5 - i * 0.3, listed: true, last }));
     const comebacks = [
       { slug: market[20].slug, pos: "DEF", level: 50, missed: 5, out: "2026-10-04", back: "2026-11-08", since: [55, 60], share: 115, price: { before: 10, now: 7.5, change: -25 } },
@@ -538,7 +538,7 @@ const server = createServer((req, res) => {
     const entry = desk[1] !== "juan-marcos-foyth" ? null : {
       club: "Villarreal CF", league: "LL",
       last: Array.from({ length: 10 }, (_, i) => [day(70 - i * 7), i % 2 ? "Real Betis" : "Getafe CF", null, i % 2 ? "A" : "H", 40 + i * 3]),
-      profile: { l5: 58, l15: 52, l40: 49, age: 27, shirt: 8, nation: "Argentina", eurIn: 12.5, eurClassic: 3.2, cardPositions: ["DEF", "MID"] },
+      profile: { l5: 58, l15: 52, l40: 49, age: 27, shirt: 8, nation: "Argentina", eurIn: 12.5, eurInEst: false, eurClassic: 3.2, eurClassicEst: true, cardPositions: ["DEF", "MID"] },
       roles: [["RB", 12, 31.2, 30.8, 29.5, "4-4-2"], ["CB", 3, 24.1, 26.0, 27.1, "3-5-2"]],
       positions: { avg: { DEF: 55.4, MID: 49.8 }, games: Array.from({ length: 4 }, (_, i) => [day(28 - i * 7), "Getafe CF", null, "H", { DEF: 50 + i * 2, MID: 46 + i }]) },
       cards: [[2024, "MID", false, null], [2026, "DEF", true, null]],

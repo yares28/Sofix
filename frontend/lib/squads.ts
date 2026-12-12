@@ -35,14 +35,15 @@ const entry = z.object({ id: z.number().int(), from: z.number() });
 const lanes = z.object({ full: z.array(entry), owned: z.array(entry) });
 const player = z.object({
   name: z.string(), pos: z.enum(["GK", "DEF", "MID", "FWD"]), eur: z.number(), owned: z.boolean(), art: z.string().nullable(),
-  // v2 (Q3): eur is the cheapest listing when `listed`, else the market value; `classic` the cheapest listed classic card
+  // v2 (Q3): eur is the lowest price when `listed`, else an estimate (Sorare's market value); `classic` the cheapest listed classic card
   listed: z.boolean().default(false), classic: z.number().nullable().default(null), ownedClassic: z.boolean().default(false),
   from: z.string().nullable().default(null), // start of season: his club last season, when not this one (any clubs: his club)
   crest: z.string().nullable().default(null), // any clubs: his club's crest
   played: z.string(), scores: z.array(z.number()), mins: z.array(z.number()),
+  xs: z.array(score).nullable().default(null), // Sofix's xS before each game, null where none was saved (12 Dec 2026: a bar's lineup)
   // Sorare's open injury or ban today (10 Dec 2026): marked on the page, never left out of the pick
   out: z.object({ why: z.string(), back: z.string().nullable(), games: z.number().int().nullable() }).nullable().default(null),
-  // his club's European games (`europe`), shown in Who played only: S started, B came on, - did not play
+  // the European games of `europe`, shown in Who played only: S started, B came on, - did not play, x not his club's game
   eu: z.object({ played: z.string(), scores: z.array(z.number()), mins: z.array(z.number().int()) }).nullable().default(null),
 });
 // The one classic card a team buys (Sorare lets an in-season lineup take one): for the full price, and with your cards counted.
@@ -76,10 +77,11 @@ const club = z.object({
   rounds: z.array(z.number().int()).optional(), // two clubs: each game's round
   clubs: z.array(z.object({ club: z.string(), crest: z.string().nullable(), run: z.array(fixture).default([]) })).optional(),
   run: z.array(fixture).default([]),
-  // its finished European games this season (owner, 10 Dec 2026): Who played shows them; Pro and the Arena never count them
+  // its finished European games (owner, 10 and 12 Dec 2026): Who played shows them; Pro and the Arena never count them. Two clubs: `club`
+  // says whose ("both" when they met). Last season and any clubs: a column a midweek, the opponent empty when the club had none of it
   europe: z.array(z.object({
     id: z.string(), date: z.string(), comp: z.string(), home: z.boolean(), opponent: z.string(),
-    crest: z.string().nullable().default(null),
+    crest: z.string().nullable().default(null), club: z.string().optional(),
   })).default([]),
   newcomers: z.array(z.object({ slug: z.string(), name: z.string(), pos: z.string(), art: z.string().nullable() })).default([]),
   promoted: z.boolean().default(false),
@@ -222,10 +224,14 @@ function saving(p: SquadPlayer, mine: boolean): number {
   return p.classic !== null ? Math.max(0, p.eur - p.classic) : 0;
 }
 
-function* fives<T>(xs: T[], from = 0, picked: T[] = []): Generator<T[]> {
+export function* fives<T>(xs: T[], from = 0, picked: T[] = []): Generator<T[]> {
   if (picked.length === 5) { yield picked; return; }
   for (let i = from; i <= xs.length - (5 - picked.length); i++) yield* fives(xs, i + 1, [...picked, xs[i]!]);
 }
+
+/** Sorare's five: one keeper, a defender, a midfielder, a forward and one more outfielder. */
+export const validFive = (pos: string[]): boolean =>
+  pos.filter((x) => x === "GK").length === 1 && pos.includes("DEF") && pos.includes("MID") && pos.includes("FWD");
 
 export type CustomTeam = Pick<SquadTeam, "cards" | "full" | "toBuy" | "classic" | "classicToBuy" | "mean" | "cov" | "over" | "best" | "median" | "average">;
 
@@ -247,8 +253,7 @@ export function customTeam(
     const on = players.filter(([, p]) => p.played[i] === "S");
     const totals: number[] = [];
     for (const f of fives(on)) {
-      const pos = f.map(([, p]) => p.pos);
-      if (pos.filter((x) => x === "GK").length !== 1 || !pos.includes("DEF") || !pos.includes("MID") || !pos.includes("FWD")) continue;
+      if (!validFive(f.map(([, p]) => p.pos))) continue;
       const raw = f.map(([, p]) => p.scores[i] ?? 0);
       totals.push(f.reduce((t, [s], j) => t + raw[j]! * (s === classic ? 1 : 1 + o.season), 0) + o.captain * Math.max(...raw));
     }

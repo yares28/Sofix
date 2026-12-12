@@ -81,7 +81,7 @@ one first seen after the lock is not made up. A day after the gameweek ends `sta
 | Predicted table | Expected remaining points plus seeded simulations |
 | Sorare xScore | `P(play)×conditional score`, with double-GW adjustment |
 | Reward chance | Seeded simulated score versus sampled/historical cutoff |
-| Market value | Last-sync Sorare valuation, not live listing/executable price |
+| Lowest price | Cheapest in-season Limited card listed at the last sync (`eur`); with none listed, Sorare's market value, flagged `est` |
 
 ## Time/freshness
 

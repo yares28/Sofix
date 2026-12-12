@@ -149,7 +149,7 @@ Every published player game carries the actual participating side and crest as w
 matters during international windows: a Real Madrid card representing Türkiye is shown as Türkiye, never Real Madrid.
 Outside LaLiga the app shows chance to play and xScore, explicitly not a fabricated match-win probability.
 
-Cards/Players are latest-sync snapshots. Market value is cached valuation, not a live listing. A double gameweek uses
+Cards/Players are latest-sync snapshots. A price is the lowest listed at that sync, or Sorare's market value marked "est." when none is listed. A double gameweek uses
 Sorare's best-game behavior.
 
 Past games are kept permanently in `player_games`. `league-history.yml` reads the market and the owner's collection,

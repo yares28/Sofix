@@ -960,16 +960,16 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-10",
-        "note": "jobs/sorare.py: the Squads publish now also gets each European game's crests (game_art, squads.europe_art); earlier the same day it reused the due decision of its price read; Play selection untouched",
+        "date": "2026-12-12",
+        "note": "prices only: each player's eur is his lowest listed price (est when none), read before the squads are kept; no selection, chance or forecast rule changed",
         "files": {
-          "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
+          "backend/app/sorare/publish.py": "58a0689b6b86874f3d82505be7385d91e8efe5a16581eb2b280e9dc06dfca8d2",
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "cb8c7ddc48c1012022d8bfa04576bb61671df99ab0d07f2d85c3eef5b2a6e6ff",
+          "backend/app/jobs/sorare.py": "776aa143d7ae18fbd5358c2126e68436ccf98442cb9fbe381c4aa75768f72582",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
-          "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
+          "backend/tests/test_sorare_publish.py": "f361c994606d7ff65204d2f4c814ed469501eea99b7d2581bbe226163e3d9d2b"
         }
       }
     },
@@ -1093,13 +1093,13 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "7 Dec: forecasts carry a role field only (FF predicted eleven, else usual); raw forecast numbers unchanged",
+        "date": "2026-12-12",
+        "note": "prices only: each player's eur is his lowest listed price (est when none), read before the squads are kept; no selection, chance or forecast rule changed",
         "files": {
-          "backend/app/sorare/publish.py": "9a5d4cf046955ea28809f72d1cb3e42a8e22c7d73fcd0d5da257ca1bac378dba",
+          "backend/app/sorare/publish.py": "58a0689b6b86874f3d82505be7385d91e8efe5a16581eb2b280e9dc06dfca8d2",
           "backend/app/sorare/score_fixes.py": "9f972313b65f87a9363d87048463a709b55c74f0c2f127fbf7a63fde5b5c7c20",
           "backend/tests/test_score_fixes.py": "b7e0568bb38fead0bf658ec685af5fd34561f24940fab150fc351b9b60fb06ac",
-          "backend/tests/test_sorare_publish.py": "5f58e21fab426533523da7909260787206c250b8efc72078bbda09e146917239"
+          "backend/tests/test_sorare_publish.py": "f361c994606d7ff65204d2f4c814ed469501eea99b7d2581bbe226163e3d9d2b"
         }
       }
     },
@@ -1149,11 +1149,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "7 Dec: play.ts adds optional role/ffRole fields for display; reward logic unchanged",
+        "date": "2026-12-12",
+        "note": "MarketPlayer gains the optional est price flag; reward rules unchanged",
         "files": {
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
-          "frontend/lib/play.ts": "935d84dab47da1c257c38f105016878ca13bb17e14d5ee9f5040b0b678f1811b",
+          "frontend/lib/play.ts": "960ad88d358d1eeeba4070e0947bc3aeb8b06c59da21ecbd66bc0e0dd94585b5",
           "backend/tests/test_sorare_plan_math.py": "dc78d964879a3c7dcb4d6c74b33f187abba484f6c4e711323caeb79bfec0e38a",
           "frontend/lib/play.test.ts": "d48d4572e64cdde7be66f51d5ad99b3af02f07a465b366ef360209e9c8929931"
         }
@@ -1206,10 +1206,10 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-08",
-        "note": "8 Dec 2026: playData.ts only exports sorareWrittenAt; week resolution unchanged",
+        "date": "2026-12-12",
+        "note": "marketForWeek carries the price's est flag with eur; week identity unchanged",
         "files": {
-          "frontend/lib/playerForecasts.ts": "f49dbdf83c84b0630d251cb153e027d935eb92f628e426edbed77e4fa8566a8e",
+          "frontend/lib/playerForecasts.ts": "1928d4e2b9cf7ad8afc6cb3d99e054c7067a150301699a77552fc3f0a4dfdee7",
           "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/frozenPlan.ts": "7f2aecd4c0b2840612d9a160ebb2d5f2a8ca4311cd92d27733b24d71121bdbc2",
           "frontend/lib/playerForecasts.test.ts": "f54ad0aeb5f3ddb87caea2f8a91456341156fb4f5dc07be75536f65eee67a38e"
@@ -1870,14 +1870,14 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-12",
-        "note": "12 Dec 2026: Players filters under More with xS order, packs shown only once odds are read, one decisive-stat list; rankDecisive only passes its input's fields through; climb rules unchanged",
+        "note": "The Today filter test waits for the second game before it reads the five; behavior unchanged.",
         "files": {
           "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
           "frontend/lib/arcadePlan.ts": "8c1036468d28b8b673846b99b7f28f2aa6fa696afbef773e4e32791df09629f3",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
           "frontend/components/arcade/ArcadePlanner.tsx": "f27ce913d87c0f26b7dd43a6a8cf751114b3e43cd050119b3fc9662acdbe10a6",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
-          "frontend/app/arcade-canvas.css": "67073c8ddadaeee662610375de8111c0fb1c52f185c1b869f6ff260508dbc365",
+          "frontend/app/arcade-canvas.css": "f9cf889e174249d16dbd5d6c1c1e98b99c36260cec82cd8eb461584cf8b490ac",
           "frontend/lib/arcadeTeams.ts": "a6ee5032672dd5b7fe2187295d99ac40655ca51832f40e4a87d268165848c9c7",
           "frontend/lib/arcadeBatch.ts": "046a10f84bff389094572f03f2dbadb0449e26e2a1a7b6727f5af0b80a4257cb",
           "frontend/components/arcade/ArcadeBatch.tsx": "c803d7e6c70754b39e8cab482b55041662a1d0ef797fede65dfb452065728bc0",
@@ -1901,7 +1901,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "frontend/lib/arcadePlan.test.ts": "f7a5f5cfca532393a8b27c0d5ce2a8fd75bdc1f33f34e5c70dba73557b96bc4f",
           "frontend/lib/arcadeTeams.test.ts": "100dae1da4a23b695e2dd9b0c3a415c6fa5527b100fd0b31b33bcf1733169e3e",
           "frontend/lib/arcadeBatch.test.ts": "57fd49ca2a454f68c16cd0e313858aefaaa42a522ea560141e97c23d183cde7b",
-          "frontend/e2e/arcade.e2e.ts": "24a44f79801355148e3ad2ff37c099eb63cc24ddc85263e2a58f5d207d9e2dda"
+          "frontend/e2e/arcade.e2e.ts": "ae6852fc28952487b678e79c7fbfbcde7e5338c98bdfb2a740131a0a2befc1b2"
         }
       }
     },

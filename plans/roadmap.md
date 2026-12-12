@@ -14,6 +14,8 @@ and a check, so a session can work through it alone and stop only where you have
 
 ## Next up (the one queue: read this first, update it in the same commit when an item ships)
 
+12 Dec: **Squads, build your own team** (TODO.md "Squads: build your own team"): the canvas is drawn and waits for your comments; then build it.
+
 6 Dec, first: **score timelines** ([score-timelines.md](score-timelines.md), TODO.md "Score timelines"), in its §9 order: the
 store at once (Sorare keeps 3 months; September's games are expiring), then points per 90 on Stats, the live chance with the minutes
 left, roles (back three/five and every role), the Team page's team dynamics (*shipped 9 Dec 2026; after a goal (N) and the depth chart (Q) built 9 Dec*), minutes, goal share and game script in xS (*replayed against v3 9 Dec 2026: none passed, xS unchanged;

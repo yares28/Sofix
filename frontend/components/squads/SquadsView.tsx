@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { scoreColour } from "../../lib/cards";
 import {
   SORTS, choice, customTeam, day, eur, laneKey, ladder, LEAGUES, oppCode, outText, prize, ranked, shortName, shortPrize, TARGETS, tier, within,
   type Fixture, type Out, type Period, periodWeeks, columnsOf, CUPS, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
+import { arenaLineup, proLineup, type Measure } from "../../lib/squadLineup";
 import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
+import SquadLineupSheet, { type LineupBar } from "./SquadLineupSheet";
 import SquadPlayerSheet, { Hex, RankChip } from "./SquadPlayerSheet";
 import SegmentedControl from "../SegmentedControl";
 
@@ -367,11 +369,11 @@ function Curve({ club, settings, laneKey: key, team, onBudget }: {
   );
 }
 
-/** What a card costs now: the cheapest listing, else Sorare's market value marked "est."; the team's one classic card at the
- *  cheapest classic listing. */
+/** What a card costs now: the lowest price on the market, "est." when none is listed; the team's one classic card at the lowest
+ *  classic price. */
 function cardPrice(p: SquadPlayer, classic: boolean): { value: number; est: boolean; note: string } {
-  if (classic && p.classic !== null) return { value: p.classic, est: false, note: "Cheapest classic card listed now" };
-  return p.listed ? { value: p.eur, est: false, note: "Cheapest card listed now" } : { value: p.eur, est: true, note: "None listed: Sorare's market value" };
+  if (classic && p.classic !== null) return { value: p.classic, est: false, note: "Lowest price, classic" };
+  return p.listed ? { value: p.eur, est: false, note: "Lowest price" } : { value: p.eur, est: true, note: "None listed now: an estimate" };
 }
 
 type Swap = {
@@ -459,7 +461,7 @@ function Team({ club, cards, seven, classic, swap, people }: {
       </div>
       {swap?.at ? <SwapList club={club} swap={swap} out={swap.at} /> : null}
       <SquadPlayerSheet
-        player={shown && open ? { slug: open, name: shown.name, art: shown.art, club: clubOf(club, shown), crest: shown.crest ?? crestOf(club, shown) ?? club.crest, summary: people[open] ?? null, out: shown.out ?? null } : null}
+        player={shown && open ? { slug: open, name: shown.name, art: shown.art, club: clubOf(club, shown), crest: shown.crest ?? crestOf(club, shown) ?? club.crest, summary: people[open] ?? null, out: shown.out ?? null, price: shown } : null}
         onClose={() => setOpen(null)}
         onSwap={swap && open ? () => { swap.open(open); setOpen(null); } : undefined}
       />
@@ -567,7 +569,7 @@ function FixtureRun({ run, who }: { run: Fixture[]; who?: string }) {
         {run.map((g) => (
           <li key={g.date} className={g.bucket ? `f${g.bucket}` : "sq-run-off"}
             aria-label={`${g.home ? "Home to" : "Away at"} ${g.opponent}, ${day(g.date)}${g.label ? `: ${g.label}` : ""}`}>
-            {g.crest?.startsWith("https://assets.sorare.com/") ? <SorareImage src={g.crest} width={18} height={18} /> : null}
+            <SorareImage src={g.crest} width={18} height={18} />
             <b>{oppCode(g.opponent)}</b><small>{g.home ? "H" : "A"}</small>
           </li>
         ))}
@@ -642,11 +644,12 @@ function WhoPlayed({ club: now, cards, period, last, start, onPeriod }: {
                 if ("cup" in col) {
                   const g = club.europe[col.cup]!;
                   return (
-                    <th scope="col" key={g.id} className="cup" aria-label={`${CUPS[g.comp]?.[0] ?? "Europe"}, ${g.home ? "home to" : "away at"} ${g.opponent}, ${day(g.date)}`}>
+                    <th scope="col" key={g.id} className="cup" aria-label={`${CUPS[g.comp]?.[0] ?? "Europe"}, ${g.opponent ? `${g.club && g.club !== "both" ? `${g.club} ` : ""}${g.home ? "home to" : "away at"} ${g.opponent}, ` : ""}${day(g.date)}`}>
                       <i className="sq-comp" data-comp={g.comp}>{CUPS[g.comp]?.[1] ?? "UEFA"}</i>
-                      <SorareImage src={g.crest} width={22} height={22} />
-                      <b>{oppCode(g.opponent)}</b>
-                      <span>{g.home ? "H" : "A"} · {day(g.date)}</span>
+                      {!g.opponent ? null : g.crest ? <SorareImage src={g.crest} width={22} height={22} /> : <i className="sq-shield" aria-hidden="true" />}
+                      <b>{g.opponent ? oppCode(g.opponent) : day(g.date)}</b>
+                      {g.club ? <i className="sq-try">{g.club === "both" ? "Both" : shortName(g.club)}</i> : null}
+                      {g.opponent ? <span>{g.home ? "H" : "A"} · {day(g.date)}</span> : null}
                     </th>
                   );
                 }
@@ -720,27 +723,47 @@ function Replay({ data, club, team, seven, initial, mine }: {
 }) {
   const [mode, setMode] = useState<Mode>(initial);
   const [pick, setPick] = useState<Pick>("hind");
+  const [open, setOpen] = useState<number | null>(null);
+  const close = useCallback(() => setOpen(null), []);
   const [score, setScore] = useState<Score>(data.team === "any" ? "median" : "best"); // Any clubs is ranked on its median five
   const unit = mode === "arena" ? seven : team;
   const hasXs = !!unit && unit.xsReal.some((v) => v !== null);
   // a team with no xS numbers (last season's rounds) is replayed in hindsight, whatever was picked before
   const xs = pick === "xs" && hasXs;
   const shown = xs ? score : score === "real" || score === "exp" ? "best" : score;
-  const key = xs ? (shown === "exp" ? "xsExp" : "xsReal") : (shown as "best" | "median" | "average");
+  const key: Measure = xs ? (shown === "exp" ? "xsExp" : "xsReal") : (shown as "best" | "median" | "average");
   const values = unit ? (unit[key] as (number | null)[]) : [];
-  const top = Math.max(480, ...values.filter((v): v is number => v !== null));
-  const LO = 150;
-  const h = (v: number) => `${Math.max(4, Math.round(((Math.min(v, top) - LO) / (top - LO)) * CHART))}px`;
   const lines = arenaLines(data.arenaLines);
   // two clubs: a column a round, a bar for each club's try in it (the Arena's seven plays once a round)
-  const groups: number[][] = club.rounds
-    ? [...new Set(club.rounds)].map((r) => club.rounds!.flatMap((x, i) => (x === r ? [i] : [])))
-    : club.games.map((_, i) => [i]);
+  const groups = useMemo(() => weeksOf(club), [club]);
+  // the lineup behind each bar (owner, 12 Dec 2026): a team with someone who did not play shows its score too
+  const lineups = useMemo(() => {
+    if (!unit) return [];
+    const rules = { captain: data.captain, season: data.seasonBonus, classic: unit.classicToBuy ?? unit.classic, blind: data.team === "any" };
+    return groups.map((g) => (mode === "arena" ? [arenaLineup(club, seven!, g, key, rules)] : g.map((i) => proLineup(club, team!.cards, i, key, rules))));
+  }, [unit, groups, mode, club, seven, team, key, data.captain, data.seasonBonus, data.team]);
+  const drawn = [...values, ...lineups.flat().map((l) => l?.value ?? null)].filter((v): v is number => v !== null);
+  const top = Math.max(480, ...drawn);
+  const LO = Math.max(0, Math.min(150, Math.floor(Math.min(...drawn)) - 30)); // the lowest score still stands clear of the axis
+  const h = (v: number) => `${Math.max(4, Math.round(((Math.min(v, top) - LO) / (top - LO)) * CHART))}px`;
   const heads = groups.map((g) => club.games[g[0]!]!);
   const n = groups.length;
   const dense = n > 20;
   let big = "", label = "", won: string | null = null;
-  let cols: { bars: { h: string; tone: string; label: string }[]; tick: number | null; mark: string; markTone: string; aria: string }[] = [];
+  type Bar = { h: string; tone: string; label: string; aria: string; open: number | null };
+  let cols: { bars: Bar[]; tick: number | null; mark: string; markTone: string }[] = [];
+  const opened: LineupBar[] = []; // what each clickable bar shows, in order
+  const bar = (r: number, j: number, v: number | null, tone: string, verdict: string): Bar => {
+    const lineup = lineups[r]?.[j] ?? null;
+    const game = club.games[groups[r]![mode === "arena" ? 0 : j]!]!;
+    const value = v ?? lineup?.value ?? null;
+    const name = `${club.rounds && mode === "pro" ? `${game.club === "both" ? club.clubs?.[0]?.club ?? "" : game.club} ` : ""}${game.opponent && !(club.rounds && mode === "arena") ? `${game.home ? "v" : "at"} ${game.opponent}` : `round ${r + 1}`}, ${day(game.date)}`;
+    return {
+      h: value === null ? "4px" : h(value), tone: value === null ? "none" : tone, label: value === null || dense ? "" : String(Math.round(value)),
+      aria: `${name}: ${value === null ? "no lineup" : `${Math.round(value)}, ${verdict}`}`,
+      open: lineup ? opened.push({ lineup, game, round: r + 1, whole: !!club.rounds && mode === "arena", verdict, tone }) - 1 : null,
+    };
+  };
   if (mode === "pro" && unit && data.board) {
     const lad = ladder(groups.map((g) => g.map((i) => values[i] ?? null)), data.board);
     big = String(lad.clears); label = lad.clears === 1 ? "Pro step cleared" : "Pro steps cleared"; won = prize(lad.cash, lad.essence);
@@ -749,33 +772,36 @@ function Replay({ data, club, team, seven, initial, mine }: {
       const cleared = [...rung].reverse().find((x) => x.res === "clear");
       const last = rung[rung.length - 1]!;
       const missed = rung.some((x) => x.res === "miss");
-      const tries = rung.map((x, j) => {
-        const v = vs[j] ?? null, who = rung.length > 1 ? `${club.games[groups[r]![j]!]!.club}: ` : "";
-        return `${who}${v === null ? "no five" : `${Math.round(v)} against ${x.target}${x.res === "clear" ? `, cleared, ${shortPrize(x.prize!)}` : ", missed"}`}`;
+      const bars = rung.map((x, j) => {
+        const v = vs[j] ?? null;
+        // a try needs five starters, as everywhere on this page: a score with someone missing is shown, never climbed with
+        return bar(r, j, v, v === null ? "dnp" : x.res === "clear" ? "clear" : "miss",
+          v === null ? "no five starters, not counted" : x.res === "clear" ? `cleared ${x.target}, ${shortPrize(x.prize!)}` : `missed ${x.target}`);
       });
+      const dnp = !cleared && !missed && bars.some((b) => b.tone === "dnp");
       return {
-        bars: rung.map((x, j) => {
-          const v = vs[j] ?? null;
-          return { h: v === null ? "4px" : h(v), tone: v === null ? "none" : x.res === "clear" ? "clear" : "miss", label: v === null || dense ? "" : String(Math.round(v)) };
-        }),
+        bars,
         tick: rung[0]!.target,
-        mark: cleared ? (dense ? "✓" : shortPrize(cleared.prize!)) : missed ? (last.back ? "↺" : "✕") : "",
-        markTone: cleared ? "good" : "bad",
-        aria: `${heads[r]!.opponent || `Round ${r + 1}`}: ${tries.join("; ")}`,
+        mark: cleared ? (dense ? "✓" : shortPrize(cleared.prize!)) : missed ? (last.back ? "↺" : "✕") : dnp ? "DNP" : "",
+        markTone: cleared ? "good" : dnp ? "dnp" : "bad",
       };
     });
   } else if (unit) {
     let paid = 0, cash = 0, essence = 0;
     // the Arena's series is a round's already; a pair's Pro scores without a board: its round's best try
-    const perCol = mode === "arena" ? values : groups.map((g) => g.reduce<number | null>((m, i) => (values[i] == null ? m : m === null ? values[i]! : Math.max(m, values[i]!)), null));
-    cols = perCol.map((v, i) => {
+    const most = (g: number[]) => g.reduce((m, i, j) => ((values[i] ?? -1) > (values[g[m]!] ?? -1) ? j : m), 0);
+    cols = groups.map((g, i) => {
+      const j = mode === "arena" ? 0 : most(g);
+      const v = (mode === "arena" ? values[i] : values[g[j]!]) ?? null;
       const t = mode === "arena" ? tier(v, lines) : -1;
       if (t >= 0) { paid += 1; cash += lines[t]!.cash; essence += lines[t]!.essence; }
       const sub = mode === "arena" && seven?.subIn[i];
+      const dnp = mode === "arena" ? !!lineups[i]?.[0]?.dnp : v === null;
       return {
-        bars: [{ h: v === null ? "4px" : h(v), tone: v === null ? "none" : t >= 0 ? `tier${t}` : "miss", label: v === null || dense ? "" : String(Math.round(v)) }],
-        tick: null, mark: sub ? "SUB" : "", markTone: "sub",
-        aria: `${heads[i]?.opponent || `Round ${i + 1}`}: ${v === null ? "no number" : Math.round(v)}${t >= 0 ? `, paid ${shortPrize(lines[t]!)}` : ""}${sub ? ", a sub came in" : ""}`,
+        bars: [bar(i, j, v, v === null ? "dnp" : t >= 0 ? `tier${t}` : "miss",
+          mode === "pro" ? (v === null ? "no five starters, not counted" : "five starters")
+            : `${t >= 0 ? `paid ${shortPrize(lines[t]!)}` : "no prize"}${sub ? ", a sub came in" : ""}`)],
+        tick: null, mark: sub ? "SUB" : dnp ? "DNP" : "", markTone: sub ? "sub" : "dnp",
       };
     });
     const known = values.filter((v) => v !== null).length;
@@ -825,14 +851,19 @@ function Replay({ data, club, team, seven, initial, mine }: {
               <div key={l.score} className="sq-line" data-tier={i} style={{ bottom: h(l.score) }}><span>{Math.round(l.score)} · {shortPrize(l)}</span></div>
             )) : null}
             {cols.map((c, i) => (
-              <div key={i} className="sq-col" role="img" aria-label={c.aria} title={c.aria}>
+              <div key={i} className="sq-col">
                 {c.tick !== null ? <span className="sq-tick" style={{ bottom: h(c.tick) }} /> : null}
-                {c.bars.map((b, j) => (
-                  <span key={j} className="sq-bar-wrap">
-                    {b.label ? <span className="sq-bar-v" data-tone={b.tone}>{b.label}</span> : null}
-                    <span className="sq-bar" data-tone={b.tone} style={{ height: b.h }} />
-                  </span>
-                ))}
+                {c.bars.map((b, j) => {
+                  const drawnBar = (
+                    <>
+                      {b.label ? <span className="sq-bar-v" data-tone={b.tone}>{b.label}</span> : null}
+                      <span className="sq-bar" data-tone={b.tone} style={{ height: b.h }} />
+                    </>
+                  );
+                  return b.open === null ? <span key={j} className="sq-bar-wrap" role="img" aria-label={b.aria} title={b.aria}>{drawnBar}</span> : (
+                    <button key={j} type="button" className="sq-bar-wrap" aria-haspopup="dialog" aria-label={b.aria} title={b.aria} onClick={() => setOpen(b.open)}>{drawnBar}</button>
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -846,12 +877,13 @@ function Replay({ data, club, team, seven, initial, mine }: {
           </div>
         </div>
       </div>
+      <SquadLineupSheet bars={opened} at={open} club={club} measure={key} captain={data.captain} onMove={setOpen} onClose={close} />
     </section>
   );
 }
 
-/** A chart mark as one sign on a phone: the prize becomes a tick, SUB an S. */
-const short = (mark: string) => (!mark ? "" : mark === "SUB" ? "S" : mark === "↺" || mark === "✕" ? mark : "✓");
+/** A chart mark as one sign on a phone: the prize becomes a tick, SUB an S, DNP a dash. */
+const short = (mark: string) => (!mark ? "" : mark === "SUB" ? "S" : mark === "DNP" ? "–" : mark === "↺" || mark === "✕" ? mark : "✓");
 
 /** The Arena's prize lines worth drawing: the first three essence rungs and the first cash one. */
 function arenaLines(lines: SquadsPage["arenaLines"]) {

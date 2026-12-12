@@ -19,7 +19,7 @@ test("Gems: a lead gem with his gap, the rest paged by twelve, a position menu a
   await expect(lead).toContainText("Pedri");
   await expect(lead.locator(".sk-big")).toContainText("+12.0");
   await expect(lead.locator(".sk-eur")).toContainText("€4.50");
-  await expect(lead.locator(".sk-eur")).toContainText("cheapest card");
+  await expect(lead.locator(".sk-eur")).toContainText("lowest price");
   await expect(lead.getByRole("img", { name: "L10 40, 52 as a starter" })).toBeVisible();
   await expect(lead.getByRole("img", { name: /^Last ten: bench 30 in 20 min, bench 28 in 15 min, start 55 in 90 min/ })).toBeVisible();
 
@@ -35,12 +35,12 @@ test("Gems: a lead gem with his gap, the rest paged by twelve, a position menu a
   const order = page.getByRole("button", { name: "Order: biggest gap" });
   await order.click();
   const menu = page.getByRole("listbox", { name: "Order" });
-  await expect(menu.getByRole("option")).toHaveText(["Biggest gap", "Most likely to start", "Cheapest card", "Best as a starter"]);
-  await menu.getByRole("option", { name: "Cheapest card" }).click();
+  await expect(menu.getByRole("option")).toHaveText(["Biggest gap", "Most likely to start", "Lowest price", "Best as a starter"]);
+  await menu.getByRole("option", { name: "Lowest price" }).click();
   await expect(menu).toBeHidden();
   await expect(lead.locator(".sk-eur")).toContainText("€0.60");
   await expect(tiles).toHaveCount(12); // back to page one
-  await page.getByRole("button", { name: "Order: cheapest card" }).press("ArrowDown");
+  await page.getByRole("button", { name: "Order: lowest price" }).press("ArrowDown");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");

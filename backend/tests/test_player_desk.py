@@ -147,6 +147,16 @@ def test_profiles_ask_one_players_root_and_skip_a_refused_question() -> None:
     }
 
 
+def test_his_cards_cost_the_lowest_price_and_the_market_value_only_when_none_is_listed() -> None:
+    # Owner, 12 Dec 2026: "Lowest price" instead of "Market value" on every page with prices.
+    profile = {"a": {"eurIn": 5.0, "eurClassic": 2.0}, "b": {"eurIn": 5.0, "eurClassic": 2.0}, "c": {"eurIn": 5.0}}
+    prices = {"a": {"in": 1.5, "inEst": 4.8, "cl": 0.4}, "b": {"in": None, "inEst": 4.8, "cl": 0.4}}
+    desk.lowest(profile, prices)
+    assert profile["a"] == {"eurIn": 1.5, "eurInEst": False, "eurClassic": 0.4, "eurClassicEst": False}
+    assert profile["b"] == {"eurIn": 5.0, "eurInEst": True, "eurClassic": 0.4, "eurClassicEst": False}
+    assert profile["c"] == {"eurIn": 5.0, "eurInEst": True, "eurClassicEst": True}
+
+
 def test_shard_is_the_first_letter() -> None:
     assert desk.shard("marcos-llorente-moreno") == "m"
     assert desk.shard("1-player") == "0"

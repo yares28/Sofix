@@ -1,12 +1,13 @@
 import Image from "next/image";
 
-// Card art and club badges come from one host, national-team flags from another. Both are Sorare's, both are
-// hot-linked, and the Content-Security-Policy in next.config.ts allows exactly these two.
-const SORARE_ORIGINS = ["https://assets.sorare.com/", "https://frontend-assets.sorare.com/"];
+// Card art and club badges come from one host, national-team flags from another, both Sorare's. A club Sorare has no picture of
+// (Napoli, Galatasaray) has its crest from the European boards, on UEFA's host. All hot-linked; the Content-Security-Policy in
+// next.config.mjs allows them.
+const ORIGINS = ["https://assets.sorare.com/", "https://frontend-assets.sorare.com/", "https://img.uefa.com/imgml/TP/teams/logos/"];
 
 /**
  * A picture Sorare hosts: card art, a player's face, a club badge, a national-team flag. Hot-linked, never
- * downloaded or proxied (`unoptimized`), and only from Sorare's own asset hosts — the same rule the club
+ * downloaded or proxied (`unoptimized`), and only from the hosts above — the same rule the club
  * crests follow.
  */
 export default function SorareImage({
@@ -30,7 +31,7 @@ export default function SorareImage({
   /** Called once the picture is there, so a caller can take away what stood in for it. */
   onLoad?: () => void;
 }) {
-  if (!src || !SORARE_ORIGINS.some((origin) => src.startsWith(origin))) return null;
+  if (!src || !ORIGINS.some((origin) => src.startsWith(origin))) return null;
   const common = { src, unoptimized: true, loading: "lazy" as const, referrerPolicy: "no-referrer" as const, className, onError, onLoad };
   return fill ? (
     <Image alt={alt} {...common} fill sizes="120px" style={{ objectFit: "cover" }} />

@@ -181,8 +181,8 @@ remain in the owner's own collection, which is what a real collection looks like
 
 ### P2 — snapshot/value semantics must stay prominent
 
-Cards and Players are latest-sync snapshots, not historical views selected by week. “Market value” is a cached Sorare
-valuation, not a live listing or buy price. A “projection” is conditional on playing while xScore includes absence.
+Cards and Players are latest-sync snapshots, not historical views selected by week. A price is the lowest listed at the sync
+(12 Dec 2026); “est.” is Sorare's cached valuation, used when none is listed. A “projection” is conditional on playing while xScore includes absence.
 The new manual says this; future compact UI must not erase those distinctions.
 
 ### P2 — extension is coupled to a third-party surface

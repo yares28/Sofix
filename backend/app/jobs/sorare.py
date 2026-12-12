@@ -630,6 +630,26 @@ def run(
         snapshot["scoreModels"] = {c: foreign_scores.version(c) for c in active_models}
         # Sorare has no picture for some clubs; every game and squad below then shows the crest the Table page has.
         fill_crests([snapshot.get(k) for k in ("cards", "market", "foreign")], european_crests(foreign_grids))
+        # Every player's lowest price, before the squads are kept and drawn (about 50 questions; Squads takes its prices, classic
+        # cards and injuries from the same answer). A quick run near a lock asks only for the squads it read again.
+        no_prices: dict[str, squads.Price] = {}
+        to_price = [
+            row
+            for row in [
+                *(snapshot.get("market") or []),
+                *(row for index in (snapshot.get("foreign") or {}).values() for row in squads.foreign_rows(index)),
+            ]
+            if row.get("slug") and not (quick and "est" in row)
+        ]
+        lowest_prices = optional(
+            db,
+            failed,
+            "lowest prices",
+            lambda: squads.prices(client, [row["slug"] for row in to_price]),
+            no_prices,
+        )
+        squads.price_rows(to_price, lowest_prices)
+        laps("lowest prices")
         if not dry_run:
             for code, index in (snapshot.get("foreign") or {}).items():
                 put(
@@ -652,25 +672,10 @@ def run(
             for code in squads.FOREIGN
         }
         others = {row["slug"]: code for code, rows in foreign_squads.items() for row in rows if row.get("slug")}
-        # Squads' buy-now prices, once a day with its search (a few questions for the four leagues).
-        no_prices: dict[str, squads.Price] = {}
         # Squads' daily reads, only on a run that publishes it and has players to price
         squads_due = not quick and squads.due(db, started) and bool(snapshot.get("market") or others)
         squad_logos: dict[str, str] = (
             optional(db, failed, "league logos", lambda: squads.logos(client), {}) if squads_due else {}
-        )
-        squad_prices = (
-            optional(
-                db,
-                failed,
-                "squad prices",
-                lambda: squads.prices(
-                    client, [*(r["slug"] for r in snapshot.get("market") or [] if r.get("slug")), *others]
-                ),
-                no_prices,
-            )
-            if squads_due
-            else no_prices
         )
         art: card_art.Art | None = optional(
             db,
@@ -1055,7 +1060,6 @@ def run(
     if bars is not None:
         optional(db, failed, "reward bars", lambda: put(db, reward_bars.KEY, bars, now), None)
     # Squads: what a club team that plays every week costs, per league (plans/squad-prices.md). Once a day, not near a lock.
-    # the prices were read only if Squads was due when they were: asking again now could publish it with none
     if squads_due:
         squads_made = optional(
             db,
@@ -1072,9 +1076,9 @@ def run(
                 art=art.urls if art else {},
                 raw_boards=snapshot.get("pro"),
                 bars=bars,
-                today=squad_prices,
+                today=lowest_prices,
                 league_logos=squad_logos,
-                game_art=lambda ids: squads.europe_art(client, ids),
+                crests_of=lambda games: squads.europe_crests(client, games, european_crests(foreign_grids)),
             ),
             None,
         )

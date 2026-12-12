@@ -910,12 +910,13 @@ def test_every_laliga_player_gets_a_start_chance_and_an_xscore_not_only_yours() 
 
     stranger = card("stranger", "FWD", plays=7000)  # nobody's card: only the squad index knows him
     snap = snapshot()
-    snap["market"] = [row(stranger, None), row(snap["cards"][10], 12.5)]
+    snap["market"] = [row(stranger, None), {**row(snap["cards"][10], 12.5), "est": True}]
     page = publish.build_payload(snap, runs=4, draws=600)
     market = {p["slug"]: p for p in page["market"]}
 
     him = market["stranger"]
     assert him["eur"] is None  # unpriced, still listed
+    assert "est" not in him and market["front-one"]["est"] is True  # no card of his listed: the price is an estimate
     assert him["pStart"] == 0.7 and him["startSource"] == "sorare"
     assert 0 < him["x"] < him["mu"] and him["fixture"]["opponent"] == "Club Z"
 

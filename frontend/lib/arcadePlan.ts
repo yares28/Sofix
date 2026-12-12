@@ -524,7 +524,7 @@ export function decisiveRate(games: { mins: number; stats: string[] | null }[], 
 
 export type DecisivePick = { outlook: Outlook; rate: number | null; chance: number | null };
 /** Rank by observed hit rate; conditional odds and start chance remain separate. */
-export function rankDecisive(candidates: { outlook: Outlook; rate: number | null }[]): DecisivePick[] {
+export function rankDecisive<T extends { outlook: Outlook; rate: number | null }>(candidates: T[]): (T & DecisivePick)[] {
   return candidates
     .map((c) => ({ ...c, chance: c.outlook.decisive ?? c.rate }))
     .sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || a.outlook.card.name.localeCompare(b.outlook.card.name));

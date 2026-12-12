@@ -21,7 +21,8 @@ const GALLERY = readFileSync(path.join(__dirname, "fixtures", "sorare-gallery.ht
 const MY_GALLERY = "https://sorare.com/football/my-club/yares/cards/limited";
 const WORTH = {
   user: "yares", at: "2026-10-21T06:00:00Z", paid: 268, worth: 312, profit: 44, bought: 30,
-  cards: { "unai-simon-2026-limited-12": [3.02, 3.4], "pau-cubarsi-2026-rare-3": [null, 2.1], "lionel-messi-2026-limited-77": [5, 4] }, // Havertz: Sorare values him at nothing
+  // Havertz: Sorare values him at nothing; Messi's is a classic card
+  cards: { "unai-simon-2026-limited-12": [3.02, 3.4, true, true], "pau-cubarsi-2026-rare-3": [null, 2.1, true, true], "lionel-messi-2026-limited-77": [5, 4, true, false] },
 };
 
 // A player's Sorare page (B3): Sofix's line on him, as the app answers it (lib/overlay.ts, overlayProfile). Oblak is outside the answer.
@@ -2240,6 +2241,27 @@ test.describe("the sorare.com overlay", () => {
     expect(boxAt!.x).toBeLessThan(sortAt!.x);
     expect(sortAt!.x + sortAt!.width).toBeGreaterThan(850);
     await expect(page.locator("nav .sfx-worthbox")).toHaveCount(0);
+  });
+
+  test("the bought cards' total follows Sorare's In-Season / All tabs (17 Nov 2026)", async ({ page }) => {
+    const html = GALLERY.replace('<div class="grid" id="grid">', `<div role="tablist"><button role="tab" aria-selected="false" id="t-in">In-Season</button><button role="tab" aria-selected="true" id="t-all">All</button></div>
+<div class="grid" id="grid">`);
+    expect(html).not.toBe(GALLERY);
+    await openPage(page, { url: MY_GALLERY, html });
+    const box = page.locator("#toolbar > .sfx-worthbox");
+    await expect(box).toHaveText("BOUGHT, NOW€312.00paid €268.00 for 30 cards▲ €44.00 · +16%");
+    // Sorare's tab switch: the selected tab moves, the cards re-render
+    await page.evaluate(() => {
+      document.getElementById("t-in")!.setAttribute("aria-selected", "true");
+      document.getElementById("t-all")!.setAttribute("aria-selected", "false");
+    });
+    await expect(box).toHaveText("IN-SEASON, NOW€3.40paid €3.02 for 1 card▲ €0.38 · +13%"); // Messi's classic card is left out
+    await expect(page.locator("#g-messi .sfx-worth")).toHaveText("now €4.00▼20%"); // its own line stays
+    await page.evaluate(() => {
+      document.getElementById("t-in")!.setAttribute("aria-selected", "false");
+      document.getElementById("t-all")!.setAttribute("aria-selected", "true");
+    });
+    await expect(box).toHaveText("BOUGHT, NOW€312.00paid €268.00 for 30 cards▲ €44.00 · +16%");
   });
 
   test("on the gallery Sorare's own Gallery link opens (/my-cards/), draws the same prices (13 Nov 2026: none there)", async ({ page }) => {

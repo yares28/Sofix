@@ -1694,12 +1694,12 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-08",
-        "note": "8 Dec 2026: background.js batches start-chance POSTs (4 s window, 5-minute resend rule across tabs); extensionBackground.test covers burst, dedupe, failure resend, Read the round",
+        "date": "2026-12-12",
+        "note": "12 Dec 2026: 0.5.35, the gallery total follows Sorare's In-Season tab; read-only display, allowlists and actions unchanged",
         "files": {
           "extension/background.js": "eed8d134e848c8832ebd1b85a3de7838f8c9edc23a27c17f8452bb9e7303f4c7",
           "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
-          "extension/manifest.template.json": "910b5c3c3b72462d7743a45e66cb6b75070abea6b23c94042d32be1bddfdff46",
+          "extension/manifest.template.json": "b4d54da3d89e5219d6de96bc2774420ecfcd331a3cf856f6fc505671c4063890",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",
           "frontend/lib/apply.test.ts": "4c16ba9e8d5c575f719801523a211f25f751e2d36f33d6a211f7adb974675579",
           "frontend/lib/extensionBridge.test.ts": "51657336068a23031e7eaf97dfa60102c17aab375f8a4b32213e85e2e2941046",
@@ -1869,11 +1869,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-07",
-        "note": "Pick teams pitch cards drawn as Play now: CardRatings on the art, captain badge, start % with crests",
+        "date": "2026-12-12",
+        "note": "12 Dec 2026: Players filters under More with xS order, packs shown only once odds are read, one decisive-stat list; rankDecisive only passes its input's fields through; climb rules unchanged",
         "files": {
           "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
-          "frontend/lib/arcadePlan.ts": "dc41f7d8843f163e256d2280b785d43e2a64e018ea0ab1b95be032332837d983",
+          "frontend/lib/arcadePlan.ts": "8c1036468d28b8b673846b99b7f28f2aa6fa696afbef773e4e32791df09629f3",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
           "frontend/components/arcade/ArcadePlanner.tsx": "f27ce913d87c0f26b7dd43a6a8cf751114b3e43cd050119b3fc9662acdbe10a6",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
@@ -1889,7 +1889,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "backend/app/sorare/arcade_strategies.py": "3aab96116575f42994582a520af79219e471ca82e9bd3919ecbf99b8d4c30ce9",
           "backend/app/sorare/arcade_loopholes.py": "311d955ca5c56d1c20c1bfd5ce691c84b67a6da88bf761c5f311ece7e24337c3",
           "frontend/components/arcade/ArcadeAudit.tsx": "82ebe09e778f34604cac4bfb488b4785c5bbe697ef5a2d75831ba9bec544b997",
-          "plans/arcade-trust.md": "225d1238b8a4c190721ef358e5a379fe7cad8c18bc5ce9b82817746b54e53589",
+          "plans/arcade-trust.md": "af2f5d072cf76a83776eed0085e27ce11cfaf4cb080dcad1310cd772be1c3697",
           "frontend/lib/arcadeClimb.test.ts": "66d41892c2232141a61399b8324875e465f21ea7f70b727349884a7f311e5319",
           "backend/tests/test_arcade_outlook.py": "0941d3e0caf52c99324210ea2ab47f2953fc2516410429b8ad1964cdb268c8cc",
           "backend/tests/test_arcade_said.py": "4525410d988cf664eebf3f37d99fab91e317ecc94b9c056e7abd5976b2985363",
@@ -1901,7 +1901,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "frontend/lib/arcadePlan.test.ts": "f7a5f5cfca532393a8b27c0d5ce2a8fd75bdc1f33f34e5c70dba73557b96bc4f",
           "frontend/lib/arcadeTeams.test.ts": "100dae1da4a23b695e2dd9b0c3a415c6fa5527b100fd0b31b33bcf1733169e3e",
           "frontend/lib/arcadeBatch.test.ts": "57fd49ca2a454f68c16cd0e313858aefaaa42a522ea560141e97c23d183cde7b",
-          "frontend/e2e/arcade.e2e.ts": "f331703bc894d5966e2bd1f6f4f0ebd536fca1aa99797b2675591b288c8e72f4"
+          "frontend/e2e/arcade.e2e.ts": "24a44f79801355148e3ad2ff37c099eb63cc24ddc85263e2a58f5d207d9e2dda"
         }
       }
     },

@@ -208,6 +208,8 @@ test("Arcade shows the step you are on, its target, reward and lineups left, you
   await expect(page.locator(".arc-main")).not.toContainText("Your board as read");
   await expect(page.locator(".arc-wallet")).toContainText("3,200");
   await show(page, "Players");
+  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("score");
+  await page.getByRole("combobox", { name: "Sort" }).selectOption("name");
   await expect(page.locator(".arc-grid .arc-card").first()).toHaveAttribute("aria-label", "Defender Three");
   expect(await smallText(page, 11)).toEqual([]);
 
@@ -244,7 +246,10 @@ test("collection cards keep their evidence compact and all reads in the hero too
   await expect(card.locator("figcaption")).not.toContainText(/Player One|if he plays|pts|start|kick-off/);
   await expect(card.getByRole("button", { name: /Club v Rival/ })).toBeVisible();
   await page.getByRole("searchbox", { name: "Search player or club" }).fill("");
+  await expect(page.getByRole("combobox", { name: "Start percentage" })).toBeHidden(); // the rest wait under More
+  await page.getByRole("button", { name: /^More/ }).click();
   await page.getByRole("combobox", { name: "Start percentage" }).selectOption("80");
+  await expect(page.getByRole("button", { name: /^More/ })).toHaveText("More1");
   await expect(page.locator(".arc-grid .arc-card")).toHaveCount(1);
   await expect(page.locator(".arc-grid .arc-card")).toHaveAttribute("aria-label", "Keeper Two");
   await page.getByRole("combobox", { name: "FDR rating" }).selectOption("unknown");
@@ -256,6 +261,11 @@ test("collection cards keep their evidence compact and all reads in the hero too
   await expect(page.locator(".arc-count")).toHaveText("No card matches");
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.locator(".arc-grid .arc-card")).toHaveCount(6);
+  // the best xS of the next game first, a card with no number last (plans/arcade-trust.md step 14)
+  const scores = (await page.locator(".arc-grid .arc-card .arc-card-score").allTextContents()).map((t) => (/\d/.test(t) ? parseInt(t.replace(/\D*/, ""), 10) : -1));
+  expect(scores.length).toBeGreaterThan(1);
+  expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  expect(new Set(scores).size).toBeGreaterThan(1);
   await expect(page.locator(".arc-again")).toHaveCount(0);
   await page.getByRole("combobox", { name: "Tier", exact: true }).selectOption("icon");
   await expect(page.locator(".arc-grid .arc-card")).toHaveAttribute("aria-label", "Player One");
@@ -279,7 +289,7 @@ test("collection cards keep their evidence compact and all reads in the hero too
   await expect(page.locator(".arc-count")).toHaveText("No card matches");
   for (const [width, floor] of [[1440, 11], [390, 10]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.locator(".arc-filters").scrollIntoViewIfNeeded();
+    await page.locator("#arc-more-filters").scrollIntoViewIfNeeded();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await smallText(page, floor)).toEqual([]);
   }
@@ -311,6 +321,7 @@ test("collection fixture buttons align scores and starts, filters reset paginati
   await expect(first.locator(".arc-card-score b")).toHaveText("72");
   await gallery.getByRole("button", { name: "Next", exact: true }).click();
   await expect(gallery.getByText("Page 2 of 3", { exact: true })).toBeVisible();
+  await gallery.getByRole("button", { name: /^More/ }).click();
   await gallery.getByRole("combobox", { name: "Start percentage" }).selectOption("unknown");
   await expect(gallery.locator(".arc-card")).toHaveCount(1);
   await expect(gallery.locator(".arc-card")).toHaveAttribute("aria-label", "Player 24");
@@ -878,10 +889,13 @@ test("Gems and packs saves odds until an explicit read and explains a chosen qua
   expect(await reads()).toBe(0);
   await expect(gems.getByLabel("Goal", { exact: true })).toBeVisible();
   const table = gems.locator(".arc-pack-outcomes");
-  expect(await table.evaluate(t => t.getBoundingClientRect().right <= t.closest(".arc-pack-calculator")!.getBoundingClientRect().right)).toBe(true);
+  await expect(table).toHaveCount(0); // no table of dashes, budgets or wallet note before the odds are read
+  await expect(gems.getByTestId("budget-COMMON_GEM")).toHaveCount(0);
+  await expect(gems).not.toContainText("Within your wallet");
   await expect(gems.getByRole("button", { name: "Icon", exact: true })).toHaveCount(0);
   await gems.getByRole("button", { name: "Read odds", exact: true }).click();
   await expect(gems.getByText(/Saved/)).toBeVisible();
+  expect(await table.evaluate(t => t.getBoundingClientRect().right <= t.closest(".arc-pack-calculator")!.getBoundingClientRect().right)).toBe(true);
   expect(await reads()).toBe(1);
   await gems.getByLabel("Choose pack").selectOption("silver");
   await gems.getByLabel("Number of packs").fill("10");

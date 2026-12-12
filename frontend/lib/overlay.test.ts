@@ -956,9 +956,10 @@ describe("overlayWorth: what each card of your gallery cost and is worth now (B2
     expect(worth.user).toBe("yares");
     expect(worth.at).toBe("2026-10-21T06:00:00Z");
     // the third: whether "now" is the cheapest copy listed (an old payload without `listed` counts as listed)
-    expect(worth.cards).toEqual({ "bought-up": [3.02, 3.4, true], "bought-down": [5.69, 4.2, true], crafted: [null, 2.1, true], won: [null, 4.8, true] });
-    const estimated = overlayWorth({ ...data, collection: data.collection!.map((c) => (c.slug === "won" ? { ...c, listed: false } : c)) });
-    expect(estimated.cards.won).toEqual([null, 4.8, false]); // none listed: Sorare's estimate
+    // the fourth: whether it is an in-season card, for the gallery box's In-Season view (17 Nov 2026)
+    expect(worth.cards).toEqual({ "bought-up": [3.02, 3.4, true, true], "bought-down": [5.69, 4.2, true, true], crafted: [null, 2.1, true, true], won: [null, 4.8, true, true] });
+    const estimated = overlayWorth({ ...data, collection: data.collection!.map((c) => (c.slug === "won" ? { ...c, listed: false, inSeason: false } : c)) });
+    expect(estimated.cards.won).toEqual([null, 4.8, false, false]); // none listed: Sorare's estimate; a classic card
   });
 
   it("totals the bought cards exactly as the Prices page does", () => {

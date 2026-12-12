@@ -13,6 +13,15 @@ import {
 } from "../../lib/prices";
 import CardArt from "./CardArt";
 
+type Season = "all" | "in" | "out";
+/** The same three words as the Cards page's season switch; each says whose figures the page adds up. */
+const SEASONS: { key: Season; label: string; whose: string }[] = [
+  { key: "all", label: "Any season", whose: "Your gallery is" },
+  { key: "in", label: "In season", whose: "Your in-season cards are" },
+  { key: "out", label: "Classic", whose: "Your classic cards are" },
+];
+const SEASON_KEY = "sofix:prices-season";
+
 const ORDERS: { key: PriceOrder; label: string }[] = [
   { key: "gain", label: "biggest gain" },
   { key: "loss", label: "biggest loss" },
@@ -51,7 +60,24 @@ export default function PricesView({
 }: {
   collection: CollectionCard[];
 }) {
-  const p = useMemo(() => prices(collection), [collection]);
+  // Which cards' figures, remembered in this browser (owner, 17 Nov 2026: what this season's cards cost, not three years of them).
+  const [season, setSeason] = useState<Season>("all");
+  useEffect(() => {
+    try {
+      const kept = localStorage.getItem(SEASON_KEY);
+      if (SEASONS.some((s) => s.key === kept)) setSeason(kept as Season);
+    } catch {}
+  }, []);
+  const choose = (key: Season) => {
+    setSeason(key);
+    try {
+      localStorage.setItem(SEASON_KEY, key);
+    } catch {}
+  };
+  const p = useMemo(
+    () => prices(season === "all" ? collection : collection.filter((c) => c.inSeason === (season === "in"))),
+    [collection, season],
+  );
   const [order, setOrder] = useState<PriceOrder>("gain");
   const tide = useMemo(() => sortPriced(p.bought, "gain"), [p.bought]);
   const wall = useMemo(() => sortPriced(p.bought, order), [p.bought, order]);
@@ -61,9 +87,23 @@ export default function PricesView({
   return (
     <div className={`px px-${overall}`}>
       <section className="px-hero">
-        <p className="s5-eyebrow">Prices</p>
+        <div className="px-top">
+          <p className="s5-eyebrow">Prices</p>
+          <div className="s5-seg" role="group" aria-label="Season">
+            {SEASONS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={season === option.key}
+                onClick={() => choose(option.key)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <h1>
-          <span>Your gallery is</span>{" "}
+          <span>{SEASONS.find((s) => s.key === season)!.whose}</span>{" "}
           <b className="px-total">
             {overall === "flat" ? "level" : overall === "up" ? "up" : "down"}{" "}
             <span aria-live="polite">

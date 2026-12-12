@@ -2787,20 +2787,32 @@
       worthBox = null;
       return;
     }
-    if (worthBox && worthBox.isConnected) return;
+    // Sorare's own "In-Season / All" tabs choose whose total it is: the in-season cards', or every bought card's (17 Nov 2026).
+    const tab = [...document.querySelectorAll('[role="tab"]')].find((el) => el.textContent.trim() === "In-Season");
+    const season = tab && tab.getAttribute("aria-selected") === "true" ? "in" : "all";
+    if (worthBox && worthBox.isConnected) {
+      if (worthBox.dataset.season !== season) fillWorthBox(worthBox, season);
+      return;
+    }
     const spot = locateToolbar();
     if (!spot) return;
-    const t = core.worthTotal(worth);
     const box = node("div", "sfx-worthbox");
     box.setAttribute("data-sfx", "");
     box.setAttribute("role", "group");
-    box.setAttribute("aria-label", `Your bought cards are worth ${t.now} now; ${t.paid}; ${t.change}`);
-    box.title = `As on Sofix's Prices page: each card at its cheapest copy listed, at Sofix's refresh of ${refreshed()}`;
-    box.append(node("span", "sfx-cap", "BOUGHT, NOW"), node("b", "sfx-worthbox-now", t.now), node("span", "", t.paid), node("b", `sfx-worth--${t.tone}`, t.change));
+    fillWorthBox(box, season);
     if (spot.after) spot.after.after(box);
     else if (getComputedStyle(spot.row).flexDirection === "row-reverse") spot.row.append(box); // Sorare's row: the sort stays right
     else spot.row.prepend(box);
     worthBox = box;
+  }
+
+  function fillWorthBox(box, season) {
+    const t = core.worthTotal(season === "in" ? core.withPaid(worth, {}, "in") : worth);
+    const whose = season === "in" ? "in-season " : "";
+    box.dataset.season = season;
+    box.setAttribute("aria-label", `Your ${whose}bought cards are worth ${t.now} now; ${t.paid}; ${t.change}`);
+    box.title = `Your ${whose}bought cards, each at its cheapest copy listed at Sofix's refresh of ${refreshed()}, against what you paid`;
+    box.replaceChildren(node("span", "sfx-cap", season === "in" ? "IN-SEASON, NOW" : "BOUGHT, NOW"), node("b", "sfx-worthbox-now", t.now), node("span", "", t.paid), node("b", `sfx-worth--${t.tone}`, t.change));
   }
 
   // -- a player's page (plans/overlay-bridge.md, B3) -----------------------------------------------------------------
@@ -3065,7 +3077,7 @@
         watchPopups();
       }),
     );
-    mutations.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset", "poster", "alt"] });
+    mutations.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset", "poster", "alt", "aria-selected"] });
     window.addEventListener("message", onBridge);
     window.addEventListener("message", onWhy);
     window.addEventListener("popstate", schedule); // back and forward change the address: the gameweek it names may have too

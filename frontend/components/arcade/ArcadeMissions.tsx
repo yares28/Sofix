@@ -11,6 +11,8 @@ import { LineupCards, pct, StartLabel } from "./ArcadePlanner";
 /** Which league a mission names, in Sorare's words, and the competition slug of its games. */
 const LEAGUES: [RegExp, string][] = [[/laliga/i, "laliga-es"], [/premier|english/i, "premier-league-gb-eng"], [/bundesliga/i, "bundesliga-de"], [/ligue 1/i, "ligue-1-fr"]];
 const STREAK_DAYS = 5; // a league's gameweek, from now
+/** The stats a decisive mission counts when Sorare names none: the decisive actions, and a clean sheet for a keeper. */
+const decisiveStats = (positions: string[]) => ["goals", "goal_assist", "assist_penalty_won", "clearance_off_line", "last_man_tackle", "penalty_save", ...(positions.includes("Goalkeeper") ? ["clean_sheet_60"] : [])];
 
 /** A streak: Sofix's best five from the league's games this week, aimed at the mission's target. */
 function Streak({ mission, outlooks }: { mission: ArcadeMission; outlooks: Map<string, Outlook[]> }) {
@@ -48,8 +50,8 @@ function Decisive({ mission, outlooks, history, loading, window: count }: { miss
     return rankDecisive([...byPlayer.values()].map((o) => {
       const games = history && history !== "reading" ? (history[o.card.player] ?? []) : [];
       const recent = missionHistory(games, boundary, count);
-      const counted = mission.stats.length ? mission.stats : ["goals", "goal_assist", "assist_penalty_won", "clearance_off_line", "last_man_tackle", "penalty_save", ...(o.card.positions.includes("Goalkeeper") ? ["clean_sheet_60"] : [])];
-      const canonical = ["goals", "goal_assist", "assist_penalty_won", "clearance_off_line", "last_man_tackle", "penalty_save", ...(o.card.positions.includes("Goalkeeper") ? ["clean_sheet_60"] : [])];
+      const canonical = decisiveStats(o.card.positions);
+      const counted = mission.stats.length ? mission.stats : canonical;
       const modeled = !mission.stats.length || canonical.every((stat) => mission.stats.includes(stat)) && mission.stats.every((stat) => canonical.includes(stat));
       const rate = decisiveRate(recent, counted);
       const starterRate = decisiveRate(recent.filter((g) => g.started === true), counted);
@@ -58,10 +60,7 @@ function Decisive({ mission, outlooks, history, loading, window: count }: { miss
   }, [outlooks, mission.picked, mission.stats, history, boundary, day, now, count]);
   const yours = picks.filter((p) => mission.picked.includes(p.outlook.card.player));
   const others = picks.filter((p) => !mission.picked.includes(p.outlook.card.player)).slice(0, 5);
-  const card = (p: (typeof picks)[number]) => {
-    const games = history && history !== "reading" ? (history[p.outlook.card.player] ?? []) : [];
-    const recent = missionHistory(games, boundary, count);
-    const counted = mission.stats.length ? mission.stats : ["goals", "goal_assist", "assist_penalty_won", "clearance_off_line", "last_man_tackle", "penalty_save", ...(p.outlook.card.positions.includes("Goalkeeper") ? ["clean_sheet_60"] : [])];
+  const card = ({ recent, counted, ...p }: (typeof picks)[number]) => {
     return <li key={p.outlook.card.slug} className={mission.picked.includes(p.outlook.card.player) ? "is-yours" : undefined}>
       <span className="arc-pick-start"><StartLabel outlook={p.outlook} /></span>
       {p.outlook.card.picture
@@ -112,7 +111,8 @@ export default function ArcadeMissions({ arcade, outlooks }: { arcade: Arcade; o
   return (
     <section aria-labelledby="arc-missions-title" className="arc-missions">
       <div className="arc-missions-heading"><h2 id="arc-missions-title">Today&apos;s missions</h2>
-      <div role="group" aria-label="Mission history window">{[5, 10, 20, 40].map((n) => <button key={n} type="button" aria-pressed={window === n} onClick={() => setWindow(n)}>L{n}</button>)}</div></div>
+      {/* Only a decisive mission shows a player's last games (plans/arcade-trust.md step 14). */}
+      {playerKey ? <div role="group" aria-label="Mission history window">{[5, 10, 20, 40].map((n) => <button key={n} type="button" aria-pressed={window === n} onClick={() => setWindow(n)}>L{n}</button>)}</div> : null}</div>
       {missions.length ? (
         <ul className="arc-ringlist">
           {missions.map((m, i) => {

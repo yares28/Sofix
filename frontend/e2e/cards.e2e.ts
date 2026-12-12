@@ -113,7 +113,7 @@ test("every LaLiga player has a start chance and an xScore, not only yours, pric
   await search.fill("Raphinha");
   const raphinha = page.locator(".s5-res", { hasText: "Raphinha" });
   await expect(raphinha.locator(".s5-stat", { hasText: "Starts" })).toContainText("85%");
-  await expect(raphinha.locator(".s5-stat", { hasText: "xScore" }).locator("b:visible")).toHaveText("67");
+  await expect(raphinha.locator(".s5-stat", { hasText: "xScore" }).locator("b:visible")).toHaveText("64"); // v3, the default since 24 Nov 2026
 
   await search.fill("Unpriced");
   const kid = page.locator(".s5-res", { hasText: "Unpriced Kid" });
@@ -122,8 +122,8 @@ test("every LaLiga player has a start chance and an xScore, not only yours, pric
 
   await page.goto("/players/unpriced-kid");
   const hero = page.locator(".pd-hero");
-  await expect(hero).toContainText("v Sevilla");
-  await expect(hero).toContainText("xScore if he plays"); // no conditional starting score was published for this player
+  await expect(hero).toContainText(/v\s*Sevilla/);
+  await expect(hero).toContainText(/xS\s*if he plays/); // no conditional starting score was published for this player
   await expect(hero.locator(".pd-s")).toHaveText("4%");
 });
 
@@ -275,6 +275,22 @@ test("Prices says how far the gallery is up or down, stands each bought card on 
   expect(euros(await badges())[0]).toBeLessThan(0);
   await expect(page.getByRole("heading", { name: /Not bought/ })).toBeVisible();
   await expect(page.locator(".px-wall").nth(1).locator(".px-tile")).toHaveCount(notBought);
+  // the season switch (owner, 17 Nov 2026: "how much I spent on in-season cards, not three years of them"): every figure follows it
+  const season = page.getByRole("group", { name: "Season" });
+  await expect(season.getByRole("button", { name: "Any season" })).toHaveAttribute("aria-pressed", "true");
+  await season.getByRole("button", { name: "In season" }).click();
+  const inSeason = cards.filter((c, i) => i % 5 !== 4 && c.inSeason).length;
+  expect(inSeason).toBeGreaterThan(0);
+  expect(inSeason).toBeLessThan(cards.length - notBought);
+  await expect(page.locator(".px-tide li")).toHaveCount(inSeason);
+  await expect(page.locator(".px-hero h1")).toContainText("Your in-season cards are");
+  await expect(page.locator(".px-sub")).toContainText(`for ${inSeason} cards`);
+  await season.getByRole("button", { name: "Classic" }).click();
+  await expect(page.locator(".px-tide li")).toHaveCount(cards.length - notBought - inSeason);
+  // the choice is remembered for the next visit
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Season" }).getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("group", { name: "Season" }).getByRole("button", { name: "Any season" }).click();
   await page.waitForTimeout(900);
   expect(await smallText(page, 11)).toEqual([]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/prices-1440.png`, fullPage: true });

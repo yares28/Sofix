@@ -367,6 +367,7 @@
 .px-up { --px-tone: var(--px-up); }
 .px-down { --px-tone: var(--px-down); }
 .px-hero { margin: 22px 0 0; }
+.px-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .px-hero h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 10px 0 0; font-size: 56px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
 .px-hero h1 > span { color: var(--ink-2); font-weight: 600; }
 .px-total { display: inline-flex; gap: 14px; padding: 2px 22px 8px; border-radius: 20px; color: color-mix(in srgb, var(--px-tone) 82%, var(--ink)); background: color-mix(in srgb, var(--px-tone) 10%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--px-tone) 26%, var(--surface)); font-variant-numeric: tabular-nums; }

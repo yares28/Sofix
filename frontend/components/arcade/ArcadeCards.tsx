@@ -35,7 +35,8 @@ export default function ArcadeCards({ cards, games, outlooks, status, form }: { 
   const [start, setStart] = useState("");
   const [fdr, setFdr] = useState("");
   const [xscore, setXscore] = useState("");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("score"); // the best next game first (plans/arcade-trust.md step 14)
+  const [more, setMore] = useState(false);
   const [page, setPage] = useState(0);
   const windows = { l5, l10, l40 };
   const setWindow = { l5: setL5, l10: setL10, l40: setL40 };
@@ -78,8 +79,9 @@ export default function ArcadeCards({ cards, games, outlooks, status, form }: { 
   const at = Math.min(page, pages - 1);
   const slice = shown.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
   const reset = (set: (value: string) => void) => (value: string) => { set(value); setPage(0); };
-  const filtered = !!(query || league || position || edition || tier || l5 || l10 || l40 || day || start || fdr || xscore || sort !== "name");
-  const clear = () => { setQuery(""); setLeague(""); setPosition(""); setEdition(""); setTier(""); setL5(""); setL10(""); setL40(""); setDay(""); setStart(""); setFdr(""); setXscore(""); setSort("name"); setPage(0); };
+  const hidden = [edition, tier, l5, l10, l40, day, start, fdr, xscore].filter(Boolean).length;
+  const filtered = !!(query || league || position || hidden || sort !== "score");
+  const clear = () => { setQuery(""); setLeague(""); setPosition(""); setEdition(""); setTier(""); setL5(""); setL10(""); setL40(""); setDay(""); setStart(""); setFdr(""); setXscore(""); setSort("score"); setPage(0); };
   return (
     <section className="arc-cards" aria-labelledby="arc-cards-title">
       <h2 id="arc-cards-title">Your cards</h2>
@@ -87,6 +89,10 @@ export default function ArcadeCards({ cards, games, outlooks, status, form }: { 
         <input type="search" name="card-search" autoComplete="off" placeholder="Player or club…" aria-label="Search player or club" value={query} onChange={(e) => reset(setQuery)(e.target.value)} />
         <select aria-label="League" value={league} onChange={(e) => reset(setLeague)(e.target.value)}><option value="">All leagues</option>{leagues.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select>
         <select aria-label="Position" value={position} onChange={(e) => reset(setPosition)(e.target.value)}><option value="">All positions</option>{POSITIONS.map((p) => <option key={p}>{p}</option>)}</select>
+        <select aria-label="Sort" value={sort} onChange={(e) => reset(setSort)(e.target.value)}><option value="score">By xS (next game)</option><option value="start">By start % (next game)</option><option value="fdr">By FDR (easiest first)</option><option value="name">By name</option></select>
+        <button type="button" className="arc-more" aria-expanded={more} aria-controls="arc-more-filters" onClick={() => setMore(!more)}>More{hidden ? <b aria-label={`, ${hidden} on`}>{hidden}</b> : null}</button>
+      </div>
+      <div id="arc-more-filters" className="arc-filters arc-more-filters" hidden={!more}>
         <select aria-label="Edition" value={edition} onChange={(e) => reset(setEdition)(e.target.value)}><option value="">All editions</option>{editions.map((e) => <option key={e}>{e}</option>)}</select>
         <select aria-label="Tier" value={tier} onChange={(e) => reset(setTier)(e.target.value)}><option value="">All tiers</option>{TIER_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         {WINDOWS.map((key) => {
@@ -97,7 +103,6 @@ export default function ArcadeCards({ cards, games, outlooks, status, form }: { 
         <select aria-label="Start percentage" value={start} onChange={(e) => reset(setStart)(e.target.value)}><option value="">Any start %</option>{[90, 80, 50].map((p) => <option key={p} value={p}>Next start ≥{p}%</option>)}<option value="zero">Next start 0%</option><option value="unknown">Start % unknown</option></select>
         <select aria-label="FDR rating" value={fdr} onChange={(e) => reset(setFdr)(e.target.value)}><option value="">Any FDR</option>{[25, 50, 75].map((n) => <option key={n} value={n}>Next FDR ≤{n}</option>)}<option value="hard">Next FDR ≥75</option><option value="unknown">FDR unknown</option></select>
         <select aria-label="xS" value={xscore} onChange={(e) => reset(setXscore)(e.target.value)}><option value="">Any xS</option>{SCORE_CUTS.map((n) => <option key={n} value={n}>xS ≥{n}</option>)}<option value="unknown">xS unknown</option></select>
-        <select aria-label="Sort" value={sort} onChange={(e) => reset(setSort)(e.target.value)}><option value="name">By name</option><option value="start">By start % (next game)</option><option value="fdr">By FDR (easiest first)</option><option value="score">By xS (next game)</option></select>
       </div>
       <div className="arc-collection-meta">
         <p className="arc-count" role="status">{shown.length ? `${at * PAGE_SIZE + 1}–${at * PAGE_SIZE + slice.length} of ${shown.length.toLocaleString("en-GB")}` : "No card matches"}</p>

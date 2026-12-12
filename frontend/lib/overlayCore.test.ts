@@ -19,7 +19,7 @@ type Core = {
   worthLine: (paid: number | null, value: number, listed?: boolean) => { now: string; change: string; tone: "up" | "down" | "flat" | "free" };
   worthTotal: (w: { paid: number; worth: number; profit: number; bought: number }) => { now: string; paid: string; change: string; tone: "up" | "down" | "flat" };
   paidFrom: (entries: unknown) => Record<string, number>;
-  withPaid: <W extends { cards: Record<string, [number | null, number, boolean]> }>(worth: W, paid: Record<string, number>) => W & { paid: number; worth: number; profit: number; bought: number };
+  withPaid: <W extends { cards: Record<string, (number | boolean | null)[]> }>(worth: W, paid: Record<string, number>, season?: "all" | "in") => W & { paid: number; worth: number; profit: number; bought: number };
   collectStartingOdds: (json: unknown) => { game: string; player: string; basisPoints: number | null; status?: string }[];
   collectCards: (json: unknown, limit?: number) => { key: string; cardSlug: string | null; playerSlug: string | null; name: string | null }[];
   surfaceOf: (width: number, height: number, round?: boolean) => "full" | "compact" | "skip";
@@ -856,6 +856,16 @@ describe("your gallery's prices (B2)", () => {
     expect(out.paid).toBeCloseTo(78, 6);
     expect(out.worth).toBeCloseTo(76.65, 6);
     expect(out.profit).toBeCloseTo(-1.35, 6);
+  });
+
+  it("adds up only the in-season cards for Sorare's In-Season view, and keeps every card's line", () => {
+    const worth = { user: "yares", at: "x", paid: 0, worth: 0, profit: 0, bought: 0, cards: {
+      rodri: [76.99, 75.99, true, true], courtois: [21.85, 17.61, true, false], crafted: [null, 0.49, true, true], old: [1, 2, true],
+    } as Record<string, (number | boolean | null)[]> };
+    const out = core.withPaid(worth, {}, "in");
+    expect(out).toMatchObject({ bought: 1, paid: 76.99, worth: 75.99 });
+    expect(Object.keys(out.cards)).toEqual(["rodri", "courtois", "crafted", "old"]);
+    expect(core.withPaid(worth, {}).bought).toBe(3);
   });
 
   it("totals the bought cards as Prices does: worth now, what was paid, the difference", () => {

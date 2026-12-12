@@ -200,7 +200,14 @@
 .arc-clear { font: inherit; font-size: var(--text-sm); border: 0; color: var(--ink-2); background: transparent; padding: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .arc-filters { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(0, 1fr)); }
 .arc-filters input, .arc-filters select { width: 100%; min-width: 0; border-radius: 9px; }
-.arc-filters select:last-child { grid-column: span 2; }
+.arc-filters:not(.arc-more-filters) { grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(0, 1fr)) auto; }
+.arc-more { font: inherit; font-size: var(--text-base); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.arc-more[aria-expanded="true"] { border-color: var(--ink); }
+.arc-more b { font-size: var(--text-sm); min-width: 20px; height: 20px; border-radius: 999px; background: var(--ink); color: var(--surface); display: inline-grid; place-items: center; }
+.arc-more-filters { margin-top: 8px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.arc-more-filters[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .arc-more-filters:not([hidden]) { animation: arc-more-in 160ms ease-out; } }
+@keyframes arc-more-in { from { opacity: 0; transform: translateY(-4px); } }
 .arc-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 .arc-score-action { display: contents; }
 .arc-action { display: inline-grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-2); cursor: pointer; transition: background-color 150ms, transform 150ms; }
@@ -212,7 +219,7 @@
 .arc-action.is-reading svg { animation: arc-reading 1s ease-in-out infinite; }
 @keyframes arc-reading { 50% { opacity: .25; } }
 @container arcade-cards (max-width: 1160px) { .arc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@container arcade-cards (max-width: 800px) { .arc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .arc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .arc-filters input { grid-column: 1 / -1; } .arc-filters select:last-child { grid-column: auto; } }
+@container arcade-cards (max-width: 800px) { .arc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .arc-filters:not(.arc-more-filters), .arc-more-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .arc-filters input { grid-column: 1 / -1; } }
 @container arcade-cards (max-width: 520px) { .arc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; } .arc-card-start { font-size: 28px; } }
 @media (max-width: 600px) { .arc-main { padding-inline: 16px; } .arc-action { width: 44px; height: 44px; flex-basis: 44px; } .arc-card-games button { min-height: 44px; min-width: 44px; } }
 @media (prefers-reduced-motion: reduce) { .arc-action.is-reading svg { animation: none; } .arc-action, .arc-card-games button { transition: none; } }

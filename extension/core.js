@@ -620,16 +620,19 @@
     return paid;
   }
 
-  /** The gallery's prices with what you paid (paidFrom) in place of Sorare's record, and the box's totals added up again. */
-  function withPaid(worth, paid) {
+  /**
+   * The gallery's prices with what you paid (paidFrom) in place of Sorare's record, and the box's totals added up again: over every
+   * card, or with `season` "in" over the in-season ones only (a card's fourth value), for Sorare's In-Season tab (17 Nov 2026).
+   */
+  function withPaid(worth, paid, season = "all") {
     const cards = {};
     let spent = 0;
     let now = 0;
     let bought = 0;
-    for (const [slug, [was, value, listed]] of Object.entries(worth.cards || {})) {
+    for (const [slug, [was, value, listed, inSeason]] of Object.entries(worth.cards || {})) {
       const cost = slug in paid ? paid[slug] : was;
-      cards[slug] = [cost, value, listed];
-      if (cost > 0) {
+      cards[slug] = inSeason === undefined ? [cost, value, listed] : [cost, value, listed, inSeason];
+      if (cost > 0 && (season !== "in" || inSeason === true)) {
         spent += cost;
         now += value;
         bought += 1;

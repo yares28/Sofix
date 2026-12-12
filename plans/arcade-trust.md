@@ -331,7 +331,7 @@ Done when each is checked at 1440 px and 390 px on your board in Chrome, and `we
 | 11 | **Built 21 Nov 2026.** Audit: strategy replay (seven rules; the browser planner and favourites only not replayed, see docs/context.md) | Job tests; bands; too few to tell |
 | 12 | **Built 21 Nov 2026.** Audit: loopholes, post-mortems | Each yes/no with its evidence |
 | 13 | **Built 21 Nov 2026.** Main app's words and pictures | Spec; search of the old forms |
-| 14 | Layout and small faults | Look 1440/390; `web-design-guidelines` |
+| 14 | **Part built 12 Dec 2026:** Players' search, More and xS order; Missions & packs (one wallet, history window only with a mission, no empty odds table, odds in plain words). Open: Teams to build around, Batch, Play now's skeleton and planning time | Look 1440/390; `web-design-guidelines` |
 
 Each step: `node scripts/check.mjs`, the Arcade spec, the doc line it needs (manual §10b, ARCADE-CLIMB-001), committed locally; pushed
 only when you ask, batched.

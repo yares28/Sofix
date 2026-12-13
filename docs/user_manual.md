@@ -927,6 +927,24 @@ started, wherever they played (Sorare lets a lineup mix games until its first pl
 teams are ranked on each matchday's median five, since the best five in hindsight flatters a pool from many clubs; Sofix's xS
 before kickoff (a pick who does not play scores 0) is in the replay.
 
+**Team: My team** (13 Dec 2026) is a team you pick card by card, read by the same rules as the teams above:
+- **New team:** LaLiga, Premier League, Bundesliga or Ligue 1 (five starters), or **Champion**: seven starters and two substitutes from the
+  top five leagues, any season's cards, on Sorare's own Champion gameweeks and prize lines. "Copy to My team" on any other Squads
+  page starts from the team shown there.
+- **Price:** the lowest price of the cards left to buy, with the whole team's price beside it; "Count my cards" off prices every card.
+  Both follow each day's prices. "What one more card buys" draws the best single card to add at each price; tap a point for the player.
+- **Add a player:** an empty place searches that position, the last one any position. Filters: name, club, league (Champion), price,
+  average, share of games started, role, started his last 3, your cards, on sale now, no injury or ban, in-season card (Champion), no
+  European games, under 23. "Best for this team" puts first whoever adds most points a gameweek, and each player says how many of your gaps he
+  fills. Choose several, then add them together; the foot shows the price and coverage with them.
+- **Gaps:** a red box under Who played is a gameweek without enough starters: tap it for the players who started it, then sort by price.
+- **A card:** tap it to replace, bench, bring back or remove him. The best split of starters and substitutes is worked out for you.
+- **My teams:** every team saved, with its price, coverage and points, filtered by league, club, price and full lineups; duplicate or delete
+  (with undo). Teams are kept in the app (read model `squad_teams`) and on the device; of one team changed on two devices, the last
+  change stays. "Saved on this device only" means the app could not be reached.
+- **Data:** each league's Squads block once (`/api/squads-pool/<code>`); Serie A's block and players are written each night by
+  `app.jobs.serie_a`, for Champion alone.
+
 Squads also shows each club's next 6 league games in the fixture grid's colours. Under each card (owner, 10 Dec 2026): his
 role, price, average a start, his position's two stats (keepers saves and clean sheets, defenders clearances and duels won,
 midfielders chances created and duels won, forwards goals and shots on target) ranked among every league's players of his

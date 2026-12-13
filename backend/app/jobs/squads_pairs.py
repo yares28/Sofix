@@ -126,7 +126,7 @@ def run(code: str, now: datetime, *, start: bool = False, write: bool = True) ->
 def main(argv: list[str] | None = None) -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--league", required=True, choices=[c for c, _, _ in squads.LEAGUES.values()])
+    parser.add_argument("--league", required=True, choices=["LALIGA", *squads.FOREIGN])
     parser.add_argument("--start", action="store_true", help="the start of season: each club picked from last season")
     args = parser.parse_args(argv)
     if not r2.configured():

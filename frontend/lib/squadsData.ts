@@ -23,14 +23,15 @@ async function raw(key: string, path: string): Promise<unknown> {
   }
 }
 
-const block = async (code: LeagueCode, season: Season): Promise<SquadsBlock | null> =>
+/** A league's whole block, uncached: the page reads the cached club list and clubs below, /api/squads-pool all of it. */
+export const loadSquadsBlock = async (code: LeagueCode | "SA", season: Season): Promise<SquadsBlock | null> =>
   readable(await raw(`${season === "start" ? SQUADS_START_PREFIX : SQUADS_PREFIX}${code}`, `squads/${code}${season === "start" ? "?season=start" : ""}`));
 
 // A league's block passes 1.5 MB (the start of season's 38 rounds, 1.8 MB) while Next caches nothing over 2 MB: the club list
 // and each club are cached apart, so every cached item stays small.
 const league = cache(
   async (code: LeagueCode, season: Season): Promise<Omit<SquadsPage, "club" | "team"> | null> => {
-    const b = await block(code, season);
+    const b = await loadSquadsBlock(code, season);
     if (!b) return null;
     return {
       code,
@@ -54,7 +55,7 @@ const league = cache(
 
 const club = cache(
   async (code: LeagueCode, season: Season, name: string): Promise<SquadClub | null> =>
-    (await block(code, season))?.clubs.find((c) => c.club === name) ?? null,
+    (await loadSquadsBlock(code, season))?.clubs.find((c) => c.club === name) ?? null,
   ["squads-club-v5"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );

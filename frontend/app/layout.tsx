@@ -22,6 +22,7 @@ import "./arcade.css";
 import "./arcade-canvas.css";
 import "./targets.css";
 import "./squads.css";
+import "./squads-team.css";
 import "./pro.css";
 import "./navigation.css";
 import "./team.css";

@@ -185,6 +185,8 @@ R2_ONLY = (
     "refresh_runs",
     "squads_pair",
     "squads_any",
+    "squads:SA",  # jobs/serie_a.py
+    "serie_a_people",
     "pro_watch_beat",
     "timelines_index",
     "player_roles",

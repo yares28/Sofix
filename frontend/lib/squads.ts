@@ -15,8 +15,9 @@ export const SQUADS_PAIRS_PREFIX = "squads_pairs:";
 export const SQUADS_PAIR_PREFIX = "squads_pair:";
 export const SQUADS_PAIRS_START_PREFIX = "squads_pairs_next:";
 export const SQUADS_PAIR_START_PREFIX = "squads_pair_next:";
-export type TeamMode = "one" | "two" | "any";
-export const teamOf = (raw: string | undefined): TeamMode => (raw === "two" || raw === "any" ? raw : "one");
+/** "mine": My team, the cards the owner picks himself (lib/squadTeam.ts). */
+export type TeamMode = "one" | "two" | "any" | "mine";
+export const teamOf = (raw: string | undefined): TeamMode => (raw === "two" || raw === "any" || raw === "mine" ? raw : "one");
 /** Any clubs: the league's one best team, any five of a matchday in one lineup (written each night, R2 only). */
 export const SQUADS_ANY_PREFIX = "squads_any:";
 export const SQUADS_ANY_START_PREFIX = "squads_any_next:";
@@ -104,7 +105,7 @@ export type SquadSeven = z.infer<typeof seven>;
 export type SquadPlayer = z.infer<typeof player>;
 export type Entry = z.infer<typeof entry>;
 export type Step = { target: number; cash: number; essence: number };
-export type Line = { score: number; cash: number; essence: number };
+export type Line = { score: number; cash: number; essence: number; /** Champion's best places win a card too */ card?: boolean };
 
 export function readable(raw: unknown): SquadsBlock | null {
   const parsed = block.safeParse(raw);
@@ -218,7 +219,7 @@ export function ladder(rounds: (number | null)[][], board: Step[]): { rungs: Run
 
 /** A card's saving as the team's one classic card, as squads.Player.saving does: his own classic is free when your cards
  * count, an in-season card of his you own saves nothing more. */
-function saving(p: SquadPlayer, mine: boolean): number {
+export function saving(p: Pick<SquadPlayer, "eur" | "classic" | "owned" | "ownedClassic">, mine: boolean): number {
   if (mine && p.owned) return 0;
   if (mine && p.ownedClassic) return p.eur;
   return p.classic !== null ? Math.max(0, p.eur - p.classic) : 0;
@@ -232,6 +233,12 @@ export function* fives<T>(xs: T[], from = 0, picked: T[] = []): Generator<T[]> {
 /** Sorare's five: one keeper, a defender, a midfielder, a forward and one more outfielder. */
 export const validFive = (pos: string[]): boolean =>
   pos.filter((x) => x === "GK").length === 1 && pos.includes("DEF") && pos.includes("MID") && pos.includes("FWD");
+
+/** Champion's seven: one keeper, two defenders, two midfielders, a forward and one more outfielder. */
+export const validSeven = (pos: string[]): boolean => {
+  const n = (x: string) => pos.filter((p) => p === x).length;
+  return n("GK") === 1 && n("DEF") >= 2 && n("MID") >= 2 && n("FWD") >= 1;
+};
 
 export type CustomTeam = Pick<SquadTeam, "cards" | "full" | "toBuy" | "classic" | "classicToBuy" | "mean" | "cov" | "over" | "best" | "median" | "average">;
 
@@ -292,11 +299,12 @@ const fmt = new Intl.NumberFormat("en-GB");
 const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" });
 export const eur = (n: number) => money.format(n);
 /** "$5 + 2,500 essence", "500 essence", or null for nothing. */
-export function prize(cash: number, essence: number): string | null {
-  const parts = [cash ? `$${fmt.format(cash)}` : "", essence ? `${fmt.format(essence)} essence` : ""].filter(Boolean);
+export function prize(cash: number, essence: number, cards = 0): string | null {
+  const parts = [cash ? `$${fmt.format(cash)}` : "", essence ? `${fmt.format(essence)} essence` : "", cards ? `${cards} card${cards === 1 ? "" : "s"}` : ""].filter(Boolean);
   return parts.length ? parts.join(" + ") : null;
 }
-export const shortPrize = (s: Pick<Step, "cash" | "essence">) => (s.cash ? `$${fmt.format(s.cash)}` : `${fmt.format(s.essence)} ess.`);
+export const shortPrize = (s: Pick<Line, "cash" | "essence" | "card">) =>
+  (s.cash ? `$${fmt.format(s.cash)}` : s.essence || !s.card ? `${fmt.format(s.essence)} ess.` : "a card");
 
 /** A player's name as a card's caption: the last word of a long name. */
 export function shortName(name: string): string {

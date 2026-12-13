@@ -1,9 +1,9 @@
 import Image from "next/image";
 
 // Card art and club badges come from one host, national-team flags from another, both Sorare's. A club Sorare has no picture of
-// (Napoli, Galatasaray) has its crest from the European boards, on UEFA's host. All hot-linked; the Content-Security-Policy in
+// (Napoli, Galatasaray) has its crest from the European boards, on UEFA's host, or football-data.org's. All hot-linked; the Content-Security-Policy in
 // next.config.mjs allows them.
-const ORIGINS = ["https://assets.sorare.com/", "https://frontend-assets.sorare.com/", "https://img.uefa.com/imgml/TP/teams/logos/"];
+const ORIGINS = ["https://assets.sorare.com/", "https://frontend-assets.sorare.com/", "https://img.uefa.com/imgml/TP/teams/logos/", "https://crests.football-data.org/"];
 
 /**
  * A picture Sorare hosts: card art, a player's face, a club badge, a national-team flag. Hot-linked, never

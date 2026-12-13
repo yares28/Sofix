@@ -12,6 +12,8 @@ export type LineupBar = {
   lineup: Lineup;
   game: Game;
   round: number;
+  /** My team's round, as its league names it ("gameweek 11") */
+  name?: string;
   /** the Arena over two clubs plays a round, not one game */
   whole: boolean;
   verdict: string;
@@ -51,7 +53,7 @@ function Body({ bar, at, of, club, measure, captain, onMove, onClose }: {
       <header className="sq-ln-head">
         {named ? <SorareImage src={g.crest} width={44} height={44} /> : null}
         <div>
-          <h2 id="sq-ln-h">{named ? `${whose ? `${shortName(whose)} ` : ""}${g.home ? "v" : "at"} ${g.opponent}` : `Round ${bar.round}`}</h2>
+          <h2 id="sq-ln-h">{named ? `${whose ? `${shortName(whose)} ` : ""}${g.home ? "v" : "at"} ${g.opponent}` : bar.name ? `${bar.name[0]!.toUpperCase()}${bar.name.slice(1)}` : `Round ${bar.round}`}</h2>
           <p>{day(g.date)}</p>
         </div>
         <nav className="sq-pager" aria-label="Lineups">
@@ -65,15 +67,15 @@ function Body({ bar, at, of, club, measure, captain, onMove, onClose }: {
         <div>
           <em data-tone={bar.tone}>{bar.verdict}</em>
           <dl>
-            <div><dt>five</dt><dd>{Math.round(raw)}</dd></div>
+            <div><dt>{l.seats.length > 5 ? "seven" : "five"}</dt><dd>{Math.round(raw)}</dd></div>
             <div><dt>captain</dt><dd>{signed(cap)}</dd></div>
-            {Math.round(l.total - raw - cap) > 0 ? <div><dt>in-season</dt><dd>{signed(l.total - raw - cap)}</dd></div> : null}
+            {Math.round(l.total - raw - cap) > 0 ? <div><dt>{l.seats.length > 5 ? "bonuses" : "in-season"}</dt><dd>{signed(l.total - raw - cap)}</dd></div> : null}
             {said ? <div><dt>scored</dt><dd>{Math.round(l.total)}</dd></div> : xs && l.expected !== null ? <div><dt>xS said</dt><dd>{Math.round(l.expected)}</dd></div> : null}
             {near ? <div><dt>{measure}</dt><dd>{Math.round(l.value)}</dd></div> : null}
           </dl>
         </div>
       </div>
-      <ul className="sq-ln-five" aria-label="The lineup">{l.seats.map((s) => <Seated key={s.slug} s={s} club={club} xs={xs} />)}</ul>
+      <ul className="sq-ln-five" data-n={l.seats.length} aria-label="The lineup">{l.seats.map((s) => <Seated key={s.slug} s={s} club={club} xs={xs} />)}</ul>
       {l.bench.length ? (
         <section className="sq-ln-bench" aria-labelledby="sq-ln-b">
           <h3 id="sq-ln-b">Not counted</h3>

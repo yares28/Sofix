@@ -157,7 +157,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Scope/status:** normal job publication reconciliation; implemented. **Requires:** PUBLICATION-R2-001, LOCAL-ISOLATION-001.
 
-**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`; who each club's goals come from, `goal_share`; Sofix's verdicts, `verdicts`, and the game dialog's people, `game_previews`, both from the Sorare step; each player's card sales line, `card_prices:*`, from the daily price job) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
+**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`), Serie A's squads and people (`squads:SA`, `serie_a_people`, the nightly `app.jobs.serie_a`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`; who each club's goals come from, `goal_share`; Sofix's verdicts, `verdicts`, and the game dialog's people, `game_previews`, both from the Sorare step; each player's card sales line, `card_prices:*`, from the daily price job) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
 
 **Boundary:** R2 timestamps have whole-second precision. A database rewrite within the one-second tolerance is deliberately considered current; if its immediate upload failed, sync may leave the old block until another write. This is a known recovery limitation, not proof of immediate convergence. Without R2 configuration, zero counters mean no work attempted, not successful publication.
 
@@ -301,6 +301,32 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 **Effects and failure boundaries:** Writes sorare_settings in Neon and R2, then attempts refresh dispatch. refreshing=false does not mean settings failed to save. Database/upload errors outside catches are framework errors, not the listed JSON envelope.
 
 **Evidence limit:** inspected handler behavior, not live endpoint proof. Imported validators/loaders define nested schemas and underlying reads; uncaught errors may use framework responses. Do not invoke a write/dispatch merely because this reference documents it.
+
+<a id="api-squads-pool-001"></a>
+## API-SQUADS-POOL-001 - GET /api/squads-pool/[code]
+
+**Guard:** No route-local authentication check. Deployment protection is an external boundary.
+
+**Input:** code is one of My team's five home leagues (`HOMES` in frontend/lib/squadTeam.ts; SA is Serie A, read for Champion alone); optional season=start for last season's record.
+
+**Response/cache:** one league's players for Squads' My team (`PoolWire`); 404 when the league is unknown or not written yet. Browsers keep an answer ten minutes and the edge an hour (a missing league one and ten minutes); the server keeps it for one version of the league's Squads block.
+
+**Effects and failure boundaries:** Reads blocks only, no write. A missing Serie A block leaves Champion with four leagues, named on the page.
+
+**Evidence limit:** inspected handler behavior, not live endpoint proof. My team's browser tests call it on the mock fixture.
+
+<a id="api-squad-teams-001"></a>
+## API-SQUAD-TEAMS-001 - POST /api/squad-teams
+
+**Guard:** SAME: x-fdr-refresh:1 plus Sec-Fetch-Site=same-origin, or Origin/Host comparison when that header is absent. This is a browser-origin guard, not independent user authentication.
+
+**Input:** SavedTeams: at most 600 teams, deleted ones included (`gone`).
+
+**Response/cache:** 200 success/data with every saved team; 400 invalid, 403 guard, 503 no database; success no-store.
+
+**Effects and failure boundaries:** Merges into `squad_teams` team by team, the copy changed last kept, then writes Neon and the R2 block. Two saves in the same moment are not locked against each other; the device keeps its own copy and sends it again at the next change.
+
+**Evidence limit:** inspected handler behavior, not live endpoint proof. Its unit test uses a stand-in database; a real save has not been exercised.
 
 <a id="api-revalidate-001"></a>
 ## API-REVALIDATE-001 - POST /api/revalidate
@@ -657,6 +683,7 @@ This maps inspected block families, not every dynamic key in the repository. Wri
 | plan_watch | backend/app/jobs/sorare.py | frontend/app/api/ext/chances/route.ts | News-trigger comparison, not an entered lineup |
 | play_rewards:, play_reward_state:, play_reward_clock | backend/app/sorare/play_rewards.py | Play reward loader; receipt job state | Exact GW, retry and correction lifecycle |
 | sorare_settings | frontend/app/api/settings/route.ts | backend/app/jobs/sorare.py | Owner settings save then optional refresh dispatch |
+| squad_teams | frontend/app/api/squad-teams/route.ts | frontend/lib/squadPoolData.ts loadSavedTeams | My team's saved teams, merged by each team's last change |
 | extension | frontend/app/api/ext/checkin/route.ts | Control and check-in news comparison | Changed public account/version/seen state; no session credentials |
 | sorare_chances: | frontend/lib/sorareChances.ts saveChances | Same module loadSavedChances; Arcade | Per-game captured chance rows and expiry |
 | entered_week:, my_week: | frontend/app/api/my-week/route.ts | frontend/lib/myWeeksData.ts | Current snapshots versus first complete archive, guarded enrichment |
@@ -750,6 +777,8 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | API | `/api/revalidate` | `frontend/app/api/revalidate/route.ts` |
 | API | `/api/settings` | `frontend/app/api/settings/route.ts` |
 | API | `/api/sorare-image` | `frontend/app/api/sorare-image/route.ts` |
+| API | `/api/squad-teams` | `frontend/app/api/squad-teams/route.ts` |
+| API | `/api/squads-pool/[code]` | `frontend/app/api/squads-pool/[code]/route.ts` |
 | API | `/api/stat-charts` | `frontend/app/api/stat-charts/route.ts` |
 | page | `/arcade` | `frontend/app/arcade/page.tsx` |
 | page | `/audit/lineups` | `frontend/app/audit/lineups/page.tsx` |
@@ -1380,11 +1409,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-09",
-        "note": "R2_ONLY gained scouting (Stats' Gems and Comebacks, written by the timelines job); read and write paths unchanged",
+        "date": "2026-12-13",
+        "note": "R2_ONLY gained squads:SA and serie_a_people (Serie A for Squads' Champion teams, written by jobs/serie_a.py); read and write paths unchanged",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "eae17b89c3ebd6fa74d2fa52fdb5bd7f69fa518741ac502a9b9b08f4f8e75d3b",
+          "backend/app/services/r2.py": "de7740ece4accfbf42f175557577b9c9d03b3527bb94685f040be004c351045b",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1427,10 +1456,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-12-09",
-        "note": "R2_ONLY gained scouting (Stats' Gems and Comebacks, written by the timelines job); test_r2_only covers it",
+        "date": "2026-12-13",
+        "note": "R2_ONLY gained squads:SA and serie_a_people (Serie A for Squads' Champion teams, written by jobs/serie_a.py); read and write paths unchanged",
         "files": {
-          "backend/app/services/r2.py": "eae17b89c3ebd6fa74d2fa52fdb5bd7f69fa518741ac502a9b9b08f4f8e75d3b",
+          "backend/app/services/r2.py": "de7740ece4accfbf42f175557577b9c9d03b3527bb94685f040be004c351045b",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }
@@ -2741,6 +2770,81 @@ This block is the single machine-readable index for the sections above. Test ref
           "frontend/lib/extAuth.ts": "1e2d54d7bbf2495f7d64e7bb7174fa96a39eecbcd3ece614be9b9cd0ee06cd9c"
         }
       }
+    },
+    {
+      "id": "API-SQUADS-POOL-001",
+      "anchor": "api-squads-pool-001",
+      "status": "implemented",
+      "aliases": [
+        "/api/squads-pool/[code]"
+      ],
+      "paths": [
+        "frontend/app/api/squads-pool/[code]/route.ts"
+      ],
+      "requires": [
+        "PUBLICATION-R2-001"
+      ],
+      "sources": [
+        {
+          "path": "frontend/app/api/squads-pool/[code]/route.ts"
+        },
+        {
+          "path": "frontend/lib/squadPoolData.ts",
+          "symbol": "loadSquadPool"
+        }
+      ],
+      "tests": [],
+      "review": {
+        "date": "2026-12-13",
+        "note": "Route and loader inspected; called by the browser tests on the mock fixture and on a local copy of the real blocks",
+        "files": {
+          "frontend/app/api/squads-pool/[code]/route.ts": "bf3cd612494c090cc1ee9f836c9deddd41c6bfde29addfdb26039b6383830f6c",
+          "frontend/lib/squadPoolData.ts": "c5e263af1b276bbfe76ee583b19367c4541f00d86470d038bfe340b781cfa0cf"
+        }
+      }
+    },
+    {
+      "id": "API-SQUAD-TEAMS-001",
+      "anchor": "api-squad-teams-001",
+      "status": "implemented",
+      "aliases": [
+        "/api/squad-teams"
+      ],
+      "paths": [
+        "frontend/app/api/squad-teams/route.ts"
+      ],
+      "requires": [
+        "PUBLICATION-R2-001"
+      ],
+      "sources": [
+        {
+          "path": "frontend/app/api/squad-teams/route.ts"
+        },
+        {
+          "path": "frontend/lib/squadTeam.ts",
+          "symbol": "mergeTeams"
+        },
+        {
+          "path": "frontend/lib/refresh.ts",
+          "symbol": "isSameOriginRequest"
+        }
+      ],
+      "tests": [
+        {
+          "path": "frontend/app/api/squad-teams/route.test.ts",
+          "case": "keeps every device's teams, and of one team the copy changed last"
+        }
+      ],
+      "review": {
+        "date": "2026-12-13",
+        "note": "Route inspected; unit test with a stand-in database, no real save exercised",
+        "files": {
+          "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
+          "frontend/lib/squadTeam.ts": "0c897a1f1ab0c8815c18cd3182f42c90dc3609cb9327903bd8591463a1a10c5b",
+          "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
+          "frontend/app/api/squad-teams/route.test.ts": "46fbce94299033e36bd624f0d267f2bb0acc316a6dde765560f1ecde9c44c55c"
+        }
+      }
     }
   ],
   "trials": [
@@ -3089,6 +3193,20 @@ This block is the single machine-readable index for the sections above. Test ref
         "GET"
       ],
       "contract": "API-EXT-MISSIONS-POOL-001"
+    },
+    {
+      "path": "frontend/app/api/squads-pool/[code]/route.ts",
+      "methods": [
+        "GET"
+      ],
+      "contract": "API-SQUADS-POOL-001"
+    },
+    {
+      "path": "frontend/app/api/squad-teams/route.ts",
+      "methods": [
+        "POST"
+      ],
+      "contract": "API-SQUAD-TEAMS-001"
     }
   ],
   "artifacts": [

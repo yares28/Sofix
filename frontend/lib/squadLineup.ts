@@ -1,4 +1,4 @@
-import { fives, validFive, type SquadClub, type SquadPlayer, type SquadSeven } from "./squads";
+import { fives, validFive, validSeven, type SquadPlayer, type SquadSeven } from "./squads";
 
 /**
  * The lineup behind a bar of Squads' chart (owner, 12 Dec 2026): the five that made the score, and the score of a team with someone who
@@ -19,7 +19,13 @@ export type Lineup = {
   /** the Arena's two not counted: a sub not needed, or who a sub came in for */
   bench: Seat[];
 };
-type Rules = { captain: number; season: number; classic: string | null; /** any clubs: xS picks before the teamsheets */ blind: boolean };
+export type Rules = {
+  captain: number; season: number; classic: string | null; /** any clubs: xS picks before the teamsheets */ blind: boolean;
+  /** Champion (lib/squadTeam.ts): the cards bought as classics, each card's club, and the bonus with no more than two cards of one club */
+  champion?: { classics: Set<string>; club: (slug: string) => number; apart: number };
+};
+/** The cards a lineup is read from: a club of the published block, or the owner's own team. */
+export type Roster = { players: Record<string, SquadPlayer> };
 
 const ORDER = ["GK", "DEF", "MID", "FWD"];
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -33,7 +39,9 @@ function seat(slug: string, p: SquadPlayer, i: number): Seat {
 
 /** A five's total with this captain, on what they scored or on their xS. */
 function total(five: Seat[], captain: Seat, o: Rules, of: (s: Seat) => number): number {
-  return sum(five.map((s) => of(s) * (s.slug === o.classic ? 1 : 1 + o.season))) + o.captain * of(captain);
+  const c = o.champion;
+  const apart = c && !five.some((s) => five.filter((x) => c.club(x.slug) === c.club(s.slug)).length > 2) ? c.apart : 0;
+  return sum(five.map((s) => of(s) * (apart + (s.slug === o.classic || c?.classics.has(s.slug) ? 1 : 1 + o.season)))) + o.captain * of(captain);
 }
 const points = (s: Seat) => s.score;
 const expected = (s: Seat) => s.xs ?? 0;
@@ -60,7 +68,7 @@ function made(five: Seat[], captain: Seat, value: number | null, m: Measure, o: 
 
 /** A Pro try: over the valid fives of the team's starters; with no five starters, over those with the most starters the game
  * allowed, 0 for who did not play. Null when no five can be made, nobody played, or (xS) one of them has no saved number. */
-export function proLineup(club: SquadClub, cards: string[], i: number, m: Measure, o: Rules): Lineup | null {
+export function proLineup(club: Roster, cards: string[], i: number, m: Measure, o: Rules): Lineup | null {
   const cast = cards.flatMap((s) => { const p = club.players[s]; return p && p.played[i] !== "x" ? [seat(s, p, i)] : []; });
   if (cast.every((s) => s.state === "-")) return null;
   const xs = m === "xsReal" || m === "xsExp";
@@ -81,7 +89,7 @@ export function proLineup(club: SquadClub, cards: string[], i: number, m: Measur
 
 /** An Arena round: the five after the subs, and the captain who made the score. Two clubs: each card in the first of his own
  * club's games of the round he played. Null only for xS without a saved number. */
-export function arenaLineup(club: SquadClub, seven: SquadSeven, games: number[], m: Measure, o: Rules): Lineup | null {
+export function arenaLineup(club: Roster, seven: Pick<SquadSeven, "gk" | "outs" | "gsub" | "osub">, games: number[], m: Measure, o: Rules): Lineup | null {
   const of = (slug: string): Seat => {
     const p = club.players[slug]!;
     return seat(slug, p, games.find((j) => p.played[j] === "S" || p.played[j] === "B") ?? games[0]!);
@@ -89,10 +97,10 @@ export function arenaLineup(club: SquadClub, seven: SquadSeven, games: number[],
   const gk = of(seven.gk), outs = seven.outs.map(of);
   const gsub = seven.gsub ? of(seven.gsub) : null, osub = seven.osub ? of(seven.osub) : null;
   const five = [gk.state === "-" && gsub && gsub.state !== "-" ? { ...gsub, sub: true } : gk, ...outs];
-  const missing = outs.find((s) => s.state === "-");
-  if (missing && osub && osub.state !== "-") {
-    const swapped = [...five.filter((s) => s !== missing), { ...osub, sub: true }];
-    if (validFive(swapped.map((s) => s.pos))) five.splice(0, 5, ...swapped);
+  const missing = outs.filter((s) => s.state === "-").slice(0, o.champion ? outs.length : 1);
+  if (osub && osub.state !== "-") for (const out of missing) {
+    const swapped = [...five.filter((s) => s !== out), { ...osub, sub: true }];
+    if ((o.champion ? validSeven : validFive)(swapped.map((s) => s.pos))) { five.splice(0, five.length, ...swapped); break; }
   }
   const bench = [gk, ...outs, gsub, osub].filter((s): s is Seat => !!s && !five.some((f) => f.slug === s.slug)).sort(byPos);
   const dnp = five.some((s) => s.state === "-");

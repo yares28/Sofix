@@ -24,11 +24,10 @@ from 1 or more teams; we need to be able to find players that can be cheap if po
 play; we need to save the teams we added and keep their total price (or without players already owned) updated (Lowest price); we need"
 (the message stops there: ask for the rest).
 
-- [ ] Canvas "Squads: build your own team" (desktop and phone, both work, real LaLiga data of 12 Dec). Wait for
-  comments before building. The switch is Find a squad / My teams; a red box under Who played finds who started that matchday; each
-  player in the search says how many matchdays would then have five starters ("6 → 12").
-- [ ] Build: every player of a league on its matchdays (as `any_block` lines them up, but all of them), scored with `customTeam` and
-  `proLineup`; teams saved per owner; prices from the Squads blocks' lowest prices.
+- [x] Canvas "Squads: build your own team", changed on your comments (filters that work, a Bundesliga team, a Champion team from the
+  top five leagues, search dialogs fully on screen).
+- [x] Built 13 Dec 2026 as Squads' **My team** (docs/user_manual.md "Team: My team"). Serie A, which only Champion uses, is read by the
+  nightly League history job (`app.jobs.serie_a`), so its players join after the first night that follows the push.
 
 Same message, done 12 Dec 2026: the Gems layout; lowest price instead of market value wherever a price shows; European games of
 every club in Who played, with a crest; a game short of five starters shows its score on a striped DNP bar; a tapped bar opens its lineup.

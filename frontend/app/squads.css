@@ -513,7 +513,7 @@ button.sq-bar-wrap:focus-visible { outline: 2px solid var(--accent); outline-off
   .sq-axis b .long { display: none; } .sq-axis b .short { display: inline; }
   .sq-strip .cell { height: 34px; font-size: 12px; }
   .sq-strip .cell small { font-size: 10px; }
-  .sq-strip thead th span { display: none; }
+  .sq-strip thead th span:not(.sq-sr) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sq-card, .sq-strip .cell { animation: none; }

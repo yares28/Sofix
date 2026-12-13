@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import SiteNav from "../../components/SiteNav";
+import MyTeam from "../../components/squads/MyTeam";
 import SquadsView from "../../components/squads/SquadsView";
 import { loadGrid } from "../../lib/api";
 import { budgetOf, leagueOf, LEAGUES, periodOf, type SquadClub, ranked, seasonOf, sortOf, targetOf, teamOf } from "../../lib/squads";
 import { loadSquadPlayers } from "../../lib/squadPlayersData";
+import { loadSavedTeams } from "../../lib/squadPoolData";
 import { loadSquads } from "../../lib/squadsData";
+import { teamLeagueOf } from "../../lib/squadTeam";
 import { loadSystem } from "../../lib/system";
 
 export const metadata: Metadata = { title: "Squads · Sofix" };
@@ -26,6 +29,20 @@ export default async function SquadsPage({ searchParams }: { searchParams: Searc
   const season = seasonOf(one("season"));
   const asked = periodOf(one("played"));
   const played = season === "start" && asked === "last" ? "season" : asked; // the start of season's games are last season's
+  if (team === "mine") {
+    // his own team: the page brings the teams he saved, the browser asks for the leagues they need (/api/squads-pool)
+    const [saved, system, { meta }] = await Promise.all([loadSavedTeams(), loadSystem(), loadGrid()]);
+    const slugs = (one("copy") ?? "").split(",").filter((s) => /^[a-z0-9-]{1,120}$/.test(s)).slice(0, 40);
+    return (
+      <>
+        <SiteNav meta={meta} system={system} />
+        <main className="sq">
+          <MyTeam saved={saved} league={teamLeagueOf(one("league"))} season={season} mine={settings.mine} played={played} open={one("open") ?? null}
+            copy={slugs.length ? { name: one("name") ?? "New team", slugs } : null} />
+        </main>
+      </>
+    );
+  }
   const wanted = (tiles: { club: string; pair?: { id: string } }[]) =>
     team === "two" ? tiles.find((t) => t.pair?.id === one("pair"))?.club : one("club");
   const [data, system, { meta }] = await Promise.all([

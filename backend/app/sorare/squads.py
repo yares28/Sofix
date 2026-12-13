@@ -80,6 +80,7 @@ LEAGUES = {
     "premier-league-gb-eng": ("PL", "Premier League", "English League Players"),
     "bundesliga-de": ("BL1", "Bundesliga", "Bundesliga"),
     "ligue-1-fr": ("FL1", "Ligue 1", "Ligue 1"),
+    "serie-a-it": ("SA", "Serie A", "Italian League Players"),  # Champion teams only (app/jobs/serie_a.py)
 }
 FOREIGN = {"PL": "premier-league-gb-eng", "BL1": "bundesliga-de", "FL1": "ligue-1-fr"}
 _OFFER = (

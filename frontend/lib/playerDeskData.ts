@@ -22,23 +22,36 @@ async function local(slug: string): Promise<{ entry: DeskEntry | null; roles: Ro
   }
 }
 
-/** His desk entry (`player_desk:<first letter>`) and the shared `player_roles` block, each null until the timelines job has published it. */
-export async function loadPlayerDesk(slug: string): Promise<{ entry: DeskEntry | null; roles: Roles | null }> {
-  if (!published()) return (await local(slug)) ?? { entry: null, roles: null };
-  const shard = cache(async () => {
-    const parsed = Shard.safeParse((await readModel<unknown>(`player_desk:${shardOf(slug)}`))?.payload);
-    return parsed.success ? parsed.data.players : null;
-  }, ["player-desk-v1", shardOf(slug)], { tags: [SORARE_TAG], revalidate: 3600 });
-  const roles = cache(async () => {
-    const parsed = RolesSchema.safeParse((await readModel<unknown>("player_roles"))?.payload);
-    return parsed.success ? parsed.data : null;
-  }, ["player-roles-v1"], { tags: [SORARE_TAG], revalidate: 3600 });
+const shard = (letter: string) => cache(async () => {
+  const parsed = Shard.safeParse((await readModel<unknown>(`player_desk:${letter}`))?.payload);
+  return parsed.success ? parsed.data.players : null;
+}, ["player-desk-v1", letter], { tags: [SORARE_TAG], revalidate: 3600 })();
+const sharedRoles = cache(async () => {
+  const parsed = RolesSchema.safeParse((await readModel<unknown>("player_roles"))?.payload);
+  return parsed.success ? parsed.data : null;
+}, ["player-roles-v1"], { tags: [SORARE_TAG], revalidate: 3600 });
+
+/** Each player's desk entry (`player_desk:<first letter>`, read once per letter) and the shared `player_roles` block, each null until the
+ * timelines job has published it. */
+export async function loadPlayerDesks(slugs: string[]): Promise<{ entries: Record<string, DeskEntry | null>; roles: Roles | null }> {
+  if (!published()) {
+    const found = await Promise.all(slugs.map(local));
+    return { entries: Object.fromEntries(slugs.map((s, i) => [s, found[i]?.entry ?? null])), roles: found.find((f) => f?.roles)?.roles ?? null };
+  }
+  const letters = [...new Set(slugs.map(shardOf))];
   try {
-    const [players, shared] = await Promise.all([shard(), roles()]);
-    const entry = DeskEntrySchema.safeParse(players?.[slug]);
-    return { entry: entry.success ? entry.data : null, roles: shared };
+    const [roles, ...shards] = await Promise.all([sharedRoles(), ...letters.map(shard)]);
+    const by = new Map(letters.map((l, i) => [l, shards[i] ?? null]));
+    return {
+      entries: Object.fromEntries(slugs.map((s) => { const e = DeskEntrySchema.safeParse(by.get(shardOf(s))?.[s]); return [s, e.success ? e.data : null]; })), roles,
+    };
   } catch (error) {
     console.error(`[player desk] could not be read: ${error instanceof Error ? error.message : "unknown"}`);
-    return { entry: null, roles: null };
+    return { entries: {}, roles: null };
   }
+}
+
+export async function loadPlayerDesk(slug: string): Promise<{ entry: DeskEntry | null; roles: Roles | null }> {
+  const { entries, roles } = await loadPlayerDesks([slug]);
+  return { entry: entries[slug] ?? null, roles };
 }

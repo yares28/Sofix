@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { scoreColour } from "../../lib/cards";
 import { ordinal, ROLE_NAME } from "../../lib/playerDesk";
-import { day, eur, outText, type Out, type SquadPlayer } from "../../lib/squads";
+import { day, eur, outText, type Fixture, type Out, type SquadPlayer } from "../../lib/squads";
 import type { SquadPlayerSummary, StatRank } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
+import FixtureRun from "./FixtureRun";
 
 const band = (n: number): CSSProperties => ({ background: scoreColour(n).fill, color: scoreColour(n).ink });
 const signed = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}`;
@@ -20,7 +21,10 @@ export function RankChip({ r }: { r: StatRank }) {
   return <em className="sq-rk" data-tone={r.tone}>{r.rank}{ordinal(r.rank)}</em>;
 }
 
-export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null; price: Pick<SquadPlayer, "eur" | "listed" | "classic"> };
+export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null; price: Pick<SquadPlayer, "eur" | "listed" | "classic">;
+  /** My team: his card there is a classic one; his club's next games */ cl?: boolean; run?: Fixture[] };
+/** What can be done with him from his sheet. */
+export type SheetAction = { label: string; go: () => void };
 
 /** A dialog opened by what it shows; a click outside it closes it, as Escape does. */
 export function useSheet(dialog: RefObject<HTMLDialogElement | null>, open: boolean, onClose: () => void) {
@@ -40,17 +44,17 @@ export function useSheet(dialog: RefObject<HTMLDialogElement | null>, open: bool
 }
 
 /** A tapped card's player: his form, last starts, what he is best and worst at among his position, his roles and card positions. */
-export default function SquadPlayerSheet({ player, onClose, onSwap }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void }) {
+export default function SquadPlayerSheet({ player, onClose, onSwap, actions = [] }: { player: SheetPlayer | null; onClose: () => void; onSwap?: () => void; actions?: SheetAction[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useSheet(dialog, player !== null, onClose);
   return (
     <dialog ref={dialog} className="pl-scrim sq-ps-scrim" aria-labelledby="sq-ps-h" onClose={onClose}>
-      {player ? <Body key={player.slug} p={player} onClose={onClose} onSwap={onSwap} /> : null}
+      {player ? <Body key={player.slug} p={player} onClose={onClose} actions={onSwap ? [{ label: "Swap him", go: onSwap }] : actions} /> : null}
     </dialog>
   );
 }
 
-function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onSwap?: () => void }) {
+function Body({ p, onClose, actions }: { p: SheetPlayer; onClose: () => void; actions: SheetAction[] }) {
   const s = p.summary;
   const [l5, l15, l40] = s?.form ?? [null, null, null];
   const form = ([["L5", l5], ["L15", l15], ["L40", l40]] as [string, number | null][]).flatMap(([name, v]) => (v === null ? [] : [[name, v] as const]));
@@ -60,12 +64,12 @@ function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onS
       <aside className="sq-ps-side">
         <span className="sq-ps-card"><CardArt src={p.art} name={p.name} /></span>
         <div className="sq-ps-prices">
-          <div><b>{eur(p.price.eur)}</b><span>{p.price.listed ? "lowest in-season" : "in-season, est."}</span></div>
+          <div><b>{eur(p.price.eur)}</b><span>{p.cl ? (p.price.listed ? "lowest classic" : "classic, est.") : p.price.listed ? "lowest in-season" : "in-season, est."}</span></div>
           {p.price.classic !== null ? <div><b>{eur(p.price.classic)}</b><span>lowest classic</span></div> : null}
         </div>
         <div className="sq-ps-acts">
           <Link className="sq-ps-open" href={`/players/${p.slug}`} prefetch={false}>Open player page</Link>
-          {onSwap ? <button type="button" className="sq-ps-swap" onClick={onSwap}>Swap him</button> : null}
+          {actions.map((a) => <button key={a.label} type="button" className="sq-ps-swap" onClick={a.go}>{a.label}</button>)}
         </div>
       </aside>
       <div className="sq-ps-main">
@@ -103,6 +107,7 @@ function Body({ p, onClose, onSwap }: { p: SheetPlayer; onClose: () => void; onS
             </ol>
           </section>
         ) : null}
+        {p.run ? <FixtureRun run={p.run} /> : null}
         {s && (s.best.length || s.roles.length || s.positions.length) ? (
           <div className="sq-ps-two">
             {s.best.length ? (

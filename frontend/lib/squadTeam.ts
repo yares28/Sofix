@@ -31,7 +31,7 @@ export const homesOf = (league: TeamLeague): readonly Home[] => (league === "CH"
 
 /** A lineup: five cards, or Champion's seven. `size` less the positions' own is the one more outfielder. */
 export type Shape = Record<Pos, number> & { size: number; word: string; week: string };
-const FIVE: Shape = { GK: 1, DEF: 1, MID: 1, FWD: 1, size: 5, word: "five", week: "matchday" };
+const FIVE: Shape = { GK: 1, DEF: 1, MID: 1, FWD: 1, size: 5, word: "five", week: "gameweek" };
 const SEVEN: Shape = { GK: 1, DEF: 2, MID: 2, FWD: 1, size: 7, word: "seven", week: "gameweek" };
 export const shapeOf = (league: TeamLeague): Shape => (league === "CH" ? SEVEN : FIVE);
 
@@ -128,6 +128,8 @@ export type Pool = {
 };
 
 export const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** He has a score that round: he started, or came off the bench (the owner, 13 Dec 2026: either fills the round). */
+export const scored = (p: Pick<SquadPlayer, "played">, i: number) => p.played[i] === "S" || p.played[i] === "B";
 const without = (played: string, what: RegExp) => played.replace(what, "").length;
 
 function pooled(w: PoolWire): Pooled[] {
@@ -161,7 +163,7 @@ export function leaguePool(w: PoolWire): Pool {
     league: w.code as LeagueCode, season: w.season, shape: FIVE, captain: w.captain, seasonBonus: w.seasonBonus, apart: 0, board: w.board,
     // the lines the published teams' chart draws: the first three essence ones and the first cash one
     lines: [...w.arenaLines.filter((l) => !l.cash).slice(0, 3), ...(cash ? [cash] : [])].sort((a, z) => a.score - z.score).map((l) => ({ ...l, card: false })),
-    rounds: w.rounds.map((r, i) => ({ date: r.date, name: `Round ${i + 1}`, tag: `R${i + 1}` })),
+    rounds: w.rounds.map((r, i) => ({ date: r.date, name: `Gameweek ${i + 1}`, tag: `GW${i + 1}` })),
     clubs: w.clubs.map((c) => ({ ...c, home: w.code })), players, by: index(players), wires: { [w.code]: w },
   };
 }
@@ -216,13 +218,23 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export type Cost = { full: number; toBuy: number; own: number; /** the one older card an in-season lineup may take */ classic: Pooled | null };
-export function cost(team: Pooled[], mine: boolean): Cost {
+/** An older card of his is known: on sale, or yours. Champion's cards are already his cheapest of any season. */
+export const canBeClassic = (p: Pooled) => !p.cl && (p.classic !== null || p.ownedClassic);
+export type Cost = { full: number; toBuy: number; own: number; /** the one older card an in-season lineup may take */ classic: Pooled | null; pick: ClassicPick };
+/** The classic card he chose by its player, null for none; undefined leaves the one that saves most. */
+export type ClassicPick = string | null | undefined;
+export function cost(team: Pooled[], mine: boolean, pick?: ClassicPick): Cost {
+  const chosen = team.find((p) => p.slug === pick && canBeClassic(p)) ?? null;
+  if (pick === null || chosen) { // that card at its classic price, dearer or not
+    const at = (p: Pooled) => (p === chosen ? p.classic ?? p.eur : p.eur), has = (p: Pooled) => (p === chosen ? p.ownedClassic : p.owned);
+    const full = sum(team.map(at));
+    return { full, toBuy: mine ? sum(team.map((p) => (has(p) ? 0 : at(p)))) : full, own: team.filter(has).length, classic: chosen, pick };
+  }
   const best = (counted: boolean) => team.reduce<Pooled | null>((b, p) => (saving(p, counted) > (b ? saving(b, counted) : 0) ? p : b), null);
   const free = best(false), paid = best(true);
   const full = Math.max(0, sum(team.map((p) => p.eur)) - (free ? saving(free, false) : 0));
   const buy = Math.max(0, sum(team.map((p) => (p.owned ? 0 : p.eur))) - (paid ? saving(paid, true) : 0));
-  return { full, toBuy: mine ? buy : full, own: team.filter((p) => p.owned || (p === paid && p.ownedClassic)).length, classic: mine ? paid : free };
+  return { full, toBuy: mine ? buy : full, own: team.filter((p) => p.owned || (p === paid && p.ownedClassic)).length, classic: mine ? paid : free, pick };
 }
 
 export type Split = { main: Pooled[]; subs: Pooled[]; missing: Pos[]; need: string; full: boolean };
@@ -245,7 +257,7 @@ export function split(team: Pooled[], shape: Shape): Split {
 const apart = (five: Pooled[], pool: Pool) => (pool.apart && !five.some((p) => five.filter((q) => q.club === p.club).length > 2) ? pool.apart : 0);
 
 export type Week = { total: number; five: Pooled[] };
-/** The best lineup among a round's starters, null when they make none. Whoever outscored the greedy pick's best is tried as captain too, so
+/** The best lineup among a round's scores, null when they make none. Whoever outscored the greedy pick's best is tried as captain too, so
  * it is the same best five the chart shows. ponytail: Champion's two-of-a-club bonus is added, not searched for. */
 function bestOf(on: Pooled[], i: number, pool: Pool, classic: Pooled | null): Week | null {
   const { shape } = pool;
@@ -273,17 +285,17 @@ function bestOf(on: Pooled[], i: number, pool: Pool, classic: Pooled | null): We
 }
 
 export type Weighed = Cost & {
-  weeks: (Week | null)[]; gaps: number[]; /** rounds with a whole lineup of starters */ five: number; rounds: number;
+  weeks: (Week | null)[]; gaps: number[]; /** rounds with a score from a whole lineup */ five: number; rounds: number;
   /** points a round, 0 for a round without a lineup */ mean: number; over: number;
 };
 /** The score a lineup has to pass to be paid first: Pro's first step, else the first prize line. */
 export const floorOf = (pool: Pool): number | null => pool.board?.[0]?.target ?? pool.lines[0]?.score ?? null;
 
-/** `was`: the same team before its last card, so only the rounds that card started are worked out again. */
-export function weigh(team: Pooled[], pool: Pool, mine: boolean, was?: Weighed): Weighed {
-  const c = cost(team, mine), floor = floorOf(pool), last = team.at(-1);
-  const weeks = pool.rounds.map((_, i) => (was && was.classic === c.classic && last!.played[i] !== "S" ? was.weeks[i]!
-    : bestOf(team.filter((p) => p.played[i] === "S"), i, pool, c.classic)));
+/** `was`: the same team before its last card, so only the rounds that card played are worked out again. */
+export function weigh(team: Pooled[], pool: Pool, mine: boolean, pick?: ClassicPick, was?: Weighed): Weighed {
+  const c = cost(team, mine, pick), floor = floorOf(pool), last = team.at(-1);
+  const weeks = pool.rounds.map((_, i) => (was && was.classic === c.classic && !scored(last!, i) ? was.weeks[i]!
+    : bestOf(team.filter((p) => scored(p, i)), i, pool, c.classic)));
   const known = weeks.filter((w): w is Week => w !== null);
   return {
     ...c, weeks, gaps: weeks.flatMap((w, i) => (w ? [] : [i])), five: known.length, rounds: weeks.length,
@@ -306,7 +318,7 @@ export type More = { p: Pooled | null; x: number; y: number };
 /** What one more card buys: the best single addition at each price, at most nine points, the team itself first. */
 export function oneMore(team: Pooled[], pool: Pool, mine: boolean, now: Weighed): More[] {
   const all = pool.players.filter((p) => !team.includes(p) && !p.out && (p.listed || (mine && p.owned)))
-    .map((p) => { const w = weigh([...team, p], pool, mine, now); return { p, x: w.toBuy, y: w.mean }; }).sort((a, z) => a.x - z.x || z.y - a.y);
+    .map((p) => { const w = weigh([...team, p], pool, mine, now.pick, now); return { p, x: w.toBuy, y: w.mean }; }).sort((a, z) => a.x - z.x || z.y - a.y);
   const top: More[] = [{ p: null, x: now.toBuy, y: now.mean }];
   for (const c of all) if (c.y > top.at(-1)!.y + 0.8) top.push(c);
   while (top.length > 9) {
@@ -347,12 +359,25 @@ export function asClub(pool: Pool, team: Pooled[]): SquadClub {
   };
 }
 
+export type Versus = { home: boolean; opponent: string; crest: string | null };
+/** Who a player's club met in a round, or in a European midweek by its column's id. A league's clubs know each other by their place in it. */
+export function versusOf(pool: Pool, slug: string, at: number | string): Versus | null {
+  const p = pool.by.get(slug), club = p && pool.clubs[p.club];
+  if (!p || !club) return null;
+  if (typeof at === "string") {
+    const g = club.europe.find((x) => `eu${roundKey(x.date)}` === at);
+    return g ? { home: g.home, opponent: g.opponent, crest: g.crest } : null;
+  }
+  const g = club.games[at], other = g && g[0] >= 0 ? pool.wires[p.home]?.clubs[g[0]] : undefined;
+  return g && other ? { home: g[1] === 1, opponent: other.name, crest: other.crest } : null;
+}
+
 const UNPUBLISHED = { best: [], median: [], average: [], xsReal: [], xsExp: [] };
 /** The team as the replay plays it: all its cards in Pro, the five and two substitutes in the Arena (Champion: the seven and two). */
 export function replayOf(pool: Pool, base: Base, mine: boolean): { team: SquadTeam | null; seven: SquadSeven | null; xs: { pro: boolean; arena: boolean } } {
   const { split: s, w, team } = base, seats = sevenOf(s);
   if (!seats) return { team: null, seven: null, xs: { pro: false, arena: false } };
-  const cards = [seats.gk, ...seats.outs, seats.gsub, seats.osub].flatMap((x) => (x ? [pool.by.get(x)!] : [])), c = cost(cards, mine);
+  const cards = [seats.gk, ...seats.outs, seats.gsub, seats.osub].flatMap((x) => (x ? [pool.by.get(x)!] : [])), c = cost(cards, mine, w.pick);
   const one = (x: Pooled | null) => ({ classic: x?.slug ?? null, classicToBuy: x?.slug ?? null });
   return {
     team: pool.board && {
@@ -400,7 +425,7 @@ export function matches(pool: Pool, from: Pooled[], f: Filters, mine: boolean): 
   };
   const all = from.filter((p) => (!f.pos || p.pos === f.pos) && words.every((w) => p.find.includes(w))
     && (f.clubs.length ? f.clubs.includes(p.club) : !f.home || p.home === f.home) && (p.avg ?? 0) >= f.avg && (p.had ? p.starts / p.had : 0) >= f.starts
-    && (!f.roles.length || f.roles.includes(roleOf(p))) && f.weeks.every((i) => p.played[i] === "S") && f.flags.every((k) => is[k](p)));
+    && (!f.roles.length || f.roles.includes(roleOf(p))) && f.weeks.every((i) => scored(p, i)) && f.flags.every((k) => is[k](p)));
   const bins = Array<number>(BINS).fill(0);
   for (const p of all) bins[binOf(priceOf(p, mine))]! += 1;
   return { bins, hits: all.filter((p) => { const b = binOf(priceOf(p, mine)); return b >= f.lo && b < f.hi; }) };
@@ -408,14 +433,14 @@ export function matches(pool: Pool, from: Pooled[], f: Filters, mine: boolean): 
 
 export type Gain = { /** the team's gaps he fills */ fills: number; /** points a round he adds */ gain: number; /** points a round he brings alone */ brings: number };
 export type Base = { team: Pooled[]; split: Split; w: Weighed };
-export const baseOf = (team: Pooled[], pool: Pool, mine: boolean): Base => ({ team, split: split(team, pool.shape), w: weigh(team, pool, mine) });
+export const baseOf = (team: Pooled[], pool: Pool, mine: boolean, pick?: ClassicPick): Base => ({ team, split: split(team, pool.shape), w: weigh(team, pool, mine, pick) });
 
 export function gains(pool: Pool, base: Base, from: Pooled[], mine: boolean): Map<Pooled, Gain> {
   return new Map(from.map((p) => {
-    const w = weigh([...base.team, p], pool, mine, base.w);
+    const w = weigh([...base.team, p], pool, mine, base.w.pick, base.w);
     return [p, {
       fills: base.split.full ? base.w.gaps.filter((i) => w.weeks[i]).length : 0, gain: w.mean - base.w.mean,
-      brings: pool.rounds.length ? ((p.avg ?? 0) * p.starts) / pool.rounds.length : 0,
+      brings: pool.rounds.length ? sum(pool.rounds.map((_, i) => (scored(p, i) ? p.scores[i] ?? 0 : 0))) / pool.rounds.length : 0,
     }];
   }));
 }
@@ -439,7 +464,7 @@ export function sortPlayers(hits: Pooled[], by: Find, pool: Pool, base: Base, ra
   return [...hits].sort(order[by]);
 }
 
-/** What he does for the team, in a few words: "fills 3 of 5 gaps", "adds 12 a matchday". */
+/** What he does for the team, in a few words: "fills 3 of 5 gaps", "adds 12 a gameweek". */
 export function gainText(p: Pooled, g: Gain, base: Base, shape: Shape): { text: string; good: boolean } {
   const gaps = base.w.gaps.length;
   if (!base.split.full) {
@@ -458,6 +483,7 @@ export const priceRange = (lo: number, hi: number) =>
 const savedTeam = z.object({
   id: z.string().min(1).max(40), league: z.enum(TEAM_LEAGUES), name: z.string().max(60),
   cards: z.array(z.object({ slug: z.string().regex(/^[a-z0-9-]{1,120}$/), name: z.string().max(120) })).max(40),
+  /** whose classic card he plays; null: none; left out: the cheapest choice */ classic: z.string().regex(/^[a-z0-9-]{1,120}$/).nullable().optional(),
   at: z.number().int().nonnegative(), /** deleted: kept as a mark so another device drops it too */ gone: z.boolean().default(false),
 });
 export const SavedTeams = z.object({ teams: z.array(savedTeam).max(600) });

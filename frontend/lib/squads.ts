@@ -424,7 +424,7 @@ export const sortOf = (raw: string | undefined): Sort => SORTS.find((x) => x.val
 
 /** Who played's gameweeks (owner, 10 Dec 2026): the last 5 (the default), the last 10, the whole season, or last season. */
 export type Period = "5" | "10" | "season" | "last";
-export const periodOf = (raw: string | undefined): Period => (raw === "10" || raw === "season" || raw === "last" ? raw : "5");
+export const periodOf = (raw: string | undefined, usual: Period = "5"): Period => (raw === "5" || raw === "10" || raw === "season" || raw === "last" ? raw : usual);
 /** UEFA's competitions by name and short name (Sorare's picture of each is the same EU flag, read 10 Dec 2026). */
 export const CUPS: Record<string, [string, string]> = {
   "uefa-champions-league": ["Champions League", "UCL"], "uefa-europa-league": ["Europa League", "UEL"],

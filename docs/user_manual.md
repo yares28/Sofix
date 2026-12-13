@@ -928,7 +928,7 @@ teams are ranked on each matchday's median five, since the best five in hindsigh
 before kickoff (a pick who does not play scores 0) is in the replay.
 
 **Team: My team** (13 Dec 2026) is a team you pick card by card, read by the same rules as the teams above:
-- **New team:** LaLiga, Premier League, Bundesliga or Ligue 1 (five starters), or **Champion**: seven starters and two substitutes from the
+- **New team:** LaLiga, Premier League, Bundesliga or Ligue 1 (five cards), or **Champion**: seven cards and two substitutes from the
   top five leagues, any season's cards, on Sorare's own Champion gameweeks and prize lines. "Copy to My team" on any other Squads
   page starts from the team shown there.
 - **Price:** the lowest price of the cards left to buy, with the whole team's price beside it; "Count my cards" off prices every card.
@@ -937,9 +937,14 @@ before kickoff (a pick who does not play scores 0) is in the replay.
   average, share of games started, role, started his last 3, your cards, on sale now, no injury or ban, in-season card (Champion), no
   European games, under 23. "Best for this team" puts first whoever adds most points a gameweek, and each player says how many of your gaps he
   fills. Choose several, then add them together; the foot shows the price and coverage with them.
-- **Gaps:** a red box under Who played is a gameweek without enough starters: tap it for the players who started it, then sort by price.
-- **A card:** tap it to replace, bench, bring back or remove him. The best split of starters and substitutes is worked out for you.
-- **My teams:** every team saved, with its price, coverage and points, filtered by league, club, price and full lineups; duplicate or delete
+  Right-click someone (hold on a phone), or tap his name, for his stats in short.
+- **Who played** opens on this season. Each gameweek names who the clubs met, home at the left: "v crest" at home, "crest v" away. A score
+  counts whether he started or came off the bench, here, in the price curve and in the replay (the other Squads pages count starters).
+- **Gaps:** a red box there is a gameweek without a full five: tap it for the players who have a score in it, then sort by price.
+- **A card:** the x takes him out (with undo); In-season or Classic at its foot says which card of his is played. One card may be classic: tap
+  another to make it the one, tap it again for none, and the price and the 5% bonus follow. "Cheapest classic" goes back to the one that saves
+  most, which is the usual. Champion takes each player's cheapest card of any season. Tap the card to replace, bench, bring back or remove him. The best split of starters and substitutes is worked out for you.
+- **My teams:** every team saved, with its clubs' crests, price, coverage and points, filtered by league, club, price and full lineups; duplicate or delete
   (with undo). Teams are kept in the app (read model `squad_teams`) and on the device; of one team changed on two devices, the last
   change stays. "Saved on this device only" means the app could not be reached.
 - **Data:** each league's Squads block once (`/api/squads-pool/<code>`); Serie A's block and players are written each night by

@@ -318,6 +318,7 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-five th { font-weight: 700 !important; font-size: 12px !important; }
 .sq-five i { display: block; height: 8px; border-radius: 4px; background: var(--sq-bad); }
 .sq-five i[data-ok] { background: var(--sq-good); }
+.sq-strip .sq-sec th { overflow: visible; } .sq-sec th span { position: sticky; left: 0; } /* its name stays in view while the gameweeks scroll */
 .sq-sec th { padding: 14px 0 2px !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .sq-strip .cell { display: grid; place-content: center; justify-items: center; height: 40px; border-radius: 8px; font-size: 13px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; border: 1.5px solid transparent; box-shadow: inset 0 -2px 0 rgba(0,0,0,.09); animation: sqPop .35s cubic-bezier(.2,.8,.2,1) both; }
 .sq-strip .cell small { font-size: 11px; font-weight: 600; }

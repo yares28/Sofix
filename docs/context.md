@@ -309,7 +309,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Input:** code is one of My team's five home leagues (`HOMES` in frontend/lib/squadTeam.ts; SA is Serie A, read for Champion alone); optional season=start for last season's record.
 
-**Response/cache:** one league's players for Squads' My team (`PoolWire`); 404 when the league is unknown or not written yet. Browsers keep an answer ten minutes and the edge an hour (a missing league one and ten minutes); the server keeps it for one version of the league's Squads block.
+**Response/cache:** one league's players for Squads' My team (`PoolWire`); 404 when the league is unknown or not written yet. Browsers keep an answer ten minutes and the edge an hour (a missing league one and ten minutes), never an older one while a new one is fetched; the server keeps it for one version of the league's Squads block.
 
 **Effects and failure boundaries:** Reads blocks only, no write. A missing Serie A block leaves Champion with four leagues, named on the page.
 
@@ -320,7 +320,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Guard:** SAME: x-fdr-refresh:1 plus Sec-Fetch-Site=same-origin, or Origin/Host comparison when that header is absent. This is a browser-origin guard, not independent user authentication.
 
-**Input:** SavedTeams: at most 600 teams, deleted ones included (`gone`).
+**Input:** SavedTeams: at most 600 teams, deleted ones included (`gone`); `classic` is the player whose classic card is played, null for none, left out for the cheapest choice.
 
 **Response/cache:** 200 success/data with every saved team; 400 invalid, 403 guard, 503 no database; success no-store.
 
@@ -2797,9 +2797,9 @@ This block is the single machine-readable index for the sections above. Test ref
       "tests": [],
       "review": {
         "date": "2026-12-13",
-        "note": "The last refresh's prices (prices_now) are laid over the cached pool; unit tested",
+        "note": "cache header without stale-while-revalidate; page always passes season",
         "files": {
-          "frontend/app/api/squads-pool/[code]/route.ts": "bf3cd612494c090cc1ee9f836c9deddd41c6bfde29addfdb26039b6383830f6c",
+          "frontend/app/api/squads-pool/[code]/route.ts": "cbd1bfb4eb8b45605a9019ee8023d6157445d8a66b54de1245b4d625eba14196",
           "frontend/lib/squadPoolData.ts": "49d6090bb8b4559d56be49777b34001fdcb0dd7f18c5b3f6e0a04dac710344bb"
         }
       }
@@ -2838,10 +2838,10 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-13",
-        "note": "squadTeam.ts gained repriced; saving and merging unchanged",
+        "note": "savedTeam gained the optional classic choice; route and merge unchanged",
         "files": {
           "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
-          "frontend/lib/squadTeam.ts": "719f006748ae11243750a2704531f2f6cac42715f984e5528f9378cd9264bdd5",
+          "frontend/lib/squadTeam.ts": "1b5b11c3b5b78c35b53afdc8cc9a85733f4ad10ca7de49cbb3e120495304d57c",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/squad-teams/route.test.ts": "46fbce94299033e36bd624f0d267f2bb0acc316a6dde765560f1ecde9c44c55c"
         }

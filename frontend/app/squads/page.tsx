@@ -27,7 +27,7 @@ export default async function SquadsPage({ searchParams }: { searchParams: Searc
   const settings = { budget: budgetOf(one("budget")), target: targetOf(one("cover")), mine: one("mine") !== "0", sort: sortOf(one("sort")) };
   const team = teamOf(one("team"));
   const season = seasonOf(one("season"));
-  const asked = periodOf(one("played"));
+  const asked = periodOf(one("played"), team === "mine" ? "season" : "5");
   const played = season === "start" && asked === "last" ? "season" : asked; // the start of season's games are last season's
   if (team === "mine") {
     // his own team: the page brings the teams he saved, the browser asks for the leagues they need (/api/squads-pool)

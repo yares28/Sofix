@@ -4,7 +4,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { day, eur, oppCode, shortName } from "../../lib/squads";
 import {
   baseOf, BINS, FINDS, flagsOf, gains, gainText, HOMES, LABEL, LEAGUE, list, matches, NO_FILTERS, ONE, plural, POS, priceRange, roleOf, sortPlayers, usedFilters,
-  type Filters, type Find, type Pool, type Pooled, type Pos,
+  type Filters, type Find, type ClassicPick, type Pool, type Pooled, type Pos,
 } from "../../lib/squadTeam";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -12,9 +12,9 @@ import SegmentedControl from "../SegmentedControl";
 import { CardBuy, cardPrice, CardStats, CardWeeks, OutPill } from "./SquadCard";
 import { useSheet } from "./SquadPlayerSheet";
 
-/** What is being looked for: one position or any, someone for `out`, someone who started round `week`. */
+/** What is being looked for: one position or any, someone for `out`, someone with a score in round `week`. */
 export type Adding = { lock: Pos | null; out: Pooled | null; week: number | null };
-type Props = { pool: Pool; team: Pooled[]; mine: boolean; onWho: (p: Pooled) => void; onTake: (picks: Pooled[]) => void; onClose: () => void };
+type Props = { pool: Pool; team: Pooled[]; pick: ClassicPick; mine: boolean; onWho: (p: Pooled) => void; onTake: (picks: Pooled[]) => void; onClose: () => void };
 
 const PAGE = 12;
 const AVERAGES = [0, 45, 50, 55, 60], SHARES = [0, 0.5, 0.75, 0.9];
@@ -32,7 +32,7 @@ export default function MyTeamAdd({ adding, pool, ...rest }: Omit<Props, "pool">
   );
 }
 
-function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, onClose }: Props & { adding: Adding }) {
+function Finder({ adding: { lock, out, week }, pool, team, pick, mine, onWho, onTake, onClose }: Props & { adding: Adding }) {
   const start: Filters = { ...NO_FILTERS, weeks: week === null ? [] : [week] };
   const [f, setF] = useState(start);
   const [sort, setSort] = useState<Find>("fit");
@@ -42,7 +42,7 @@ function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, 
   const set = (next: Partial<Filters>) => { setF((was) => ({ ...was, ...next })); setPage(0); };
   const { shape } = pool, ch = pool.league === "CH";
 
-  const base = useMemo(() => baseOf(team.filter((p) => p !== out), pool, mine), [team, out, pool, mine]);
+  const base = useMemo(() => baseOf(team.filter((p) => p !== out), pool, mine, pick), [team, out, pool, mine, pick]);
   const from = useMemo(() => pool.players.filter((p) => !team.includes(p) && (!lock || p.pos === lock)), [pool, team, lock]);
   const rate = useMemo(() => gains(pool, base, from, mine), [pool, base, from, mine]);
   const asked = useDeferredValue(f); // typing stays ahead of the search
@@ -54,7 +54,7 @@ function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, 
     return [...of].sort((a, z) => POS.indexOf(a[1]) - POS.indexOf(z[1]) || a[0].localeCompare(z[0])).map(([r]) => r);
   }, [from, f.pos]);
 
-  const grown = useMemo(() => baseOf(out ? team.flatMap((p) => (p === out ? picks : [p])) : [...team, ...picks], pool, mine), [team, out, picks, pool, mine]);
+  const grown = useMemo(() => baseOf(out ? team.flatMap((p) => (p === out ? picks : [p])) : [...team, ...picks], pool, mine, pick), [team, out, picks, pool, mine, pick]);
   const gaps = base.split.full ? base.w.gaps : [], hot = new Set(gaps), weeks = [...new Set([...gaps, ...f.weeks])].sort((a, z) => a - z);
   const used = usedFilters(f), all = pool.rounds.map((_, i) => i), clear = () => { setF(NO_FILTERS); setPage(0); };
   const title = out ? `Someone for ${shortName(out.name)}` : lock ? `Add a ${ONE[lock]}` : "Add a player";
@@ -87,7 +87,7 @@ function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, 
             {used ? <button type="button" className="tb-link" onClick={clear}>Clear {plural(used, "filter")}</button> : null}
           </div>
           {weeks.length ? (
-            <div className="tb-f"><h3>Started when you had no {shape.word}</h3>
+            <div className="tb-f"><h3>Played when you had no {shape.word}</h3>
               <div className="tb-chips">
                 {weeks.map((i) => <button key={i} type="button" aria-pressed={f.weeks.includes(i)} onClick={() => set({ weeks: toggled(f.weeks, i) })}><b>{pool.rounds[i]!.tag}</b> {day(pool.rounds[i]!.date)}</button>)}
               </div>
@@ -143,7 +143,7 @@ function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, 
               {sorted.slice(at * PAGE, at * PAGE + PAGE).map((p) => {
                 const on = picks.includes(p), line = says(p), crest = pool.clubs[p.club]!.crest;
                 return (
-                  <li key={p.slug} data-on={on ? "" : undefined}>
+                  <li key={p.slug} data-on={on ? "" : undefined} onContextMenu={(e) => { e.preventDefault(); onWho(p); }}>
                     <button type="button" className="sq-art" aria-pressed={on} aria-label={`Choose ${p.name}`} onClick={() => setPicks(out ? (on ? [] : [p]) : toggled(picks, p))}>
                       <CardArt src={p.art} name={p.name} />
                       {p.out ? <OutPill out={p.out} /> : null}
@@ -173,7 +173,7 @@ function Finder({ adding: { lock, out, week }, pool, team, mine, onWho, onTake, 
         ) : null}
         <span className="tb-sum" aria-live="polite">
           <b>{picks.length > 3 ? `With ${picks.length} more players` : picks.length ? `With ${list(picks.map((p) => shortName(p.name)))}` : out ? `Without ${shortName(out.name)}` : "Your team now"}{grown.team.length ? <em>{eur(grown.w.toBuy)}</em> : null}</b>
-          <span>{!grown.team.length ? "No cards yet" : grown.split.full ? `${shape.word} starters in ${grown.w.five} of ${grown.w.rounds} ${shape.week}s, ${Math.round(grown.w.mean)} points each` : `still needs ${grown.split.need}`}</span>
+          <span>{!grown.team.length ? "No cards yet" : grown.split.full ? `a full ${shape.word} in ${grown.w.five} of ${grown.w.rounds} ${shape.week}s, ${Math.round(grown.w.mean)} points each` : `still needs ${grown.split.need}`}</span>
         </span>
         {pages > 1 ? (
           <nav className="sq-pager" aria-label="Pages of players">

@@ -21,6 +21,7 @@ export type Lineup = {
 };
 export type Rules = {
   captain: number; season: number; classic: string | null; /** any clubs: xS picks before the teamsheets */ blind: boolean;
+  /** My team: whoever came off the bench with a score counts as one who started */ bench?: boolean;
   /** Champion (lib/squadTeam.ts): the cards bought as classics, each card's club, and the bonus with no more than two cards of one club */
   champion?: { classics: Set<string>; club: (slug: string) => number; apart: number };
 };
@@ -75,7 +76,7 @@ export function proLineup(club: Roster, cards: string[], i: number, m: Measure, 
   const early = xs && o.blind;
   const all = [...fives(early ? cast.filter((s) => s.xs !== null) : cast)].filter((f) => validFive(f.map((s) => s.pos)));
   if (!all.length) return null;
-  const starters = (f: Seat[]) => f.filter((s) => s.state === "S").length;
+  const starters = (f: Seat[]) => f.filter((s) => s.state === "S" || (o.bench && s.state === "B")).length;
   const most = Math.max(...all.map(starters));
   const tries = early ? all : all.filter((f) => starters(f) === most);
   if (xs) {

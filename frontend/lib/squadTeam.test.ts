@@ -3,7 +3,7 @@ import fixture from "../e2e/fixtures/squads-response.json";
 import { customTeam, readable, type SquadPlayer } from "./squads";
 import { proLineup } from "./squadLineup";
 import {
-  baseOf, championPool, cost, gains, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, repriced, roundKey, sevenOf, sortPlayers, split, weigh,
+  baseOf, championPool, cost, gains, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, repriced, roundKey, sevenOf, sortPlayers, split, versusOf, weigh,
   type Pooled, type PoolWire, type SavedTeam,
 } from "./squadTeam";
 
@@ -28,7 +28,9 @@ describe("the pool", () => {
     for (const p of wire.players) expect(p.played).toHaveLength(wire.rounds.length);
     const club = block.clubs.find((c) => c.teams.length && Object.keys(c.players).length)!, cards = club.teams[0]!.cards;
     const theirs = customTeam(club, cards, { captain: block.captain, season: block.seasonBonus, firstStep: block.board![0]!.target });
-    const w = weigh(cards.map((s) => pool.by.get(s)!), pool, true);
+    // the published teams count starters only and My team whoever came on too: with nobody coming on they are the same
+    const started = leaguePool({ ...wire, players: wire.players.map((p) => ({ ...p, played: p.played.replace(/B/g, "-") })) });
+    const w = weigh(cards.map((s) => started.by.get(s)!), started, true);
     expect(w.toBuy).toBeCloseTo(theirs.toBuy, 6);
     expect(w.full).toBeCloseTo(theirs.full, 6);
     let same = 0;
@@ -58,7 +60,40 @@ describe("a team", () => {
     expect(cost(team, false)).toMatchObject({ full: 28, toBuy: 28, classic: team[2] });
     expect(cost(team, true)).toMatchObject({ full: 28, toBuy: 18, own: 1 }); // a is yours; c's classic saves 9, more than your own d's 7
   });
-  it("counts a round only when a whole lineup started, and the same best five as the chart", () => {
+  it("plays the classic card he chose at that card's own price, and none when he wants none", () => {
+    const team = [man("a", "GK", { owned: true }), man("b", "DEF", { classic: 4 }), man("c", "MID", { classic: 1 }), man("d", "FWD", { ownedClassic: true, eur: 7 })];
+    expect(cost(team, true, "b")).toMatchObject({ full: 31, toBuy: 21, own: 1, classic: team[1] });
+    expect(cost(team, true, "d")).toMatchObject({ full: 37, toBuy: 20, own: 2, classic: team[3] }); // your own classic costs nothing
+    expect(cost(team, true, null)).toMatchObject({ full: 37, toBuy: 27, own: 1, classic: null });
+    expect(cost([man("x", "DEF", { classic: 12 })], false, "x").full).toBe(12); // dearer than his in-season card, and still what he chose
+    // someone who left the team, or has no classic card to buy: the cheapest again
+    expect(cost(team, true, "gone")).toEqual({ ...cost(team, true), pick: "gone" });
+    expect(cost(team, true, "a").classic).toBe(team[2]);
+  });
+  it("takes the season bonus off the chosen classic card", () => {
+    const team = five().map((p) => ({ ...p, classic: 5 }));
+    expect(weigh(team, tiny, false, null).mean - weigh(team, tiny, false, "m").mean).toBeCloseTo(50 * 0.05, 6);
+  });
+  it("counts a gameweek where someone came off the bench and scored, in the team, the chart and a search", () => {
+    const team = five(); team[3] = man("f", "FWD", { played: "SB", scores: [50, 30] });
+    const w = weigh(team, tiny, true);
+    expect(w.five).toBe(2); expect(w.gaps).toEqual([]);
+    const roster = { players: Object.fromEntries(team.map((p) => [p.slug, { ...p, from: null, crest: null }])) }, slugs = team.map((p) => p.slug);
+    const rules = { captain: 0.5, season: 0.05, classic: null, blind: true };
+    const chart = proLineup(roster, slugs, 1, "best", { ...rules, bench: true })!;
+    expect(chart.dnp).toBe(false);
+    expect(chart.value).toBeCloseTo(w.weeks[1]!.total, 1);
+    expect(proLineup(roster, slugs, 1, "best", rules)!.dnp).toBe(true); // the published teams keep their rule: starters only
+    const some = pool.players.find((p) => p.played.includes("B"))!, at = some.played.indexOf("B");
+    expect(matches(pool, pool.players, { ...NO_FILTERS, weeks: [at] }, true).hits).toContain(some);
+  });
+  it("knows who each player's club met in a gameweek and where", () => {
+    const some = pool.players.find((p) => p.played.startsWith("S"))!, g = wire.clubs[some.club]!.games[0]!;
+    const met = g[0] >= 0 ? { home: g[1] === 1, opponent: wire.clubs[g[0]]!.name, crest: wire.clubs[g[0]]!.crest } : null;
+    expect(versusOf(pool, some.slug, 0)).toEqual(met);
+    expect(pool.rounds[0]).toMatchObject({ tag: "GW1", name: "Gameweek 1" });
+  });
+  it("counts a round only when a whole lineup played, and the same best five as the chart", () => {
     const team = [...five(), man("f2", "FWD", { scores: [90, 0] })];
     team[0] = man("g", "GK", { played: "S-" });
     const w = weigh(team, tiny, true);
@@ -85,7 +120,7 @@ describe("finding a player", () => {
     const club = matches(pool, pool.players, { ...NO_FILTERS, clubs: [some.club] }, true).hits;
     expect(club.length).toBeGreaterThan(5); expect(club.every((p) => p.club === some.club)).toBe(true);
     const cheap = matches(pool, pool.players, { ...NO_FILTERS, hi: 2, weeks: [0], starts: 0.75 }, false).hits;
-    expect(cheap.every((p) => p.eur < 1 && p.played[0] === "S" && p.starts / p.had >= 0.75)).toBe(true);
+    expect(cheap.every((p) => p.eur < 1 && "SB".includes(p.played[0]!) && p.starts / p.had >= 0.75)).toBe(true);
   });
   it("puts who fills a gap first, then who adds the most", () => {
     const team = five(); team[3] = man("f", "FWD", { played: "S-" });

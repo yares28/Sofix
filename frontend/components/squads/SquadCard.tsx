@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { scoreColour } from "../../lib/cards";
 import { eur, outText, shortName, type Out, type SquadPlayer } from "../../lib/squads";
 import type { StatRank } from "../../lib/squadPlayers";
@@ -53,26 +53,30 @@ export function CardWeeks({ p, weeks, starts, hot }: { p: Pick<SquadPlayer, "pla
 }
 
 /** A card of a Squads team: its art, his role, price and average a start, his position's two stats and a bar a gameweek. */
-export default function SquadCard({ p, crest, from, classic, yours, price, role, stats, weeks, onOpen }: {
+export default function SquadCard({ p, crest, from, classic, yours, price, role, stats, weeks, onOpen, over }: {
   p: SquadPlayer; /** undefined: a one-club team needs no badge */ crest: string | null | undefined; from: string | null; classic: boolean; yours: boolean;
   price: CardPrice; role: string | null; stats: StatRank[]; weeks: number[]; onOpen: () => void;
+  /** My team: buttons laid over the art, which say what kind of card it is; the crest then stands beside the club's name */ over?: ReactNode;
 }) {
   const on = weeks.filter((i) => p.played[i] === "S"), out = p.out ?? null; // a cached club from before 10 Dec has no `out`
   const avg = on.length ? on.reduce((a, i) => a + (p.scores[i] ?? 0), 0) / on.length : null;
-  return (
-    <>
+  const art = (
       <button type="button" className="sq-art" aria-haspopup="dialog" aria-label={p.name} onClick={onOpen}>
         <CardArt src={p.art} name={p.name} />
         {out ? <OutPill out={out} /> : null}
-        {crest !== undefined ? <span className="sq-badge"><SorareImage src={crest} width={20} height={20} /></span> : null}
+        {crest !== undefined && !over ? <span className="sq-badge"><SorareImage src={crest} width={20} height={20} /></span> : null}
         {yours ? <span className="sq-own">Yours</span> : null}
-        {classic ? <span className="sq-classic" title="An older season's card: Sorare lets a lineup take one">Classic</span> : null}
+        {classic && !over ? <span className="sq-classic" title="An older season's card: Sorare lets a lineup take one">Classic</span> : null}
       </button>
+  );
+  return (
+    <>
+      {over ? <span className="tb-face">{art}{over}</span> : art}
       <span className="sq-id">
         <b className="sq-name" title={from ? `${p.name}, ${from}` : p.name}>{shortName(p.name)}</b>
         {role ? <span className="sq-role">{role}</span> : null}
       </span>
-      {from ? <span className="sq-from">{from}</span> : null}
+      {!from ? null : over ? <span className="sq-from tb-from">{crest ? <SorareImage src={crest} width={16} height={16} /> : null}<span>{from}</span></span> : <span className="sq-from">{from}</span>}
       <CardBuy price={price} yours={yours} avg={avg} />
       <CardStats stats={stats} />
       <CardWeeks p={p} weeks={weeks} starts={on.length} />

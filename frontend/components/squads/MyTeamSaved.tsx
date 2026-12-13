@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { eur } from "../../lib/squads";
-import { clubName, LEAGUE, plural, SAVED_SORTS, savedRows, TEAM_LEAGUES, type Row, type SavedFilters, type SavedSort, type SavedTeam, type TeamLeague } from "../../lib/squadTeam";
+import { clubName, LEAGUE, list, plural, SAVED_SORTS, savedRows, TEAM_LEAGUES, type Row, type SavedFilters, type SavedSort, type SavedTeam, type TeamLeague } from "../../lib/squadTeam";
 import CardArt from "../cards/CardArt";
+import SorareImage from "../play/SorareImage";
 import { LeagueLogo, TeamActs } from "./MyTeam";
 
 const PAGE = 12;
@@ -47,7 +48,7 @@ export default function MyTeamSaved({ rows, current, mine, unsaved, onRetry, onO
             <li key={r.t.id} data-cur={r.t.id === current ? "" : undefined}>
               <button type="button" className="tb-row-name" aria-current={r.t.id === current ? "true" : undefined} onClick={() => onOpen(r.t)}>
                 <LeagueLogo league={r.t.league} size={r.t.league === "CH" ? 15 : 28} />
-                <span><b>{r.t.name || "No name"}</b><small>{LEAGUE[r.t.league].name}</small></span>
+                <span><b>{r.t.name || "No name"}</b><small>{LEAGUE[r.t.league].name}</small>{r.pool ? <Clubs r={r as Row} /> : null}</span>
               </button>
               {r.pool ? <Numbers r={r as Row} mine={mine} /> : <Blank r={r as Waiting} />}
               <TeamActs name={r.t.name || "this team"} onCopy={() => onCopy(r.t)} onDrop={() => onDrop(r.t)} />
@@ -66,6 +67,16 @@ export default function MyTeamSaved({ rows, current, mine, unsaved, onRetry, onO
   );
 }
 
+/** The crests of the clubs its cards come from, the lineup's first. */
+function Clubs({ r: { split: s, pool } }: { r: Row }) {
+  const ids = [...new Set([...s.main, ...s.subs].map((p) => p.club))], shown = ids.slice(0, 8), names = ids.map((i) => pool.clubs[i]!.name);
+  return ids.length ? (
+    <span className="tb-clubs" role="img" aria-label={list(names)} title={list(names)}>
+      {shown.map((i) => <SorareImage key={i} src={pool.clubs[i]!.crest} width={18} height={18} />)}{ids.length > shown.length ? <em>+{ids.length - shown.length}</em> : null}
+    </span>
+  ) : null;
+}
+
 function Numbers({ r: { split: s, w, team, pool }, mine }: { r: Row; mine: boolean }) {
   const { shape } = pool;
   return (
@@ -74,7 +85,7 @@ function Numbers({ r: { split: s, w, team, pool }, mine }: { r: Row; mine: boole
         {[...s.main, ...s.subs].slice(0, 10).map((p) => <i key={p.slug} data-sub={s.subs.includes(p) ? "" : undefined} title={p.name}><CardArt src={p.art} name={p.name} /></i>)}
         {Array.from({ length: shape.size - s.main.length }, (_, k) => <i key={k} className="tb-blank" />)}
       </span>
-      {s.full ? <span className="tb-num"><b>{w.five} of {w.rounds}</b><small>{shape.word} starters</small></span> : <span className="tb-num"><b>{s.main.length} of {shape.size} cards</b><small>in the team</small></span>}
+      {s.full ? <span className="tb-num"><b>{w.five} of {w.rounds}</b><small>with a full {shape.word}</small></span> : <span className="tb-num"><b>{s.main.length} of {shape.size} cards</b><small>in the team</small></span>}
       <span className="tb-num">{s.full ? <><b>{Math.round(w.mean)}</b><small>a {shape.week}</small></> : null}</span>
       <span className="tb-num"><b>{eur(w.full)}</b><small>{mine && w.own ? `you own ${w.own} of ${team.length}` : plural(team.length, "card")}</small></span>
       <span className="tb-num tb-buy"><b>{eur(w.toBuy)}</b><small>to complete</small></span>

@@ -9,6 +9,7 @@ import {
   type Out, type Period, periodWeeks, columnsOf, CUPS, type Season, type Settings, type Sort, type SquadClub, type TeamMode, type Tile, type SquadPlayer, type SquadsPage, type SquadSeven, type SquadTeam, type Target,
 } from "../../lib/squads";
 import { arenaLineup, proLineup, type Measure, type Rules } from "../../lib/squadLineup";
+import type { Versus } from "../../lib/squadTeam";
 import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -410,14 +411,23 @@ function Team({ club, cards, seven, classic, swap, people }: {
   );
 }
 
-/** One game of one player: started in his score's colours, came on outlined, did not play, or no game that week. */
-function Cell({ s, score, mins }: { s: string; score: number; mins: number }) {
-  const c = scoreColour(score);
-  if (s === "S") return <span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`started, ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
-  if (s === "x") return <span className="cell off" role="img" aria-label="no game this week" />;
-  if (s === "B") return <span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`came on for ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
-  return <span className="cell dnp" role="img" aria-label="did not play" />;
+const versusText = (v: Versus) => `${v.home ? "home to" : "away at"} ${v.opponent}`;
+/** The opponent's crest beside a "v", on the side it plays: home is at the left. */
+function Vs({ v, size }: { v: Versus; size: number }) {
+  const crest = v.crest ? <SorareImage src={v.crest} width={size} height={size} /> : <b>{oppCode(v.opponent)}</b>;
+  return <em className="tb-vs" aria-hidden="true" title={versusText(v)} style={{ "--c": `${size}px` } as CSSProperties}>{v.home ? <>v{crest}</> : <>{crest}v</>}</em>;
 }
+
+/** One game of one player: started in his score's colours, came on outlined, did not play, or no game that week. */
+function Cell({ s, score, mins, vs }: { s: string; score: number; mins: number; vs?: Versus | null }) {
+  const c = scoreColour(score), met = vs ? `${versusText(vs)}: ` : "";
+  if (s === "S") return <span className="cell" role="img" style={{ background: c.fill, color: c.ink }} aria-label={`${met}started, ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
+  if (s === "x") return <span className="cell off" role="img" aria-label="no game this week" />;
+  if (s === "B") return <span className="cell on" role="img" style={{ borderColor: c.fill }} aria-label={`${met}came on for ${mins} minutes, ${Math.round(score)}`}><b>{Math.round(score)}</b><small>{mins}′</small></span>;
+  return <span className="cell dnp" role="img" aria-label={`${met}did not play`} />;
+}
+
+const celled = (s: string, score: number, mins: number, v: Versus | null) => <><Cell s={s} score={score} mins={mins} vs={v} />{v && s !== "x" ? <Vs v={v} size={15} /> : null}</>;
 
 function OutDot({ out }: { out: Out | null }) {
   return out ? <span className="sq-out-dot" role="img" aria-label={outText(out)} title={outText(out)}>+</span> : null;
@@ -520,8 +530,8 @@ function crestOf(club: SquadClub, p: SquadPlayer): string | null {
 
 export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own }: {
   club: SquadClub; cards: string[]; period: Period; last: SquadClub | null | undefined; start: boolean; onPeriod: (p: Period) => void;
-  /** My team: which rounds have a lineup, who is a substitute, and a way to find who started the rounds without one */
-  own?: { word: string; has: (i: number) => boolean; find: ((i: number) => void) | null; subs: Set<string>; noLast: boolean };
+  /** My team: which rounds have a lineup, who is a substitute, who each card's club met (a round, or a European column's id), and a way to find who played the rounds without a lineup */
+  own?: { word: string; has: (i: number) => boolean; find: ((i: number) => void) | null; subs: Set<string>; noLast: boolean; versus: (slug: string, at: number | string) => Versus | null };
 }) {
   // last season: each of these players' own games last season, as the start-of-season view keeps them
   const club = period === "last" && last ? last : now;
@@ -536,9 +546,14 @@ export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own
     ? [["5", "Last 5"], ["10", "Last 10"], ["season", start ? "Last season" : "This season"]]
     : [["5", "Last 5"], ["10", "Last 10"], ["season", "This season"], ["last", "Last season"]];
   const fiveIn = (i: number) => {
-    const on = players.filter(([, p]) => p.played[i] === "S").map(([, p]) => p.pos);
+    const on = players.filter(([, p]) => p.played[i] === "S" || (own && p.played[i] === "B")).map(([, p]) => p.pos);
     return on.includes("GK") && on.includes("DEF") && on.includes("MID") && on.includes("FWD") && on.filter((x) => x !== "GK").length >= 4;
   };
+  // one club's cards share their games, so the gameweek's heading says who they met; cards of several clubs each say their own
+  const one = own && players.length && new Set(players.map(([, p]) => p.from)).size === 1 ? players[0]![0] : null;
+  const met = (slug: string, at: number | string) => (own && !one ? own.versus(slug, at) : null);
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => { const n = scroll.current; if (own && n) n.scrollLeft = n.scrollWidth; }, [own, period, n]); // the last gameweeks first where they do not all fit
   const crestOfClub = (name: string | undefined) => club.clubs?.find((c) => c.club === name)?.crest ?? null;
   return (
     <section className="sq-card sq-strip" aria-labelledby="sq-strip-h" style={{ "--n": n } as CSSProperties}>
@@ -554,7 +569,7 @@ export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own
         </ul>
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a region that scrolls must be reachable by keyboard */}
-      <div className="sq-scroll" role="region" aria-label="Who played, by gameweek" tabIndex={0}>
+      <div className="sq-scroll" role="region" aria-label="Who played, by gameweek" tabIndex={0} ref={scroll}>
         <table>
           <thead>
             <tr>
@@ -573,8 +588,8 @@ export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own
                   );
                 }
                 const w = col.week;
-                const gs = w.map((i) => club.games[i]!);
-                const label = gs.map((g) => (g.opponent ? `${g.club && g.club !== "both" ? `${g.club} ` : ""}${g.home ? "home to" : "away at"} ${g.opponent}` : roundName(g.id))).join(" and ");
+                const gs = w.map((i) => club.games[i]!), v = one ? own!.versus(one, w[0]!) : null;
+                const label = v ? `${roundName(gs[0]!.id)}, ${versusText(v)}` : gs.map((g) => (g.opponent ? `${g.club && g.club !== "both" ? `${g.club} ` : ""}${g.home ? "home to" : "away at"} ${g.opponent}` : roundName(g.id))).join(" and ");
                 return (
                   <th scope="col" key={gs[0]!.id} aria-label={`${label}, ${day(gs[0]!.date)}`}>
                     {gs.length > 1 ? (
@@ -585,6 +600,7 @@ export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own
                       <>
                         {gs[0]!.opponent ? <SorareImage src={gs[0]!.crest} width={22} height={22} /> : null}
                         <b>{gs[0]!.opponent ? oppCode(gs[0]!.opponent) : gs[0]!.id}</b>
+                        {v ? <Vs v={v} size={22} /> : null}
                         {gs[0]!.club ? <i className="sq-try">{gs[0]!.club === "both" ? "Both" : shortName(gs[0]!.club)}</i> : null}
                       </>
                     )}
@@ -596,33 +612,33 @@ export function WhoPlayed({ club: now, cards, period, last, start, onPeriod, own
           </thead>
           <tbody>
             <tr className="sq-five">
-              <th scope="row">{own?.word === "seven" ? "Seven" : "Five"} starters</th>
+              <th scope="row">{own ? `Full ${own.word}` : "Five starters"}</th>
               {cols.map((col, k) => {
                 if ("cup" in col) return <td key={k} className="cup" />;
                 const i = col.week[0]!, word = own?.word ?? "five";
                 const ok = own && period !== "last" ? own.has(i) : col.week.some(fiveIn);
                 if (!ok && own?.find && period !== "last") {
-                  const label = `No ${word} in ${roundName(club.games[i]!.id)}: find who started`;
+                  const label = `No ${word} in ${roundName(club.games[i]!.id)}: find who played`;
                   return <td key={k}><button type="button" className="tb-find" aria-label={label} title={label} onClick={() => own.find!(i)}>+</button></td>;
                 }
-                return <td key={k}><i role="img" data-ok={ok ? "" : undefined} aria-label={ok ? `${word} starters` : `no ${word}`} /></td>;
+                return <td key={k}><i role="img" data-ok={ok ? "" : undefined} aria-label={ok ? (own ? `a full ${word}` : "five starters") : `no ${word}`} /></td>;
               })}
             </tr>
             {POSITIONS.map(([pos, label]) => {
               const rows = players.filter(([, p]) => p.pos === pos);
               if (!rows.length) return null;
               return [
-                <tr key={pos} className="sq-sec"><th scope="rowgroup" colSpan={n + 1}>{label}</th></tr>,
+                <tr key={pos} className="sq-sec"><th scope="rowgroup" colSpan={n + 1}><span>{label}</span></th></tr>,
                 ...rows.map(([slug, p]) => (
                   <tr key={slug}>
                     <th scope="row">{shortName(p.name)}{own?.subs.has(slug) ? <small className="tb-sub">sub</small> : null}<OutDot out={now.players[slug]?.out ?? null} /></th>
                     {cols.map((col, k) => {
                       if ("cup" in col) {
                         const j = col.cup;
-                        return <td key={k} className="cup"><Cell s={p.eu?.played[j] ?? "-"} score={p.eu?.scores[j] ?? 0} mins={p.eu?.mins[j] ?? 0} /></td>;
+                        return <td key={k} className="cup">{celled(p.eu?.played[j] ?? "-", p.eu?.scores[j] ?? 0, p.eu?.mins[j] ?? 0, met(slug, club.europe[j]!.id))}</td>;
                       }
                       const i = hisGame(p, col.week);
-                      return <td key={k}><Cell s={p.played[i] ?? "-"} score={p.scores[i] ?? 0} mins={p.mins[i] ?? 0} /></td>;
+                      return <td key={k}>{celled(p.played[i] ?? "-", p.scores[i] ?? 0, p.mins[i] ?? 0, met(slug, i))}</td>;
                     })}
                   </tr>
                 )),
@@ -665,10 +681,11 @@ export function Replay({ data, club, team, seven, initial, mine, own }: {
   const drawnLines = lines.length > 4 ? [0, 1, 2, 3].map((k) => Math.round((k * (lines.length - 1)) / 3)) : lines.map((_, i) => i);
   // two clubs: a column a round, a bar for each club's try in it (the Arena's seven plays once a round)
   const groups = useMemo(() => weeksOf(club), [club]);
+  const none = own ? "no full five, not counted" : "no five starters, not counted";
   // the lineup behind each bar (owner, 12 Dec 2026): a team with someone who did not play shows its score too
   const lineups = useMemo(() => {
     if (!unit) return [];
-    const rules = { captain: data.captain, season: data.seasonBonus, classic: unit.classicToBuy ?? unit.classic, blind: data.team === "any" || data.team === "mine", champion };
+    const rules = { captain: data.captain, season: data.seasonBonus, classic: unit.classicToBuy ?? unit.classic, blind: data.team === "any" || data.team === "mine", bench: data.team === "mine", champion };
     return groups.map((g) => (mode === "arena" ? [arenaLineup(club, seven!, g, key, rules)] : g.map((i) => proLineup(club, team!.cards, i, key, rules))));
   }, [unit, groups, mode, club, seven, team, key, data.captain, data.seasonBonus, data.team, champion]);
   const values = own ? lineups.map(([l]) => (l && (mode === "arena" || !l.dnp) ? l.value : null)) : unit ? (unit[key] as (number | null)[]) : [];
@@ -706,7 +723,7 @@ export function Replay({ data, club, team, seven, initial, mine, own }: {
         const v = vs[j] ?? null;
         // a try needs five starters, as everywhere on this page: a score with someone missing is shown, never climbed with
         return bar(r, j, v, v === null ? "dnp" : x.res === "clear" ? "clear" : "miss",
-          v === null ? "no five starters, not counted" : x.res === "clear" ? `cleared ${x.target}, ${shortPrize(x.prize!)}` : `missed ${x.target}`);
+          v === null ? none : x.res === "clear" ? `cleared ${x.target}, ${shortPrize(x.prize!)}` : `missed ${x.target}`);
       });
       const dnp = !cleared && !missed && bars.some((b) => b.tone === "dnp");
       return {
@@ -729,7 +746,7 @@ export function Replay({ data, club, team, seven, initial, mine, own }: {
       const dnp = mode === "arena" ? !!lineups[i]?.[0]?.dnp : v === null;
       return {
         bars: [bar(i, j, v, v === null ? "dnp" : t >= 0 ? `tier${drawnLines.filter((k) => k <= t).length - 1}` : "miss",
-          mode === "pro" ? (v === null ? "no five starters, not counted" : "five starters")
+          mode === "pro" ? (v === null ? none : own ? "a full five" : "five starters")
             : `${t >= 0 ? `paid ${shortPrize(lines[t]!)}` : "no prize"}${sub ? ", a sub came in" : ""}`)],
         tick: null, mark: sub ? "SUB" : dnp ? "DNP" : "", markTone: sub ? "sub" : "dnp",
       };

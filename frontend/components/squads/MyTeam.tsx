@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { REFRESH_HEADER } from "../../lib/refresh";
 import { eur, shortName, type Period, type Season } from "../../lib/squads";
 import {
-  asClub, baseOf, championPool, clubName, floorOf, homesOf, LABEL, LEAGUE, leaguePool, lastStarts, list, mergeTeams, ONE, oneMore, plural, POS, readableTeams,
-  replayOf, shapeOf, split, TEAM_LEAGUES, withNewcomers, type Base, type Home, type Pool, type Pooled, type PoolWire, type Pos, type Row, type SavedTeam, type TeamLeague,
+  asClub, baseOf, canBeClassic, championPool, clubName, floorOf, homesOf, LABEL, LEAGUE, leaguePool, lastStarts, list, mergeTeams, ONE, oneMore, plural, POS, readableTeams,
+  replayOf, shapeOf, split, scored, TEAM_LEAGUES, versusOf, withNewcomers, type Base, type Home, type Pool, type Pooled, type PoolWire, type Pos, type Row, type SavedTeam, type TeamLeague,
 } from "../../lib/squadTeam";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
@@ -63,7 +63,7 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
   const [league, setLeague] = useState(firstLeague);
   const [season, setSeason] = useState<Season>(firstLeague === "CH" ? "now" : firstSeason);
   const [mine, setMine] = useState(firstMine);
-  const [period, setPeriod] = useState<Period>(firstLeague === "CH" && played === "last" ? "5" : played);
+  const [period, setPeriod] = useState<Period>(firstLeague === "CH" && played === "last" ? "season" : played);
   const [open, setOpen] = useState(firstOpen);
   const [copying, setCopying] = useState(copy);
   const [undo, setUndo] = useState<{ label: string; team: SavedTeam } | null>(null);
@@ -124,7 +124,7 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
     const [home, when] = key.split(":");
     let answer: Got;
     try {
-      const res = await fetch(`/api/squads-pool/${home}${when === "start" ? "?season=start" : ""}`);
+      const res = await fetch(`/api/squads-pool/${home}?season=${when}`);
       answer = res.ok ? ((await res.json()) as PoolWire) : res.status === 404 ? "none" : "failed";
     } catch { answer = "failed"; }
     setGot((g) => ({ ...g, [key]: answer }));
@@ -154,35 +154,35 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
   const absent = homesOf(league).filter((h): h is Home => got[`${h}:now`] === "none");
 
   // ---- the team on the page ----
-  const cards = current?.cards;
+  const cards = current?.cards, pick = current?.classic;
   const team = useMemo(() => (pool && cards ? cards.flatMap((c) => pool.by.get(c.slug) ?? []) : []), [pool, cards]);
   const lost = pool && cards ? cards.filter((c) => !pool.by.has(c.slug)) : [];
-  const base = useMemo(() => (pool ? baseOf(team, pool, mine) : null), [team, pool, mine]);
+  const base = useMemo(() => (pool ? baseOf(team, pool, mine, pick) : null), [team, pool, mine, pick]);
   const rows = useMemo(() => live.map((t): Row | { t: SavedTeam; pool: null | undefined } => {
     const p = pools[t.league];
-    return p ? { t, pool: p, ...baseOf(t.cards.flatMap((c) => p.by.get(c.slug) ?? []), p, mine) } : { t, pool: p };
+    return p ? { t, pool: p, ...baseOf(t.cards.flatMap((c) => p.by.get(c.slug) ?? []), p, mine, t.classic) } : { t, pool: p };
   }), [live, pools, mine]);
 
   const change = (t: SavedTeam, next: Partial<SavedTeam>, label: string | null = null) => {
     put([{ ...t, ...next, at: Date.now() }]);
     setUndo(label ? { label, team: t } : null);
   };
-  const create = useCallback((l: TeamLeague, name: string, its: SavedTeam["cards"]) => {
+  const create = useCallback((l: TeamLeague, name: string, its: SavedTeam["cards"], classic?: SavedTeam["classic"]) => {
     const id = crypto.randomUUID();
-    put([{ id, league: l, name, cards: its, at: Date.now(), gone: false }]);
+    put([{ id, league: l, name, cards: its, classic, at: Date.now(), gone: false }]);
     setUndo(null); setOpen(id); setLeague(l); setChoosing(false);
-    if (l === "CH") { setSeason("now"); setPeriod((p) => (p === "last" ? "5" : p)); }
+    if (l === "CH") { setSeason("now"); setPeriod((p) => (p === "last" ? "season" : p)); }
   }, [put]);
   const toLeague = (l: TeamLeague) => {
     setLeague(l); setUndo(null);
-    if (l === "CH") { setSeason("now"); if (period === "last") setPeriod("5"); }
+    if (l === "CH") { setSeason("now"); if (period === "last") setPeriod("season"); }
   };
   const show = (t: SavedTeam) => {
     toLeague(t.league); setOpen(t.id);
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const drop = (t: SavedTeam) => change(t, { gone: true }, `Bring ${t.name || "the team"} back`);
-  const double = (t: SavedTeam) => create(t.league, `${t.name} copy`.slice(0, 60), t.cards);
+  const double = (t: SavedTeam) => create(t.league, `${t.name} copy`.slice(0, 60), t.cards, t.classic);
   const copied = useRef(false);
   useEffect(() => {
     if (!copying || !pool || copied.current) return;
@@ -197,13 +197,14 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
     const q = new URLSearchParams({ team: "mine", league });
     if (!mine) q.set("mine", "0");
     if (season === "start") q.set("season", "start");
-    if (period !== "5") q.set("played", period);
+    if (period !== "season") q.set("played", period);
     if (openId) q.set("open", openId);
     window.history.replaceState(null, "", `/squads?${q}`);
   }, [copying, league, mine, season, period, openId]);
 
   // ---- a tapped player ----
   const shape = shapeOf(league);
+  const find = useCallback((week: number) => setAdding({ lock: null, out: null, week }), []);
   const closeWho = useCallback(() => setWho(null), []), closeAdd = useCallback(() => setAdding(null), []);
   const gone = adding?.out ?? null;
   const take = (picks: Pooled[]) => {
@@ -212,6 +213,9 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
     change(current, { cards: gone ? current.cards.flatMap((c) => (c.slug === gone.slug ? fresh : [c])) : [...current.cards, ...fresh] }, gone ? `Bring ${shortName(gone.name)} back` : null);
     setAdding(null); setWho(null);
   };
+  const remove = (p: Pooled) => { if (current) change(current, { cards: current.cards.filter((c) => c.slug !== p.slug) }, `Bring ${shortName(p.name)} back`); };
+  /** Plays him as the team's one classic card, or in-season when he is it. */
+  const turn = (p: Pooled) => { if (current && base) change(current, { classic: base.w.classic === p ? null : p.slug }); };
   const actions = ((): SheetAction[] => {
     if (!who || !current || !base) return [];
     const his = inTeam(who), rest = current.cards.filter((c) => c.slug !== who.slug);
@@ -222,6 +226,7 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
       { label: "Replace him", go: () => { setWho(null); setAdding({ lock: who.pos, out: who, week: null }); } },
       ...(main && split([...others, who], shape).subs.includes(who) ? [{ label: "Make him a substitute", go: move([...rest, his]) }] : []),
       ...(main ? [] : [{ label: `Put him in the ${shape.word}`, go: move([his, ...rest]) }]),
+      ...(canBeClassic(who) ? [{ label: base.w.classic === who ? "Play his in-season card" : "Play his classic card", go: () => { turn(who); setWho(null); } }] : []),
       { label: "Remove", go: move(rest, `Bring ${shortName(who.name)} back`) },
     ];
   })();
@@ -231,7 +236,9 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
   } : null;
 
   const name = LEAGUE[league].name;
-  const bringBack = undo ? <button type="button" className="sq-undo" onClick={() => { put([{ ...undo.team, at: Date.now() }]); setLeague(undo.team.league); setOpen(undo.team.id); setUndo(null); }}>{undo.label}</button> : null;
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (undo && document.activeElement === document.body) undoRef.current?.focus({ preventScroll: true }); }, [undo]); // the button pressed left with its card
+  const bringBack = undo ? <button type="button" ref={undoRef} className="sq-undo" onClick={() => { put([{ ...undo.team, at: Date.now() }]); setLeague(undo.team.league); setOpen(undo.team.id); setUndo(null); }}>{undo.label}</button> : null;
   return (
     <div className="sq-page tb">
       <form className="sq-filters" aria-label="Filters" onSubmit={(e) => e.preventDefault()}>
@@ -247,7 +254,7 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
           <div className="sq-field">
             <span>Season</span>
             <SegmentedControl label="Season" value={season} options={[{ value: "now", label: "Now" }, { value: "start", label: "Start of season" }]}
-              onChange={(v) => { setSeason(v as Season); if (period === "last") setPeriod("5"); }} />
+              onChange={(v) => { setSeason(v as Season); if (period === "last") setPeriod("season"); }} />
           </div>
         )}
         <label className="sq-field">
@@ -277,22 +284,23 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
             <Hero t={current} pool={pool} base={base} mine={mine} absent={absent} onName={(v) => put([{ ...current, name: v, at: Date.now() }])}
               onCopy={() => double(current)} onDrop={() => drop(current)} onWho={setWho} />
             <section className="sq-card sq-team tb-team" aria-labelledby="tb-team-h">
-              <div className="sq-team-head"><h2 id="tb-team-h">The team</h2>{bringBack}</div>
+              <div className="sq-team-head"><h2 id="tb-team-h">The team</h2>{bringBack}
+                {pick === null || team.some((p) => p.slug === pick) ? <button type="button" className="sq-undo" onClick={() => change(current, { classic: undefined })}>Cheapest classic</button> : null}
+              </div>
               {lost.length ? (
                 <p className="tb-need">Not in {name}&apos;s list today: {list(lost.map((c) => c.name))}.{" "}
                   <button type="button" className="tb-link" onClick={() => change(current, { cards: current.cards.filter((c) => pool.by.has(c.slug)) }, "Bring them back")}>Take {lost.length === 1 ? "him" : "them"} out</button>
                 </p>
               ) : null}
-              <Shelves pool={pool} base={base} onWho={setWho} onAdd={(lock) => setAdding({ lock, out: null, week: null })} />
+              <Shelves pool={pool} base={base} onWho={setWho} onRemove={remove} onTurn={turn} onAdd={(lock) => setAdding({ lock, out: null, week: null })} />
             </section>
-            {team.length ? <Rounds pool={pool} base={base} mine={mine} period={period} onPeriod={setPeriod} last={period === "last" ? got[`${league}:start`] : undefined}
-              onFind={(week) => setAdding({ lock: null, out: null, week })} /> : null}
+            {team.length ? <Rounds pool={pool} base={base} mine={mine} period={period} onPeriod={setPeriod} last={period === "last" ? got[`${league}:start`] : undefined} onFind={find} /> : null}
           </>
         )}
 
       {live.length ? <MyTeamSaved rows={rows} current={current?.id ?? null} mine={mine} unsaved={unsaved} onRetry={() => void send()} onOpen={show} onCopy={double} onDrop={drop} /> : null}
 
-      <MyTeamAdd adding={pool && current ? adding : null} pool={pool ?? null} team={team} mine={mine} onWho={setWho} onTake={take} onClose={closeAdd} />
+      <MyTeamAdd adding={pool && current ? adding : null} pool={pool ?? null} team={team} pick={pick} mine={mine} onWho={setWho} onTake={take} onClose={closeAdd} />
       <SquadPlayerSheet player={sheet} actions={actions} onClose={closeWho} />
       <Choose open={choosing} at={league} pools={pools} onPick={(l) => create(l, "New team", [])} onClose={() => setChoosing(false)} />
     </div>
@@ -327,7 +335,7 @@ function Hero({ t, pool, base, mine, absent, onName, onCopy, onDrop, onWho }: {
         </div>
         {w.five ? (
           <dl className="sq-stats">
-            <div><dt>{shape.week}s with {shape.word} starters</dt><dd>{w.five} of {w.rounds}</dd></div>
+            <div><dt>{shape.week}s with a full {shape.word}</dt><dd>{w.five} of {w.rounds}</dd></div>
             <div><dt>points a {shape.week}</dt><dd>{Math.round(w.mean)}</dd></div>
             {floor === null ? null : <div><dt>over {Math.round(floor)}</dt><dd className={w.over * 2 >= w.rounds ? "good" : undefined}>{w.over} of {w.rounds}</dd></div>}
           </dl>
@@ -347,15 +355,27 @@ function Hero({ t, pool, base, mine, absent, onName, onCopy, onDrop, onWho }: {
 }
 
 /** The lineup by position with a place for each card it still lacks, and the substitutes under it. */
-function Shelves({ pool, base, onWho, onAdd }: { pool: Pool; base: Base; onWho: (p: Pooled) => void; onAdd: (lock: Pos | null) => void }) {
+function Shelves({ pool, base, onWho, onRemove, onTurn, onAdd }: { pool: Pool; base: Base; onWho: (p: Pooled) => void; onRemove: (p: Pooled) => void; onTurn: (p: Pooled) => void; onAdd: (lock: Pos | null) => void }) {
   const { split: s, w } = base, all = pool.rounds.map((_, i) => i);
   const club = useMemo(() => asClub(pool, base.team), [pool, base.team]);
   const priced = (p: Pooled) => ({ price: cardPrice(p, w.classic === p), yours: w.classic === p ? p.ownedClassic : p.owned });
+  const over = (p: Pooled) => {
+    const is = w.classic === p, name = shortName(p.name);
+    return (
+      <>
+        <button type="button" className="tb-x" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => onRemove(p)}><svg {...stroke} width="12" height="12" strokeWidth="2.6"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+        {canBeClassic(p) ? (
+          <button type="button" className="tb-kind" data-on={is ? "" : undefined} onClick={() => onTurn(p)}
+            aria-label={is ? `Classic: play ${name}'s in-season card` : `In-season: play ${name}'s classic card`} title={is ? "Play his in-season card" : `Play his classic card${p.ownedClassic ? ", yours" : `, ${eur(p.classic!)}`}`}>{is ? "Classic" : "In-season"}</button>
+        ) : p.cl ? <span className="sq-classic">Classic</span> : null}
+      </>
+    );
+  };
   const shelves = POS.map((pos) => {
     const cards = s.main.filter((p) => p.pos === pos), lack = Math.max(0, pool.shape[pos] - cards.length);
     return { pos, cards, lack, fr: cards.length + (lack || 0.32) };
   });
-  const stands = (p: Pooled) => w.weeks.filter((x, i) => x?.five.includes(p) && s.main.some((m) => m.played[i] !== "S")).length;
+  const stands = (p: Pooled) => w.weeks.filter((x, i) => x?.five.includes(p) && s.main.some((m) => !scored(m, i))).length;
   const times = (n: number) => (n === 0 ? "never needed so far" : `stands in ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`}`);
   return (
     <>
@@ -367,7 +387,7 @@ function Shelves({ pool, base, onWho, onAdd }: { pool: Pool; base: Base; onWho: 
               {cards.map((p) => (
                 <li key={p.slug}>
                   <SquadCard p={club.players[p.slug]!} crest={pool.clubs[p.club]!.crest} from={clubName(pool, p)} classic={p.cl || w.classic === p} {...priced(p)}
-                    role={p.sheet?.role ?? null} stats={p.sheet?.stats ?? []} weeks={all} onOpen={() => onWho(p)} />
+                    role={p.sheet?.role ?? null} stats={p.sheet?.stats ?? []} weeks={all} onOpen={() => onWho(p)} over={over(p)} />
                 </li>
               ))}
               {Array.from({ length: lack || 1 }, (_, k) => (
@@ -387,7 +407,7 @@ function Shelves({ pool, base, onWho, onAdd }: { pool: Pool; base: Base; onWho: 
               const n = stands(p);
               return (
                 <li key={p.slug}>
-                  <button type="button" className="sq-art" aria-haspopup="dialog" aria-label={p.name} onClick={() => onWho(p)}><CardArt src={p.art} name={p.name} /></button>
+                  <span className="tb-face"><button type="button" className="sq-art" aria-haspopup="dialog" aria-label={p.name} onClick={() => onWho(p)}><CardArt src={p.art} name={p.name} /></button>{over(p)}</span>
                   <div>
                     <span className="sq-id"><b className="sq-name">{shortName(p.name)}</b><span className="sq-role">{p.sheet?.role ?? p.pos}</span></span>
                     <span className="sq-from tb-from"><SorareImage src={pool.clubs[p.club]!.crest} width={16} height={16} /><span>{clubName(pool, p)}</span></span>
@@ -412,20 +432,19 @@ function Rounds({ pool, base, mine, period, onPeriod, last, onFind }: {
 }) {
   const { team, split: s, w } = base;
   const club = useMemo(() => asClub(pool, team), [pool, team]);
-  const before = useMemo(() => {
-    if (last === undefined) return undefined;
-    if (!isWire(last)) return null;
-    const then = leaguePool(last);
-    return asClub(then, team.flatMap((p) => then.by.get(p.slug) ?? []));
-  }, [last, team]);
+  const then = useMemo(() => (isWire(last) ? leaguePool(last) : null), [last]);
+  const before = useMemo(() => (last === undefined ? undefined : then && asClub(then, team.flatMap((p) => then.by.get(p.slug) ?? []))), [last, then, team]);
   const played = useMemo(() => replayOf(pool, base, mine), [pool, base, mine]);
   const own = useMemo(() => ({
     xs: played.xs, champion: pool.league === "CH" ? { classics: new Set(team.filter((p) => p.cl).map((p) => p.slug)), club: (slug: string) => pool.by.get(slug)?.club ?? -1, apart: pool.apart } : undefined,
   }), [played, pool, team]);
+  const who = useMemo(() => ({
+    word: pool.shape.word, has: (i: number) => !!w.weeks[i], find: s.full ? onFind : null, subs: new Set(s.subs.map((p) => p.slug)), noLast: pool.league === "CH",
+    versus: (slug: string, at: number | string) => versusOf(period === "last" && then ? then : pool, slug, at),
+  }), [pool, w, s, onFind, period, then]);
   return (
     <>
-      <WhoPlayed club={club} cards={[...s.main, ...s.subs].map((p) => p.slug)} period={period} onPeriod={onPeriod} last={before} start={pool.season === "start"}
-        own={{ word: pool.shape.word, has: (i) => !!w.weeks[i], find: s.full ? onFind : null, subs: new Set(s.subs.map((p) => p.slug)), noLast: pool.league === "CH" }} />
+      <WhoPlayed club={club} cards={[...s.main, ...s.subs].map((p) => p.slug)} period={period} onPeriod={onPeriod} last={before} start={pool.season === "start"} own={who} />
       {played.team || played.seven ? (
         <Replay key={`${pool.league}:${pool.season}`} data={{ team: "mine", captain: pool.captain, seasonBonus: pool.seasonBonus, board: pool.board, arenaLines: pool.lines }}
           club={club} team={played.team} seven={played.seven} initial={played.team ? "pro" : "arena"} mine={mine} own={own} />

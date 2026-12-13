@@ -3,14 +3,14 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { day, eur, oppCode, shortName } from "../../lib/squads";
 import {
-  baseOf, BINS, FINDS, flagsOf, gains, gainText, HOMES, LABEL, LEAGUE, list, matches, NO_FILTERS, ONE, plural, POS, priceRange, roleOf, sortPlayers, usedFilters,
+  baseOf, BINS, FINDS, flagsOf, gains, gapText, HOMES, LABEL, LEAGUE, list, matches, NO_FILTERS, ONE, plural, POS, priceRange, roleOf, sortPlayers, usedFilters,
   type Filters, type Find, type ClassicPick, type Pool, type Pooled, type Pos,
 } from "../../lib/squadTeam";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
 import SegmentedControl from "../SegmentedControl";
 import { CardBuy, cardPrice, CardStats, CardWeeks, OutPill } from "./SquadCard";
-import { useSheet } from "./SquadPlayerSheet";
+import { signed, useSheet } from "./SquadPlayerSheet";
 
 /** What is being looked for: one position or any, someone for `out`, someone with a score in round `week`. */
 export type Adding = { lock: Pos | null; out: Pooled | null; week: number | null };
@@ -59,8 +59,8 @@ function Finder({ adding: { lock, out, week }, pool, team, pick, mine, onWho, on
   const used = usedFilters(f), all = pool.rounds.map((_, i) => i), names = pool.rounds.map((r) => r.name), clear = () => { setF(NO_FILTERS); setPage(0); };
   const title = out ? `Someone for ${shortName(out.name)}` : lock ? `Add a ${ONE[lock]}` : "Add a player";
   const says = (p: Pooled) => (sort === "next"
-    ? { text: `next ${pool.clubs[p.club]!.run.slice(0, 3).map((g) => oppCode(g.opponent)).join(", ") || "none yet"}`, good: false }
-    : gainText(p, rate.get(p)!, base, shape));
+    ? `next ${pool.clubs[p.club]!.run.slice(0, 3).map((g) => oppCode(g.opponent)).join(", ") || "none yet"}`
+    : gapText(rate.get(p)!, base));
   const clubs = pool.clubs.map((c, i) => ({ c, i })).filter(({ c, i }) => !ch || c.home === f.home || f.clubs.includes(i)).sort((a, z) => a.c.name.localeCompare(z.c.name));
   return (
     <div className="tb-ad">
@@ -156,7 +156,9 @@ function Finder({ adding: { lock, out, week }, pool, team, pick, mine, onWho, on
                     <CardBuy price={cardPrice(p, false)} yours={p.owned} avg={p.avg} />
                     <CardStats of={p.sheet} />
                     <CardWeeks p={p} weeks={all} starts={p.starts} names={names} hot={gaps.length ? hot : undefined} />
-                    <span className="tb-line" data-good={line.good ? "" : undefined}>{line.text}</span>
+                    <span className="tb-line" title="All-around a start, this season and last">
+                      <b>{p.sheet?.aa != null ? signed(p.sheet.aa) : "-"}</b> AA a game{line ? <em data-good={sort === "next" ? undefined : ""}>{line}</em> : null}
+                    </span>
                   </li>
                 );
               })}

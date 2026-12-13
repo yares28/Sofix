@@ -935,8 +935,8 @@ before kickoff (a pick who does not play scores 0) is in the replay.
   Prices are the lowest listed at the last full refresh, several times a day (read model `prices_now`; Serie A's once a night), and Sorare's market value only when no card is listed ("est."). "What one more card buys" draws the best single card to add at each price; tap a point for the player.
 - **Add a player:** an empty place searches that position, the last one any position. Filters: name, club, league (Champion), price,
   average, share of games started, role, started his last 3, your cards, on sale now, no injury or ban, in-season card (Champion), no
-  European games, under 23. "Best for this team" puts first whoever adds most points a gameweek, and each player says how many of your gaps he
-  fills. Choose several, then add them together; the foot shows the price and coverage with them.
+  European games, under 23. "Best for this team" puts first whoever adds most points a gameweek. Each player shows his average AA
+  (all-around) a start this season and last, "-" with no such record, and how many of a whole team's gaps he fills. Choose several, then add them together; the foot shows the price and coverage with them.
   Right-click someone (hold on a phone), or tap his name, for his stats in short.
 - **Who played** opens on this season. Each gameweek names who the clubs met, home at the left: "v crest" at home, "crest v" away. A score
   counts whether he started or came off the bench, here, in the price curve and in the replay (the other Squads pages count starters).

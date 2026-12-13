@@ -11,7 +11,7 @@ import SorareImage from "../play/SorareImage";
 import FixtureRun from "./FixtureRun";
 
 const band = (n: number): CSSProperties => ({ background: scoreColour(n).fill, color: scoreColour(n).ink });
-const signed = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}`;
+export const signed = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}`;
 
 export function Hex({ value, className = "", label }: { value: number; className?: string; label?: string }) {
   return <span className={`pd-hx ${className}`} style={band(value)} aria-label={label}>{Math.round(value)}</span>;

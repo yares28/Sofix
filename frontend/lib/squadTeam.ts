@@ -464,15 +464,10 @@ export function sortPlayers(hits: Pooled[], by: Find, pool: Pool, base: Base, ra
   return [...hits].sort(order[by]);
 }
 
-/** What he does for the team, in a few words: "fills 3 of 5 gaps", "adds 12 a gameweek". */
-export function gainText(p: Pooled, g: Gain, base: Base, shape: Shape): { text: string; good: boolean } {
+/** How many of a whole team's gaps he fills, in a few words; null when none. */
+export function gapText(g: Gain, base: Base): string | null {
   const gaps = base.w.gaps.length;
-  if (!base.split.full) {
-    const starts = base.split.missing.includes(p.pos) || split([...base.team, p], shape).main.includes(p);
-    return { text: starts ? `${Math.round(g.brings)} a ${shape.week}` : "a substitute", good: false };
-  }
-  if (g.fills) return { text: gaps === 1 ? "fills your gap" : `fills ${g.fills} of ${gaps} gaps`, good: true };
-  return { text: g.gain >= 0.5 ? `adds ${Math.round(g.gain)} a ${shape.week}` : "adds nothing yet", good: false };
+  return !base.split.full || !g.fills ? null : gaps === 1 ? "fills your gap" : `fills ${g.fills} of ${gaps} gaps`;
 }
 const priceStep = (i: number) => (EDGE[i]! % 1 ? `€${EDGE[i]!.toFixed(2)}` : `€${EDGE[i]}`);
 export const priceRange = (lo: number, hi: number) =>

@@ -54,7 +54,7 @@ input.tb-name:hover { background: var(--hover); }
 .tb-bench .tb-slot { display: block; } .tb-bench .tb-empty { height: 136px; align-content: center; gap: 6px; }
 .tb-from { display: flex; align-items: center; gap: 5px; margin-top: -4px; }
 .tb-from img { flex: none; object-fit: contain; } .tb-from span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-line { font-size: 12px; font-weight: 600; color: var(--ink-2); } .tb-line[data-good] { color: var(--sq-good); }
+.tb-line { font-size: 12px; font-weight: 600; color: var(--ink-2); } .tb-line b { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; } .tb-line em { display: block; font-style: normal; } .tb-line[data-good], .tb-line em[data-good] { color: var(--sq-good); }
 
 /* ---- Who played and the replay, for this team ---- */
 .tb-vs { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 18px; margin-top: 3px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1; color: var(--ink-2); }

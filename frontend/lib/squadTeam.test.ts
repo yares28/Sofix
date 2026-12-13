@@ -3,7 +3,7 @@ import fixture from "../e2e/fixtures/squads-response.json";
 import { customTeam, readable, type SquadPlayer } from "./squads";
 import { proLineup } from "./squadLineup";
 import {
-  baseOf, championPool, cost, gains, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, repriced, roundKey, sevenOf, sortPlayers, split, versusOf, weigh,
+  baseOf, championPool, cost, gains, gapText, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, repriced, roundKey, sevenOf, sortPlayers, split, versusOf, weigh,
   type Pooled, type PoolWire, type SavedTeam,
 } from "./squadTeam";
 
@@ -128,6 +128,8 @@ describe("finding a player", () => {
     const base = baseOf(team, tiny, true), rate = gains(tiny, base, [star, fills], true);
     expect(sortPlayers([star, fills], "fit", tiny, base, rate, true)[0]).toBe(fills);
     expect(rate.get(fills)!.fills).toBe(1);
+    expect(gapText(rate.get(fills)!, base)).toBe("fills your gap");
+    expect(gapText(rate.get(star)!, base)).toBeNull(); // says nothing of who fills none
   });
 });
 

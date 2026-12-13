@@ -98,7 +98,7 @@ export function poolOf(
         slug, club, name: p.name, pos: p.pos, eur: p.eur, owned: p.owned, art: p.art, listed: p.listed, classic: p.classic, ownedClassic: p.ownedClassic,
         out: p.out, played: on(p.played, "x").join(""), scores: on(p.scores, 0), mins: on(p.mins, 0),
         xs: p.xs?.some((v) => v !== null) ? on<number | null>(p.xs, null) : null, eu: c.europe.length ? p.eu : null,
-        sheet: s && { role: s.role, age: s.age, nation: s.nation, form: s.form, aa: s.aa, group: s.group, of: s.of, stats: s.stats, best: s.best, weak: s.weak, roles: s.roles, positions: s.positions },
+        sheet: s && { role: s.role, age: s.age, nation: s.nation, form: s.form, aa: s.aa, group: s.group, of: s.of, best: s.best, weak: s.weak, roles: s.roles, positions: s.positions },
       });
     }
   });

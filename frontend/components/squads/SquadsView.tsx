@@ -362,6 +362,8 @@ function weeksOf(club: SquadClub): number[][] {
     ? [...new Set(club.rounds)].map((r) => club.rounds!.flatMap((x, i) => (x === r ? [i] : [])))
     : club.games.map((_, i) => [i]);
 }
+/** A game in a few words: "v Getafe", "at Getafe". */
+const met = (club: SquadClub, i: number) => { const g = club.games[i]!; return `${g.home ? "v" : "at"} ${g.opponent}`; };
 const hisGame = (p: SquadPlayer, w: number[]) => w.find((j) => p.played[j] !== "x") ?? w[0]!;
 
 function Team({ club, cards, seven, classic, swap, people }: {
@@ -393,7 +395,7 @@ function Team({ club, cards, seven, classic, swap, people }: {
                     data-open={open === slug || swap?.at === slug ? "" : undefined}>
                     <SquadCard p={p} crest={club.clubs || p.crest ? p.crest ?? crestOf(club, p) : undefined} from={p.from ? (p.crest ? p.from : `from ${p.from}`) : null}
                       classic={isClassic} yours={isClassic ? p.ownedClassic : p.owned} price={cardPrice(p, isClassic)} role={r ?? sum?.role ?? null}
-                      stats={sum?.stats ?? []} weeks={weeks.map((w) => hisGame(p, w))} onOpen={() => setOpen(slug)} />
+                      sheet={sum ?? null} weeks={weeks.map((w) => hisGame(p, w))} names={weeks.map((w) => met(club, hisGame(p, w)))} onOpen={() => setOpen(slug)} />
                   </li>
                 );
               })}

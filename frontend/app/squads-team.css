@@ -125,7 +125,7 @@ input.tb-name:hover { background: var(--hover); }
 .tb-tick { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(255,255,255,.35); color: #fff; opacity: 0; transition: opacity .18s; } .tb-tick svg { box-sizing: border-box; width: 42px; height: 42px; padding: 9px; border-radius: 50%; background: #1a7a4e; transform: scale(.7); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
 .tb-grid li[data-on] .tb-tick { opacity: 1; } .tb-grid li[data-on] .tb-tick svg { transform: none; } .tb-grid li[data-on] .sq-art { box-shadow: 0 0 0 3px var(--sq-good), 0 10px 22px -12px rgba(30,40,80,.45); }
 .tb-who { width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .tb-who:hover .sq-name { text-decoration: underline; text-underline-offset: 3px; }
-.tb-grid .sq-weeks { height: 12px; align-items: end; } .sq-weeks i[data-hot="1"] { height: 12px; } .sq-weeks i[data-hot="0"] { opacity: .45; }
+.tb-grid .sq-weeks { height: 36px; } .sq-weeks i[data-hot="0"] { opacity: .4; }
 .tb-none { display: grid; justify-items: center; gap: 14px; padding: 120px 0; font-size: 17px; }
 .tb-ad-foot { display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 12px 30px; border-top: 1px solid var(--line); background: var(--surface); }
 .tb-picked { display: inline-flex; gap: 6px; } .tb-picked button { position: relative; width: 31px; aspect-ratio: 771 / 1248; padding: 0; border: 0; border-radius: 5px; overflow: hidden; cursor: pointer; background: var(--hover); } .tb-picked button:hover { opacity: .6; }

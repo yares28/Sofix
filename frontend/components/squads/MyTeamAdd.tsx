@@ -56,7 +56,7 @@ function Finder({ adding: { lock, out, week }, pool, team, pick, mine, onWho, on
 
   const grown = useMemo(() => baseOf(out ? team.flatMap((p) => (p === out ? picks : [p])) : [...team, ...picks], pool, mine, pick), [team, out, picks, pool, mine, pick]);
   const gaps = base.split.full ? base.w.gaps : [], hot = new Set(gaps), weeks = [...new Set([...gaps, ...f.weeks])].sort((a, z) => a - z);
-  const used = usedFilters(f), all = pool.rounds.map((_, i) => i), clear = () => { setF(NO_FILTERS); setPage(0); };
+  const used = usedFilters(f), all = pool.rounds.map((_, i) => i), names = pool.rounds.map((r) => r.name), clear = () => { setF(NO_FILTERS); setPage(0); };
   const title = out ? `Someone for ${shortName(out.name)}` : lock ? `Add a ${ONE[lock]}` : "Add a player";
   const says = (p: Pooled) => (sort === "next"
     ? { text: `next ${pool.clubs[p.club]!.run.slice(0, 3).map((g) => oppCode(g.opponent)).join(", ") || "none yet"}`, good: false }
@@ -154,8 +154,8 @@ function Finder({ adding: { lock, out, week }, pool, team, pick, mine, onWho, on
                     </button>
                     <button type="button" className="sq-id tb-who" aria-haspopup="dialog" aria-label={`${p.name}: his games and stats`} onClick={() => onWho(p)}><b className="sq-name">{shortName(p.name)}</b><span className="sq-role">{roleOf(p)}</span></button>
                     <CardBuy price={cardPrice(p, false)} yours={p.owned} avg={p.avg} />
-                    <CardStats stats={p.sheet?.stats ?? []} />
-                    <CardWeeks p={p} weeks={all} starts={p.starts} hot={gaps.length ? hot : undefined} />
+                    <CardStats of={p.sheet} />
+                    <CardWeeks p={p} weeks={all} starts={p.starts} names={names} hot={gaps.length ? hot : undefined} />
                     <span className="tb-line" data-good={line.good ? "" : undefined}>{line.text}</span>
                   </li>
                 );

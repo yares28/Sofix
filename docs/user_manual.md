@@ -951,9 +951,9 @@ before kickoff (a pick who does not play scores 0) is in the replay.
   `app.jobs.serie_a`, for Champion alone.
 
 Squads also shows each club's next 6 league games in the fixture grid's colours. Under each card (owner, 10 Dec 2026): his
-role, price, average a start, his position's two stats (keepers saves and clean sheets, defenders clearances and duels won,
-midfielders chances created and duels won, forwards goals and shots on target) ranked among every league's players of his
-position, and a bar a gameweek with "started N of 12". Tap a card for his player page in short (form, last 10 starts, best
+role, price, average a start, the three stats he ranks highest in among every league's players of his position (13 Dec 2026),
+and a bar chart of his gameweeks: as tall as his score, outlined off the bench, a stub when he did not play (hover a bar for
+the week and score), with "started N of 12". Tap a card for his player page in short (form, last 10 starts, best
 and worst stats, roles, card positions); its "Swap him" lists the players who could take his place, with what each does to
 the score a game and the price; tap one to swap it in, and "Back to the best team" to undo. Every total counts Sorare's 5% in-season bonus (not on the classic card) and Pro's step clock: a step must be cleared
 in its matchday, in four lineups, unless it was started after a clear in that matchday.

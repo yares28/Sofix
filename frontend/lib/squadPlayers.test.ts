@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summaryOf } from "./squadPlayers";
+import { cardStats, summaryOf } from "./squadPlayers";
 import type { Sheet, Sheets } from "./playerSheet";
 import type { DeskEntry, Roles } from "./playerDesk";
 
@@ -19,11 +19,12 @@ const DESK: DeskEntry = {
 
 describe("summaryOf", () => {
   const s = summaryOf("me", SHEETS, DESK, ROLES)!;
-  it("ranks his position's two card stats among his position", () => {
-    expect(s.stats).toEqual([
-      { name: "Goals", value: "0.50", rank: 2, tone: "mid" },
-      { name: "Shots on target", value: "1.6", rank: 2, tone: "mid" },
-    ]);
+  it("puts his three best ranked stats on his card, best first, a stat where fewer is better named by what it counts", () => {
+    const at = (name: string, rank: number) => ({ name, value: "1.0", rank, tone: "top" as const });
+    expect(cardStats({ best: [at("Goals", 2), at("Fewest duels lost", 5), at("Blocks", 9), at("Assists", 12)] }).map((r) => [r.name, r.rank]))
+      .toEqual([["goals", 2], ["duels lost", 5], ["blocks", 9]]);
+    expect(cardStats(s).map((r) => r.rank)).toEqual([...s.best].map((r) => r.rank).sort((a, b) => a - b).slice(0, 3));
+    expect(cardStats(null)).toEqual([]);
     expect(s.group).toBe("forwards");
     expect(s.of).toBe(4);
   });

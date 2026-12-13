@@ -203,6 +203,11 @@ test("a tapped card opens its player's summary: his page one tap away, closed wi
   const card = page.getByRole("region", { name: "The team" }).locator("li").filter({ has: page.getByRole("button", { name: p.name, exact: true }) });
   await expect(card.locator(".sq-started")).toHaveText(new RegExp(`^started \\d+ of ${celta.games.length}$`));
   await expect(card.locator(".sq-weeks i")).toHaveCount(celta.games.length);
+  // a bar chart: each bar as tall as his score that gameweek
+  const at = [...p.played].findIndex((how) => how === "S"), bars = await card.locator(".sq-weeks").evaluate((el, i) =>
+    [parseFloat(getComputedStyle(el.children[i]!, "::before").height), el.clientHeight], at);
+  expect(bars[0]! / bars[1]!).toBeCloseTo(p.scores[at]! / 100, 1);
+  await expect(card.locator(".sq-weeks i").nth(at)).toHaveAttribute("title", new RegExp(`: ${Math.round(p.scores[at]!)}$`));
   await card.getByRole("button", { name: p.name, exact: true }).click();
   const sheet = page.getByRole("dialog", { name: p.name });
   await expect(sheet).toBeVisible();

@@ -356,7 +356,7 @@ function Hero({ t, pool, base, mine, absent, onName, onCopy, onDrop, onWho }: {
 
 /** The lineup by position with a place for each card it still lacks, and the substitutes under it. */
 function Shelves({ pool, base, onWho, onRemove, onTurn, onAdd }: { pool: Pool; base: Base; onWho: (p: Pooled) => void; onRemove: (p: Pooled) => void; onTurn: (p: Pooled) => void; onAdd: (lock: Pos | null) => void }) {
-  const { split: s, w } = base, all = pool.rounds.map((_, i) => i);
+  const { split: s, w } = base, all = pool.rounds.map((_, i) => i), names = pool.rounds.map((r) => r.name);
   const club = useMemo(() => asClub(pool, base.team), [pool, base.team]);
   const priced = (p: Pooled) => ({ price: cardPrice(p, w.classic === p), yours: w.classic === p ? p.ownedClassic : p.owned });
   const over = (p: Pooled) => {
@@ -387,7 +387,7 @@ function Shelves({ pool, base, onWho, onRemove, onTurn, onAdd }: { pool: Pool; b
               {cards.map((p) => (
                 <li key={p.slug}>
                   <SquadCard p={club.players[p.slug]!} crest={pool.clubs[p.club]!.crest} from={clubName(pool, p)} classic={p.cl || w.classic === p} {...priced(p)}
-                    role={p.sheet?.role ?? null} stats={p.sheet?.stats ?? []} weeks={all} onOpen={() => onWho(p)} over={over(p)} />
+                    role={p.sheet?.role ?? null} sheet={p.sheet} weeks={all} names={names} onOpen={() => onWho(p)} over={over(p)} />
                 </li>
               ))}
               {Array.from({ length: lack || 1 }, (_, k) => (
@@ -412,7 +412,7 @@ function Shelves({ pool, base, onWho, onRemove, onTurn, onAdd }: { pool: Pool; b
                     <span className="sq-id"><b className="sq-name">{shortName(p.name)}</b><span className="sq-role">{p.sheet?.role ?? p.pos}</span></span>
                     <span className="sq-from tb-from"><SorareImage src={pool.clubs[p.club]!.crest} width={16} height={16} /><span>{clubName(pool, p)}</span></span>
                     <CardBuy {...priced(p)} avg={p.avg} />
-                    <CardWeeks p={p} weeks={all} starts={p.starts} />
+                    <CardWeeks p={p} weeks={all} starts={p.starts} names={names} />
                     <span className="tb-line" data-good={n ? "" : undefined}>{times(n)}</span>
                   </div>
                 </li>
@@ -498,7 +498,7 @@ function Waiting({ league, name }: { league: TeamLeague; name: string }) {
           {POS.map((pos) => (
             <div key={pos} className="sq-shelf">
               <h3>{LABEL[pos]}</h3>
-              <ul>{Array.from({ length: shape[pos] }, (_, k) => <li key={k}><span className="sq-art skeleton" />{line("70%", 18)}{line("50%", 14)}{line("100%", 33)}{line("100%", 52)}{line("100%", 6)}{line("60%", 14)}</li>)}</ul>
+              <ul>{Array.from({ length: shape[pos] }, (_, k) => <li key={k}><span className="sq-art skeleton" />{line("70%", 18)}{line("50%", 14)}{line("100%", 33)}{line("100%", 76)}{line("100%", 44)}{line("60%", 14)}</li>)}</ul>
             </div>
           ))}
         </div>

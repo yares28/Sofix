@@ -2838,10 +2838,10 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-13",
-        "note": "savedTeam gained the optional classic choice; route and merge unchanged",
+        "note": "The pool no longer sends his position's two stats; the saved teams' shape and rules are unchanged.",
         "files": {
           "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
-          "frontend/lib/squadTeam.ts": "1b5b11c3b5b78c35b53afdc8cc9a85733f4ad10ca7de49cbb3e120495304d57c",
+          "frontend/lib/squadTeam.ts": "f11112e14b6dc799a66d3d287739f1a15f353cb48908d711e0329741e8ab4407",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/squad-teams/route.test.ts": "46fbce94299033e36bd624f0d267f2bb0acc316a6dde765560f1ecde9c44c55c"
         }

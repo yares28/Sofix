@@ -177,7 +177,7 @@
 .sq-own { position: absolute; top: 7px; left: 7px; z-index: 2; padding: 3px 7px; border-radius: 999px; background: rgba(26,122,78,.95); color: #fff; font-size: 11px; font-weight: 700; }
 .sq-classic { position: absolute; right: 7px; bottom: 7px; z-index: 2; padding: 3px 7px; border-radius: 999px; background: rgba(17,20,32,.82); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; backdrop-filter: blur(4px); }
 .sq-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* under each card: role, price and his average a start, two stats of his position ranked, a bar a gameweek */
+/* under each card: role, price and his average a start, his three best stats ranked, a bar a gameweek */
 .sq-shelf li { gap: 10px; container: sq-card / inline-size; }
 button.sq-art { width: 100%; padding: 0; border: 0; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; }
 button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -198,9 +198,11 @@ button.sq-art:focus-visible { outline: 2px solid var(--accent); outline-offset: 
 .sq-rk { font-style: normal; font-size: 11px; font-weight: 750; padding: 1px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; background: var(--hover); color: var(--ink-2); white-space: nowrap; }
 .sq-rk[data-tone="top"] { background: color-mix(in srgb, var(--sq-good) 9%, transparent); color: color-mix(in srgb, var(--sq-good) 88%, var(--ink)); }
 .sq-rk[data-tone="low"] { background: color-mix(in srgb, var(--sq-bad) 8%, transparent); color: color-mix(in srgb, var(--sq-bad) 88%, var(--ink)); }
-.sq-weeks { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 3px; }
-.sq-weeks i { height: 6px; border-radius: 2px; background: var(--line); }
-.sq-weeks i[data-on] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.sq-weeks { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); column-gap: min(3px, calc(40% / var(--w))); height: 44px; border-bottom: 1px solid var(--line); }
+.sq-weeks i { display: grid; align-items: end; min-width: 0; }
+.sq-weeks i::before { content: ""; box-sizing: border-box; height: var(--h, 3px); min-height: 3px; border-radius: 2px 2px 0 0; background: var(--c, var(--line)); transition: opacity .2s; }
+.sq-weeks i[data-on]::before { border: 1.5px solid var(--c); border-bottom: 0; background: transparent; }
+.sq-weeks:hover i:not(:hover)::before { opacity: .45; }
 .sq-started { margin-top: -4px; font-size: 11px; color: var(--ink-2); }
 /* Sorare's open injury or ban: the player stays in the pick, marked (owner, 10 Dec 2026) */
 .sq-out { position: absolute; top: 7px; left: 7px; z-index: 3; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 3px; border-radius: 999px; background: #c8322d; color: #fff; font-size: 11px; font-weight: 750; box-shadow: 0 4px 10px -4px rgba(0,0,0,.45); }

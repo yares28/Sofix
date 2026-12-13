@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { scoreColour } from "../../lib/cards";
 import { eur, outText, shortName, type Out, type SquadPlayer } from "../../lib/squads";
-import type { StatRank } from "../../lib/squadPlayers";
+import { cardStats, type SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
 import { Hex, RankChip } from "./SquadPlayerSheet";
@@ -31,31 +31,37 @@ export function CardBuy({ price, yours, avg }: { price: CardPrice; yours: boolea
   );
 }
 
-/** The two stats his position is judged on, ranked. */
-export function CardStats({ stats }: { stats: StatRank[] }) {
+/** The three stats he ranks highest in. */
+export function CardStats({ of }: { of: Pick<SquadPlayerSummary, "best"> | null }) {
+  const stats = cardStats(of);
   return stats.length ? (
     <span className="sq-pos-stats">
-      {stats.map((st) => <span key={st.name} className="sq-pos-stat"><b>{st.value}</b><span>{st.name.toLowerCase()}</span><RankChip r={st} /></span>)}
+      {stats.map((st) => <span key={st.name} className="sq-pos-stat"><b>{st.value}</b><span title={st.name}>{st.name}</span><RankChip r={st} /></span>)}
     </span>
   ) : null;
 }
 
-/** A bar a gameweek in his score's colour, outlined when he came on; `hot` marks the weeks a team is looking for a starter in. */
-export function CardWeeks({ p, weeks, starts, hot }: { p: Pick<SquadPlayer, "played" | "scores">; weeks: number[]; starts: number; hot?: Set<number> }) {
+/** A bar a gameweek, as tall as his score and in its colour, outlined when he came on, a stub when he did not play; `names` says each
+ *  week on hover, `hot` keeps the weeks a team is looking for a starter in bright. */
+export function CardWeeks({ p, weeks, starts, names, hot }: { p: Pick<SquadPlayer, "played" | "scores">; weeks: number[]; starts: number; names: string[]; hot?: Set<number> }) {
+  const bars = weeks.map((i, k) => {
+    const how = p.played[i], score = how === "S" || how === "B" ? Math.round(p.scores[i] ?? 0) : null;
+    return { i, how, score, said: `${names[k]}: ${score === null ? "did not play" : how === "B" ? `${score}, off the bench` : score}` };
+  });
   return (
-    <span className="sq-weeks" style={{ "--w": weeks.length } as CSSProperties} role="img" aria-label={`Started ${starts} of ${weeks.length} gameweeks`}>
-      {weeks.map((i, k) => (
-        <i key={k} data-on={p.played[i] === "B" ? "" : undefined} data-hot={hot ? (hot.has(i) ? "1" : "0") : undefined}
-          style={p.played[i] === "S" ? { background: scoreColour(p.scores[i] ?? 0).fill } : undefined} />
+    <span className="sq-weeks" style={{ "--w": weeks.length } as CSSProperties} role="img" aria-label={`Started ${starts} of ${weeks.length} gameweeks. ${bars.map((b) => b.said).join("; ")}`}>
+      {bars.map((b, k) => (
+        <i key={k} title={b.said} data-on={b.how === "B" ? "" : undefined} data-hot={hot ? (hot.has(b.i) ? "1" : "0") : undefined}
+          style={b.score === null ? undefined : { "--h": `${Math.min(100, Math.max(0, b.score))}%`, "--c": scoreColour(b.score).fill } as CSSProperties} />
       ))}
     </span>
   );
 }
 
-/** A card of a Squads team: its art, his role, price and average a start, his position's two stats and a bar a gameweek. */
-export default function SquadCard({ p, crest, from, classic, yours, price, role, stats, weeks, onOpen, over }: {
+/** A card of a Squads team: its art, his role, price and average a start, his three best stats and a bar a gameweek. */
+export default function SquadCard({ p, crest, from, classic, yours, price, role, sheet, weeks, names, onOpen, over }: {
   p: SquadPlayer; /** undefined: a one-club team needs no badge */ crest: string | null | undefined; from: string | null; classic: boolean; yours: boolean;
-  price: CardPrice; role: string | null; stats: StatRank[]; weeks: number[]; onOpen: () => void;
+  price: CardPrice; role: string | null; sheet: Pick<SquadPlayerSummary, "best"> | null; weeks: number[]; /** each week in words */ names: string[]; onOpen: () => void;
   /** My team: buttons laid over the art, which say what kind of card it is; the crest then stands beside the club's name */ over?: ReactNode;
 }) {
   const on = weeks.filter((i) => p.played[i] === "S"), out = p.out ?? null; // a cached club from before 10 Dec has no `out`
@@ -78,8 +84,8 @@ export default function SquadCard({ p, crest, from, classic, yours, price, role,
       </span>
       {!from ? null : over ? <span className="sq-from tb-from">{crest ? <SorareImage src={crest} width={16} height={16} /> : null}<span>{from}</span></span> : <span className="sq-from">{from}</span>}
       <CardBuy price={price} yours={yours} avg={avg} />
-      <CardStats stats={stats} />
-      <CardWeeks p={p} weeks={weeks} starts={on.length} />
+      <CardStats of={sheet} />
+      <CardWeeks p={p} weeks={weeks} starts={on.length} names={names} />
       <small className="sq-started">started {on.length} of {weeks.length}</small>
       {out ? <small className="sq-out-line">{outText(out)}</small> : null}
     </>

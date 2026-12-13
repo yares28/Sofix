@@ -3,7 +3,7 @@ import fixture from "../e2e/fixtures/squads-response.json";
 import { customTeam, readable, type SquadPlayer } from "./squads";
 import { proLineup } from "./squadLineup";
 import {
-  baseOf, championPool, cost, gains, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, roundKey, sevenOf, sortPlayers, split, weigh,
+  baseOf, championPool, cost, gains, leaguePool, matches, mergeTeams, NO_FILTERS, poolOf, repriced, roundKey, sevenOf, sortPlayers, split, weigh,
   type Pooled, type PoolWire, type SavedTeam,
 } from "./squadTeam";
 
@@ -119,4 +119,12 @@ it("merges two devices' teams by the last change, a deletion included", () => {
   const t = (id: string, at: number, over: Partial<SavedTeam> = {}): SavedTeam => ({ id, league: "LALIGA", name: id, cards: [], at, gone: false, ...over });
   const out = mergeTeams([t("a", 5), t("b", 1)], [t("a", 3, { name: "old" }), t("b", 9, { gone: true }), t("c", 2)]);
   expect(out.map((x) => [x.id, x.name, x.gone])).toEqual([["b", "b", true], ["a", "a", false], ["c", "c", false]]);
+});
+
+it("takes the last refresh's prices: the lowest listed, the market value only with none listed", () => {
+  const [a, b, c] = wire.players as [PoolWire["players"][number], PoolWire["players"][number], PoolWire["players"][number]];
+  const out = repriced(wire, { [a.slug]: [2.1, 9, 1.4], [b.slug]: [null, 7, null] }).players;
+  expect(out[0]).toMatchObject({ eur: 2.1, listed: true, classic: 1.4 });
+  expect(out[1]).toMatchObject({ eur: 7, listed: false, classic: null });
+  expect(out[2]).toBe(c); // not in the answer: the day's price stays
 });

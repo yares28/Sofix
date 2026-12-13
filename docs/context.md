@@ -683,6 +683,7 @@ This maps inspected block families, not every dynamic key in the repository. Wri
 | plan_watch | backend/app/jobs/sorare.py | frontend/app/api/ext/chances/route.ts | News-trigger comparison, not an entered lineup |
 | play_rewards:, play_reward_state:, play_reward_clock | backend/app/sorare/play_rewards.py | Play reward loader; receipt job state | Exact GW, retry and correction lifecycle |
 | sorare_settings | frontend/app/api/settings/route.ts | backend/app/jobs/sorare.py | Owner settings save then optional refresh dispatch |
+| prices_now | backend/app/jobs/sorare.py (every full refresh) | frontend/lib/squadPoolData.ts loadSquadPool | My team's prices between two daily Squads blocks |
 | squad_teams | frontend/app/api/squad-teams/route.ts | frontend/lib/squadPoolData.ts loadSavedTeams | My team's saved teams, merged by each team's last change |
 | extension | frontend/app/api/ext/checkin/route.ts | Control and check-in news comparison | Changed public account/version/seen state; no session credentials |
 | sorare_chances: | frontend/lib/sorareChances.ts saveChances | Same module loadSavedChances; Arcade | Per-game captured chance rows and expiry |
@@ -989,14 +990,14 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-12",
-        "note": "prices only: each player's eur is his lowest listed price (est when none), read before the squads are kept; no selection, chance or forecast rule changed",
+        "date": "2026-12-13",
+        "note": "Publishes prices_now and gives Squads' crest lookup its own connection; plan selection untouched",
         "files": {
           "backend/app/sorare/publish.py": "58a0689b6b86874f3d82505be7385d91e8efe5a16581eb2b280e9dc06dfca8d2",
           "backend/app/sorare/planner.py": "cf8e498485e641cbe8c433681a1c9d6d1eece4ed78a0d566430cb89ff5c9231b",
           "backend/app/sorare/rules.py": "a7da802c305a4ba3ade8fe7ccaf8720a9f7c5f4708eeb12752a74a7be670d0a2",
           "backend/app/sorare/pro.py": "bb46a8871a96b96d7f13d515133e5891a363bf9136754918ab6f28048f6847e0",
-          "backend/app/jobs/sorare.py": "776aa143d7ae18fbd5358c2126e68436ccf98442cb9fbe381c4aa75768f72582",
+          "backend/app/jobs/sorare.py": "b63d2a2400844625ea9cebb98afceff4a50b0c7e214cdc0524f02796183b035d",
           "backend/tests/test_sorare_planner.py": "fce9fe3388edbf3c9c43b538ca501d832123964960b67dea1d0bb59101d0e398",
           "backend/tests/test_sorare_publish.py": "f361c994606d7ff65204d2f4c814ed469501eea99b7d2581bbe226163e3d9d2b"
         }
@@ -2796,10 +2797,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "tests": [],
       "review": {
         "date": "2026-12-13",
-        "note": "Route and loader inspected; called by the browser tests on the mock fixture and on a local copy of the real blocks",
+        "note": "The last refresh's prices (prices_now) are laid over the cached pool; unit tested",
         "files": {
           "frontend/app/api/squads-pool/[code]/route.ts": "bf3cd612494c090cc1ee9f836c9deddd41c6bfde29addfdb26039b6383830f6c",
-          "frontend/lib/squadPoolData.ts": "c5e263af1b276bbfe76ee583b19367c4541f00d86470d038bfe340b781cfa0cf"
+          "frontend/lib/squadPoolData.ts": "49d6090bb8b4559d56be49777b34001fdcb0dd7f18c5b3f6e0a04dac710344bb"
         }
       }
     },
@@ -2837,10 +2838,10 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-13",
-        "note": "Route inspected; unit test with a stand-in database, no real save exercised",
+        "note": "squadTeam.ts gained repriced; saving and merging unchanged",
         "files": {
           "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
-          "frontend/lib/squadTeam.ts": "0c897a1f1ab0c8815c18cd3182f42c90dc3609cb9327903bd8591463a1a10c5b",
+          "frontend/lib/squadTeam.ts": "719f006748ae11243750a2704531f2f6cac42715f984e5528f9378cd9264bdd5",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/squad-teams/route.test.ts": "46fbce94299033e36bd624f0d267f2bb0acc316a6dde765560f1ecde9c44c55c"
         }

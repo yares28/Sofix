@@ -187,6 +187,12 @@ def optional(db: Session, failed: dict[str, str], step: str, work: Callable[[], 
         return fallback
 
 
+def club_crests(games: Any, known: dict[str, str]) -> dict[str, str | None]:
+    """The European clubs' crests for Squads, over a connection of their own: the run's is closed by the time Squads is written."""
+    with SorareClient() as client:
+        return squads.europe_crests(client, games, known)
+
+
 def read_lineups(
     db: Session,
     failed: dict[str, str],
@@ -651,6 +657,8 @@ def run(
         squads.price_rows(to_price, lowest_prices)
         laps("lowest prices")
         if not dry_run:
+            if lowest_prices and not quick:  # a quick run asks about some players only
+                put(db, squads.LATEST, squads.latest(lowest_prices), started)
             for code, index in (snapshot.get("foreign") or {}).items():
                 put(
                     db,
@@ -1078,7 +1086,7 @@ def run(
                 bars=bars,
                 today=lowest_prices,
                 league_logos=squad_logos,
-                crests_of=lambda games: squads.europe_crests(client, games, european_crests(foreign_grids)),
+                crests_of=lambda games: club_crests(games, european_crests(foreign_grids)),
             ),
             None,
         )

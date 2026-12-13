@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 PREFIX = "squads:"
 PRICES = "squad_prices:"
+LATEST = "prices_now"  # every player's prices at the last full refresh: My team's, between two daily Squads
 NEXT = "squads_next:"
 PAIRS = "squads_pairs:"  # two clubs: every pair of a league, for the picker (R2 only, written by the nightly job)
 PAIR = "squads_pair:"  # one pair's teams: squads_pair:<code>:<pair id> (R2 only)
@@ -1899,6 +1900,11 @@ def prices(client: SorareClient, slugs: Iterable[str]) -> dict[str, Price]:
         except (SorareError, KeyError, TypeError) as error:
             logger.warning("squads: %d prices not answered: %s", len(names[i : i + size]), error)
     return out
+
+
+def latest(today: Mapping[str, Price]) -> dict[str, Any]:
+    """`LATEST`: player -> [listed in-season card, in-season market value, listed classic card] in euros, None where there is none."""
+    return {"players": {slug: [p.get("in"), p.get("inEst"), p.get("cl")] for slug, p in sorted(today.items())}}
 
 
 def price_rows(rows: Iterable[dict[str, Any]], today: Mapping[str, Price]) -> None:

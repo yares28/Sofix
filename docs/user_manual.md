@@ -932,7 +932,7 @@ before kickoff (a pick who does not play scores 0) is in the replay.
   top five leagues, any season's cards, on Sorare's own Champion gameweeks and prize lines. "Copy to My team" on any other Squads
   page starts from the team shown there.
 - **Price:** the lowest price of the cards left to buy, with the whole team's price beside it; "Count my cards" off prices every card.
-  Both follow each day's prices. "What one more card buys" draws the best single card to add at each price; tap a point for the player.
+  Prices are the lowest listed at the last full refresh, several times a day (read model `prices_now`; Serie A's once a night), and Sorare's market value only when no card is listed ("est."). "What one more card buys" draws the best single card to add at each price; tap a point for the player.
 - **Add a player:** an empty place searches that position, the last one any position. Filters: name, club, league (Champion), price,
   average, share of games started, role, started his last 3, your cards, on sale now, no injury or ban, in-season card (Champion), no
   European games, under 23. "Best for this team" puts first whoever adds most points a gameweek, and each player says how many of your gaps he

@@ -58,6 +58,19 @@ export function roundKey(iso: string): number {
   const friday = (new Date(t).getUTCDay() + 2) % 7;
   return (Math.floor(t / DAY) - friday) * 10 + (friday >= 4 ? 1 : 0);
 }
+/** Every player's prices at the last full refresh (read model `prices_now`): [listed in-season, in-season market value, listed classic]. */
+export const PricesNow = z.object({ players: z.record(z.string(), z.tuple([z.number().nullable(), z.number().nullable(), z.number().nullable()])) });
+/** The pool at those prices: the cheapest card listed now, the market value only when none is. A player they leave out keeps the day's. */
+export function repriced(pool: PoolWire, now: z.infer<typeof PricesNow>["players"]): PoolWire {
+  return {
+    ...pool, players: pool.players.map((p) => {
+      const price = now[p.slug];
+      if (!price) return p;
+      const [listed, est, classic] = price;
+      return { ...p, eur: listed ?? est ?? p.eur, listed: listed !== null, classic };
+    }),
+  };
+}
 const weekend = (key: number) => key % 10 === 0;
 const middle = (dates: string[]) => [...dates].sort()[dates.length >> 1]!;
 

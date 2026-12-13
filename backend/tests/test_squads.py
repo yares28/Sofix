@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ast
+import inspect
 import json
 from datetime import UTC, datetime, timedelta
 
+from app.jobs import sorare as sorare_job
 from app.sorare import squads
 
 NOW = datetime(2026, 11, 24, tzinfo=UTC)
@@ -793,3 +796,27 @@ def test_one_question_a_club_names_every_european_crest():
     assert len(client.asked) == 1 and client.asked[0].count("game(id:") == 2  # G1 and G2 name all three clubs
     # Sorare has no picture of some clubs: the crest the Table page has
     assert crests == {"Club A": "h0", "Roma": "uefa-roma"}
+
+
+def test_the_refresh_asks_sorare_nothing_once_its_connection_is_closed() -> None:
+    """11-13 Dec 2026: Squads' crest lookup used the run's client after its `with` block, so every daily Squads run failed and the
+    prices on the page stayed two days old."""
+    tree = ast.parse(inspect.getsource(sorare_job))
+    for f in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+        opened = [
+            w
+            for w in ast.walk(f)
+            if isinstance(w, ast.With) and any(getattr(i.optional_vars, "id", "") == "client" for i in w.items)
+        ]
+        if opened:
+            end = max(w.end_lineno or 0 for w in opened)
+            late = [n.lineno for n in ast.walk(f) if isinstance(n, ast.Name) and n.id == "client" and n.lineno > end]
+            assert late == [], f"{f.name} uses the closed client on lines {late}"
+
+
+def test_latest_prices_keep_what_is_listed_apart_from_the_market_value() -> None:
+    today: dict[str, squads.Price] = {
+        "b": {"in": None, "inEst": 4.0, "cl": 1.5},
+        "a": {"in": 2.5, "inEst": 3.0, "cl": None},
+    }
+    assert squads.latest(today) == {"players": {"a": [2.5, 3.0, None], "b": [None, 4.0, 1.5]}}

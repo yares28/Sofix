@@ -10,7 +10,7 @@ import { published, readModel } from "./db";
 import { summaryOf, type SquadPlayerSummary } from "./squadPlayers";
 import { loadSquadsBlock } from "./squadsData";
 import { SQUADS_PREFIX, SQUADS_START_PREFIX, type Season } from "./squads";
-import { poolOf, readableTeams, SQUAD_TEAMS_KEY, type Home, type PoolWire, type SavedTeam, type TeamLine } from "./squadTeam";
+import { poolOf, PricesNow, readableTeams, repriced, SQUAD_TEAMS_KEY, type Home, type PoolWire, type SavedTeam, type TeamLine } from "./squadTeam";
 
 /** Serie A's players, read for Champion alone (backend/app/jobs/serie_a.py): their sheets, and who each one is. */
 const SerieA = z.object({
@@ -50,8 +50,10 @@ const kept = (code: Home, season: Season, version: string) => cache(() => build(
 /** One league's players for My team, null until the league is written. */
 export async function loadSquadPool(code: Home, season: Season): Promise<PoolWire | null> {
   if (!published()) return build(code, season);
-  const version = await blockVersion(`${season === "start" ? SQUADS_START_PREFIX : SQUADS_PREFIX}${code}`);
-  return version ? kept(code, season, version) : null;
+  const [version, prices] = await Promise.all([blockVersion(`${season === "start" ? SQUADS_START_PREFIX : SQUADS_PREFIX}${code}`), readModel<unknown>("prices_now").catch(() => null)]);
+  const pool = version ? await kept(code, season, version) : null;
+  const now = PricesNow.safeParse(prices?.payload); // read several times a day, the league's block once
+  return pool && now.success ? repriced(pool, now.data.players) : pool;
 }
 
 /** The owner's saved teams, as they were last saved from any device. */

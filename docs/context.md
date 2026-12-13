@@ -2797,10 +2797,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "tests": [],
       "review": {
         "date": "2026-12-13",
-        "note": "cache header without stale-while-revalidate; page always passes season",
+        "note": "Cards carry his place as a share of his position and only real strengths; new cache keys so an older copy is not read; the routes and their shapes are otherwise unchanged.",
         "files": {
           "frontend/app/api/squads-pool/[code]/route.ts": "cbd1bfb4eb8b45605a9019ee8023d6157445d8a66b54de1245b4d625eba14196",
-          "frontend/lib/squadPoolData.ts": "49d6090bb8b4559d56be49777b34001fdcb0dd7f18c5b3f6e0a04dac710344bb"
+          "frontend/lib/squadPoolData.ts": "fa917f4ba525d0db3a2ec11baebd92cb178e73effa75125e2750ee816495df23"
         }
       }
     },
@@ -2838,7 +2838,7 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-13",
-        "note": "The pool's player sheet also carries the three stats on his card; the saved teams' shape and rules are unchanged.",
+        "note": "Cards carry his place as a share of his position and only real strengths; new cache keys so an older copy is not read; the routes and their shapes are otherwise unchanged.",
         "files": {
           "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
           "frontend/lib/squadTeam.ts": "8854aebb10f0893322f9f05ae988355729a845e5d926a6995a72c3cb001b9578",

@@ -5,7 +5,7 @@ import { peers, POSITION_WORD, rankGroups, type DeskEntry, type Rank, type Roles
  * What Squads shows of each player (owner, 10 Dec 2026): his three best ranked stats under his card, and a summary of his player page
  * when the card is tapped. Built on the server from the stat sheets and the player desk, the same numbers as his page; pure and browser-safe.
  */
-export type StatRank = { name: string; value: string; rank: number; tone: Rank["tone"] };
+export type StatRank = { name: string; value: string; /** his place among his position, 0 to 1, lowest best */ place: number; tone: Rank["tone"] };
 export type SquadPlayerSummary = {
   role: string | null;
   age: number | null;
@@ -27,15 +27,27 @@ export type SquadPlayerSummary = {
   positions: [string, number][];
 };
 
-/** What a card says of him (owner, 13 Dec 2026): the three things he does that rank highest among his position. A "fewest" stat is left
- *  out (few duels lost can mean few duels), and duels are said once. `ranks`: best first. */
+const STRONG = 0.3; // the share of his position a strength stands in
+const ENOUGH = 3; // one goal puts a defender above half of them, who have none: what he did fewer times says nothing of him
+const LUCK = "Penalties saved"; // hardly any of it is the player: over 124 keepers, nine tenths of the gaps between them are chance
+
+/** A stat he is really good at (owner, 13 Dec 2026): the top 30% of his position, at something he did at least three times. */
+export const strong = (r: Rank) => r.name !== LUCK && r.rank <= r.of * STRONG && (r.times === null || r.times >= ENOUGH);
+
+/** "top 8%" or "bottom 18%", rounded up so he never reads better (or worse) than he is. */
+export const placeText = (place: number) => (place <= 0.5 ? `top ${Math.max(1, Math.ceil(place * 100))}%` : `bottom ${Math.max(1, Math.ceil((1 - place) * 100))}%`);
+
+const short = (r: Rank): StatRank => ({ name: r.name, value: r.value, place: r.rank / r.of, tone: r.tone });
+
+/** What a card says of him (owner, 13 Dec 2026): the three things he does that rank highest among his position, fewer when he has
+ *  fewer strengths. A "fewest" stat is left out (few duels lost can mean few duels), and duels are said once. `ranks`: best first. */
 export function cardStats(ranks: Rank[]): StatRank[] {
   const said = new Set<string>();
-  return ranks.flatMap(({ name, value, rank, tone }) => {
-    const words = name.replace(/ %$/, "").toLowerCase();
-    if (name.startsWith("Fewest ") || said.has(words)) return [];
-    said.add(words);
-    return [{ name: words, value, rank, tone }];
+  return ranks.flatMap((r) => {
+    const name = r.name.replace(/ %$/, "").toLowerCase();
+    if (!strong(r) || name.startsWith("fewest ") || said.has(name)) return [];
+    said.add(name);
+    return [{ ...short(r), name }];
   }).slice(0, 3);
 }
 
@@ -46,10 +58,9 @@ export function summaryOf(slug: string, sheets: Sheets, desk: DeskEntry | null, 
   if (!sheet && !desk) return null;
   const among = sheet ? peers(sheets, slug, roles?.leagues ?? {}, false) : [];
   const rows = sheet ? rankGroups(sheets, slug, among).flatMap((g) => g.rows) : [];
-  const short = (r: Rank): StatRank => ({ name: r.name, value: r.value, rank: r.rank, tone: r.tone });
   // what he is best and worst at: a stat he has none of says nothing of him
   const real = rows.filter((r) => !ZERO.test(r.value) && r.name !== "Average, last 10").sort((a, b) => a.rank - b.rank);
-  const best = real.slice(0, 4);
+  const best = real.filter(strong).slice(0, 4);
   const weak = real.length > 4 ? real.at(-1)! : null;
   const p = desk?.profile;
   return {
@@ -62,7 +73,7 @@ export function summaryOf(slug: string, sheets: Sheets, desk: DeskEntry | null, 
     of: among.length,
     card: cardStats(real),
     best: best.map(short),
-    weak: weak && weak.tone !== "top" ? short(weak) : null,
+    weak: weak && !strong(weak) ? short(weak) : null,
     last: (desk?.last ?? []).map(([date, opponent, crest, , score]) => [date, opponent, crest, score]),
     roles: (desk?.roles ?? []).map(([role, n, raw, , norm]) => [role, n, raw, norm]),
     positions: Object.entries(desk?.positions?.avg ?? {}).sort((a, b) => b[1] - a[1]).map(([pos, v]) => [POSITION_WORD[pos] ?? pos, Math.round(v)]),

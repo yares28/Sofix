@@ -45,7 +45,7 @@ async function build(code: Home, season: Season): Promise<PoolWire | null> {
 
 // Ranking a league's players reads every stat sheet (two seconds of CPU): worked out once for each version of the league's block, which changes
 // once a day. 0.6 MB each, under the 2 MB Next keeps.
-const kept = (code: Home, season: Season, version: string) => cache(() => build(code, season), ["squad-pool-v1", code, season, version], { revalidate: 172800 })();
+const kept = (code: Home, season: Season, version: string) => cache(() => build(code, season), ["squad-pool-v2", code, season, version], { revalidate: 172800 })();
 
 /** One league's players for My team, null until the league is written. */
 export async function loadSquadPool(code: Home, season: Season): Promise<PoolWire | null> {

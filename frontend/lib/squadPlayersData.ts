@@ -16,6 +16,6 @@ export const loadSquadPlayers = cache(
       return found ? [[slug, found] as const] : [];
     }));
   },
-  ["squad-players-v1"],
+  ["squad-players-v2"],
   { tags: [SORARE_TAG], revalidate: 3600 },
 );

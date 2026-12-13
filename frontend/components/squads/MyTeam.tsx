@@ -124,7 +124,7 @@ export default function MyTeam({ saved, league: firstLeague, season: firstSeason
     const [home, when] = key.split(":");
     let answer: Got;
     try {
-      const res = await fetch(`/api/squads-pool/${home}?season=${when}`);
+      const res = await fetch(`/api/squads-pool/${home}?season=${when}&v=2`);
       answer = res.ok ? ((await res.json()) as PoolWire) : res.status === 404 ? "none" : "failed";
     } catch { answer = "failed"; }
     setGot((g) => ({ ...g, [key]: answer }));

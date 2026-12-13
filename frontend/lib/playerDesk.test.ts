@@ -72,6 +72,11 @@ describe("rankGroups", () => {
     expect(found.find((r) => r.name === "Duels won %")).toMatchObject({ value: "67%", rank: 1, of: 2 });
     expect(found.find((r) => r.name === "Fewest duels lost")).toMatchObject({ rank: 3 });
   });
+  it("counts how often he did it, but not for a share or a few-is-better stat", () => {
+    const all = rows(peers(SHEETS, "me", LEAGUES, false));
+    expect(all.find((r) => r.name === "Tackles won")?.times).toBe(24); // 2.0 a start over 12
+    expect(all.find((r) => r.name === "Fewest fouls")?.times).toBeNull();
+  });
   it("tones the top 15% strong and the bottom 30% weak", () => {
     const all = rows(peers(SHEETS, "me", LEAGUES, false));
     expect(all.find((r) => r.name === "Tackles won")?.tone).toBe("low"); // 3rd of 4

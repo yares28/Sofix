@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { scoreColour } from "../../lib/cards";
-import { ordinal, ROLE_NAME } from "../../lib/playerDesk";
+import { ROLE_NAME } from "../../lib/playerDesk";
 import { day, eur, outText, type Fixture, type Out, type SquadPlayer } from "../../lib/squads";
-import type { SquadPlayerSummary, StatRank } from "../../lib/squadPlayers";
+import { placeText, type SquadPlayerSummary, type StatRank } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
 import FixtureRun from "./FixtureRun";
@@ -18,7 +18,7 @@ export function Hex({ value, className = "", label }: { value: number; className
 }
 
 export function RankChip({ r }: { r: StatRank }) {
-  return <em className="sq-rk" data-tone={r.tone}>{r.rank}{ordinal(r.rank)}</em>;
+  return <em className="sq-rk" data-tone={r.tone}>{placeText(r.place)}</em>;
 }
 
 export type SheetPlayer = { slug: string; name: string; art: string | null; club: string | null; crest: string | null; summary: SquadPlayerSummary | null; out: Out | null; price: Pick<SquadPlayer, "eur" | "listed" | "classic">;
@@ -108,14 +108,14 @@ function Body({ p, onClose, actions }: { p: SheetPlayer; onClose: () => void; ac
           </section>
         ) : null}
         {p.run ? <FixtureRun run={p.run} /> : null}
-        {s && (s.best.length || s.roles.length || s.positions.length) ? (
+        {s && (s.best.length || s.weak || s.roles.length || s.positions.length) ? (
           <div className="sq-ps-two">
-            {s.best.length ? (
+            {s.best.length || s.weak ? (
               <section aria-labelledby="sq-ps-best">
-                <h3 id="sq-ps-best">Best at<small>among {s.of} {s.group}</small></h3>
+                <h3 id="sq-ps-best">{s.best.length ? "Best at" : "Weakest at"}<small>among {s.of} {s.group}</small></h3>
                 <ol className="sq-ps-ranks">
                   {s.best.map((r) => <li key={r.name}><span>{r.name}</span><b>{r.value}</b><RankChip r={r} /></li>)}
-                  {s.weak ? <li className="weak"><span>{s.weak.name}</span><b>{s.weak.value}</b><RankChip r={s.weak} /></li> : null}
+                  {s.weak ? <li className={s.best.length ? "weak" : undefined}><span>{s.weak.name}</span><b>{s.weak.value}</b><RankChip r={s.weak} /></li> : null}
                 </ol>
               </section>
             ) : null}

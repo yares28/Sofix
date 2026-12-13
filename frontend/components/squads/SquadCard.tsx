@@ -31,7 +31,7 @@ export function CardBuy({ price, yours, avg }: { price: CardPrice; yours: boolea
   );
 }
 
-/** The three things he does that rank highest. */
+/** The things he is really good at, three at most. */
 export function CardStats({ of }: { of: Pick<SquadPlayerSummary, "card"> | null }) {
   const stats = of?.card ?? [];
   return stats.length ? (

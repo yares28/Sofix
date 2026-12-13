@@ -16,6 +16,7 @@ export type SquadPlayerSummary = {
   /** his position in words ("forwards") and how many of it he is ranked among */
   group: string | null;
   of: number;
+  /** the three on his card */ card: StatRank[];
   best: StatRank[];
   weak: StatRank | null;
   /** his last starts, oldest first: [date, opponent, crest, score] */
@@ -26,10 +27,17 @@ export type SquadPlayerSummary = {
   positions: [string, number][];
 };
 
-/** What a card says of him: the three stats he ranks highest in among his position (owner, 13 Dec 2026), in a few words: his rank
- *  already says whether fewer is better. */
-export const cardStats = (s: Pick<SquadPlayerSummary, "best"> | null | undefined): StatRank[] =>
-  (s?.best ?? []).slice(0, 3).map((r) => ({ ...r, name: r.name.replace(/^Fewest /, "").toLowerCase() }));
+/** What a card says of him (owner, 13 Dec 2026): the three things he does that rank highest among his position. A "fewest" stat is left
+ *  out (few duels lost can mean few duels), and duels are said once. `ranks`: best first. */
+export function cardStats(ranks: Rank[]): StatRank[] {
+  const said = new Set<string>();
+  return ranks.flatMap(({ name, value, rank, tone }) => {
+    const words = name.replace(/ %$/, "").toLowerCase();
+    if (name.startsWith("Fewest ") || said.has(words)) return [];
+    said.add(words);
+    return [{ name: words, value, rank, tone }];
+  }).slice(0, 3);
+}
 
 const ZERO = /^0(\.0+)?%?$/;
 
@@ -52,6 +60,7 @@ export function summaryOf(slug: string, sheets: Sheets, desk: DeskEntry | null, 
     aa: sheet?.p90?.n ? sheet.p90.aa / sheet.p90.n : null,
     group: sheet ? `${(POSITION_WORD[sheet.pos] ?? sheet.pos).toLowerCase()}s` : null,
     of: among.length,
+    card: cardStats(real),
     best: best.map(short),
     weak: weak && weak.tone !== "top" ? short(weak) : null,
     last: (desk?.last ?? []).map(([date, opponent, crest, , score]) => [date, opponent, crest, score]),

@@ -951,7 +951,8 @@ before kickoff (a pick who does not play scores 0) is in the replay.
   `app.jobs.serie_a`, for Champion alone.
 
 Squads also shows each club's next 6 league games in the fixture grid's colours. Under each card (owner, 10 Dec 2026): his
-role, price, average a start, the three stats he ranks highest in among every league's players of his position (13 Dec 2026),
+role, price, average a start, the three things he does that rank highest among every league's players of his position (13 Dec 2026; a "fewest" stat never, since
+losing few duels can mean being in few: the share of duels won says it),
 and a bar chart of his gameweeks: as tall as his score, outlined off the bench, a stub when he did not play (hover a bar for
 the week and score), with "started N of 12". Tap a card for his player page in short (form, last 10 starts, best
 and worst stats, roles, card positions); its "Swap him" lists the players who could take his place, with what each does to

@@ -65,6 +65,13 @@ describe("rankGroups", () => {
     expect(all.find((r) => r.name === "Tackles won")).toMatchObject({ rank: 3, of: 4, value: "2.0" });
     expect(all.find((r) => r.name === "Fewest fouls")).toMatchObject({ rank: 2, of: 4, value: "1.0" });
   });
+  it("ranks the share of his duels he wins, so few duels lost in few duels is no strength", () => {
+    const duel = (won: number, lost: number) => ({ ...sheet("getafe", 10, 1, 1), season: { duel_won: [won, 0], duel_lost: [lost, 0] } }) as Sheet;
+    const sheets: Sheets = { asOf: "2026-12-07", players: { me: duel(6, 3), shy: duel(1, 2), none: duel(0, 0) } };
+    const found = rankGroups(sheets, "me", peers(sheets, "me", LEAGUES, false)).flatMap((g) => g.rows);
+    expect(found.find((r) => r.name === "Duels won %")).toMatchObject({ value: "67%", rank: 1, of: 2 });
+    expect(found.find((r) => r.name === "Fewest duels lost")).toMatchObject({ rank: 3 });
+  });
   it("tones the top 15% strong and the bottom 30% weak", () => {
     const all = rows(peers(SHEETS, "me", LEAGUES, false));
     expect(all.find((r) => r.name === "Tackles won")?.tone).toBe("low"); // 3rd of 4

@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { scoreColour } from "../../lib/cards";
 import { eur, outText, shortName, type Out, type SquadPlayer } from "../../lib/squads";
-import { cardStats, type SquadPlayerSummary } from "../../lib/squadPlayers";
+import type { SquadPlayerSummary } from "../../lib/squadPlayers";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
 import { Hex, RankChip } from "./SquadPlayerSheet";
@@ -31,9 +31,9 @@ export function CardBuy({ price, yours, avg }: { price: CardPrice; yours: boolea
   );
 }
 
-/** The three stats he ranks highest in. */
-export function CardStats({ of }: { of: Pick<SquadPlayerSummary, "best"> | null }) {
-  const stats = cardStats(of);
+/** The three things he does that rank highest. */
+export function CardStats({ of }: { of: Pick<SquadPlayerSummary, "card"> | null }) {
+  const stats = of?.card ?? [];
   return stats.length ? (
     <span className="sq-pos-stats">
       {stats.map((st) => <span key={st.name} className="sq-pos-stat"><b>{st.value}</b><span title={st.name}>{st.name}</span><RankChip r={st} /></span>)}
@@ -61,7 +61,7 @@ export function CardWeeks({ p, weeks, starts, names, hot }: { p: Pick<SquadPlaye
 /** A card of a Squads team: its art, his role, price and average a start, his three best stats and a bar a gameweek. */
 export default function SquadCard({ p, crest, from, classic, yours, price, role, sheet, weeks, names, onOpen, over }: {
   p: SquadPlayer; /** undefined: a one-club team needs no badge */ crest: string | null | undefined; from: string | null; classic: boolean; yours: boolean;
-  price: CardPrice; role: string | null; sheet: Pick<SquadPlayerSummary, "best"> | null; weeks: number[]; /** each week in words */ names: string[]; onOpen: () => void;
+  price: CardPrice; role: string | null; sheet: Pick<SquadPlayerSummary, "card"> | null; weeks: number[]; /** each week in words */ names: string[]; onOpen: () => void;
   /** My team: buttons laid over the art, which say what kind of card it is; the crest then stands beside the club's name */ over?: ReactNode;
 }) {
   const on = weeks.filter((i) => p.played[i] === "S"), out = p.out ?? null; // a cached club from before 10 Dec has no `out`

@@ -2838,10 +2838,10 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-13",
-        "note": "gapText replaces gainText (words on a card only); the saved teams' shape and rules are unchanged.",
+        "note": "The pool's player sheet also carries the three stats on his card; the saved teams' shape and rules are unchanged.",
         "files": {
           "frontend/app/api/squad-teams/route.ts": "53b75e8e7b3f55e69721f8d3d37c83e2e36653cd9fd35fe3ecb0dcc3aa730f4a",
-          "frontend/lib/squadTeam.ts": "f4fb918a0c03072b92ea9ad06d801b913aff383fc1b6dbbe7f901e77354f0171",
+          "frontend/lib/squadTeam.ts": "8854aebb10f0893322f9f05ae988355729a845e5d926a6995a72c3cb001b9578",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/squad-teams/route.test.ts": "46fbce94299033e36bd624f0d267f2bb0acc316a6dde765560f1ecde9c44c55c"
         }

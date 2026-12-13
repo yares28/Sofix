@@ -19,12 +19,12 @@ const DESK: DeskEntry = {
 
 describe("summaryOf", () => {
   const s = summaryOf("me", SHEETS, DESK, ROLES)!;
-  it("puts his three best ranked stats on his card, best first, a stat where fewer is better named by what it counts", () => {
-    const at = (name: string, rank: number) => ({ name, value: "1.0", rank, tone: "top" as const });
-    expect(cardStats({ best: [at("Goals", 2), at("Fewest duels lost", 5), at("Blocks", 9), at("Assists", 12)] }).map((r) => [r.name, r.rank]))
-      .toEqual([["goals", 2], ["duels lost", 5], ["blocks", 9]]);
-    expect(cardStats(s).map((r) => r.rank)).toEqual([...s.best].map((r) => r.rank).sort((a, b) => a - b).slice(0, 3));
-    expect(cardStats(null)).toEqual([]);
+  it("puts on his card the three things he does that rank highest, never one he does little of, and duels once", () => {
+    const at = (name: string, rank: number, value = "1.0") => ({ name, value, rank, of: 100, tone: "top" as const });
+    const ranks = [at("Fewest duels lost", 2), at("Duels won %", 8, "66%"), at("Fewest fouls", 9), at("Blocks", 11), at("Duels won", 12), at("Assists", 15), at("Goals", 20)];
+    expect(cardStats(ranks).map((r) => [r.value, r.name, r.rank])).toEqual([["66%", "duels won", 8], ["1.0", "blocks", 11], ["1.0", "assists", 15]]);
+    expect(s.card.map((r) => r.rank)).toEqual([...s.card].map((r) => r.rank).sort((a, b) => a - b));
+    expect(s.card.length).toBeGreaterThan(0);
     expect(s.group).toBe("forwards");
     expect(s.of).toBe(4);
   });

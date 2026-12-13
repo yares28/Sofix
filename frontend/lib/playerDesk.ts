@@ -110,6 +110,8 @@ export type RankGroup = { name: string; rows: Rank[] };
 const count = (s: Sheet, ...keys: string[]) => keys.reduce((sum, k) => sum + (s.season[k]?.[0] ?? 0), 0);
 const L10 = (s: Sheet) => (s.last.length ? s.last.reduce((a, r) => a + r[0], 0) / s.last.length : null);
 const share = (s: Sheet) => (s.seasonStarts ? s.cs / s.seasonStarts : null);
+/** The duels he wins of all he is in: how few he loses also says how few he is in (13 Dec 2026). */
+const duels = (s: Sheet) => { const won = count(s, "duel_won"), all = won + count(s, "duel_lost"); return all ? won / all : null; };
 type Metric = { name: string; of: (s: Sheet) => number | null; low?: boolean; pct?: boolean };
 const OUTFIELD: { name: string; metrics: Metric[] }[] = [
   { name: "Scoring", metrics: [
@@ -129,6 +131,7 @@ const OUTFIELD: { name: string; metrics: Metric[] }[] = [
     { name: "Dribbles won", of: (s) => count(s, "won_contest") },
     { name: "Fewest possessions lost", of: (s) => count(s, "poss_lost_ctrl"), low: true },
     { name: "Duels won", of: (s) => count(s, "duel_won") },
+    { name: "Duels won %", of: duels, pct: true },
   ] },
   { name: "Defending", metrics: [
     { name: "Tackles won", of: (s) => count(s, "won_tackle") },

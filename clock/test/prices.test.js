@@ -148,13 +148,23 @@ test("Telegram not connected, or no token: prices are still kept and the message
 });
 
 test("Start in the bot's chat connects it: only with the code Sofix gave, within the hour, on any minute", async () => {
-  const start = (text, id = 1) => ({ update_id: id, message: { chat: { id: 42, type: "private" }, text } });
-  const list = { watches: [], connect: { code: "right", at: "2026-12-13T21:00:30Z" } };
+  const start = (text, id = 1, date = "2026-12-13T21:00:50Z") => ({ update_id: id, message: { date: Date.parse(date) / 1000, chat: { id: 42, type: "private" }, text } });
+  const list = { watches: [], connect: { code: "right", at: "2026-12-13T21:00:30Z", earlier: ["first"] } };
   const wrong = setup(list, {});
   const b = apis({ updates: [start("/start wrong"), start("/start", 2)] });
   await priceWatch(wrong.env, at("2026-12-13T21:01:00Z"), b.fetch);
   assert.equal(wrong.state().telegram ?? null, null);
-  assert.equal(b.said().length, 0);
+  assert.equal(b.said().length, 1); // told once how to connect, never left in silence
+  assert.match(b.said()[0].body.text, /scan the code/);
+  const stale = setup(list, {}), old = apis({ updates: [start("/start", 3, "2026-12-13T20:00:00Z")] });
+  await priceWatch(stale.env, at("2026-12-13T21:01:00Z"), old.fetch);
+  assert.equal(old.said().length, 0); // sent before he pressed Connect
+  const twice = setup(list, {}), first = apis({ updates: [start("/start first", 4)] });
+  await priceWatch(twice.env, at("2026-12-13T21:01:00Z"), first.fetch);
+  assert.equal(twice.state().telegram.code, "first"); // Connect pressed again after he scanned: the first code still works
+  const done = apis();
+  await priceWatch(twice.env, at("2026-12-13T21:02:00Z"), done.fetch);
+  assert.equal(done.calls.length, 0);
   assert.equal(wrong.state().offset, 3);
 
   const s = setup(list, {});

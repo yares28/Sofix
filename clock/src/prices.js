@@ -173,13 +173,21 @@ async function check(env, list, state, now, fetch, log) {
   }
 }
 
-/** Waits for the owner's Start, which carries the code the app put in the link. Anyone else's Start is left unanswered. */
-async function connect(env, code, state, now, fetch, log) {
+/** Waits for the owner's Start, which carries a code the app put in the link. A Start without one is told how to connect, never connected. */
+async function connect(env, asked, codes, state, now, fetch, log) {
   const updates = await telegram(env, "getUpdates", { offset: state.offset ?? 0, timeout: 40, allowed_updates: ["message"] }, fetch);
   if (updates.length) state.offset = Math.max(...updates.map((u) => u.update_id)) + 1;
-  const mine = updates.find((u) => u.message?.chat?.type === "private" && u.message.text === `/start ${code}`);
-  if (!mine) return;
-  state.telegram = { chat: mine.message.chat.id, code, at: now.toISOString() };
+  const starts = updates.map((u) => u.message).filter((m) => m?.chat?.type === "private" && /^\/start\b/.test(m.text ?? ""));
+  const codeOf = (message) => message.text.slice("/start ".length);
+  const mine = starts.find((m) => codes.includes(codeOf(m)));
+  if (!mine) {
+    const other = starts.findLast((m) => m.date * 1000 >= Date.parse(asked.at));
+    if (!other) return;
+    log.push(`connect: a Start ${codeOf(other) ? "with a code that is not ours" : "without a code"}`);
+    await telegram(env, "sendMessage", { chat_id: other.chat.id, text: "Not connected yet. In Sofix press Connect Telegram, scan the code it shows, then press Start here." }, fetch);
+    return;
+  }
+  state.telegram = { chat: mine.chat.id, code: codeOf(mine), at: now.toISOString() };
   log.push("Telegram connected");
   await telegram(env, "sendMessage", { chat_id: state.telegram.chat, text: "Connected. Your price alerts come here." }, fetch);
 }
@@ -192,7 +200,8 @@ export async function priceWatch(env, now, fetch = globalThis.fetch) {
   const list = await read(LIST);
   if (!list && !env.TELEGRAM_TOKEN) return [];
   const looks = now.getUTCMinutes() % EVERY === 0;
-  const asked = list?.connect && now - Date.parse(list.connect.at) < PENDING ? list.connect.code : null;
+  const asked = list?.connect && now - Date.parse(list.connect.at) < PENDING ? list.connect : null;
+  const codes = asked ? [asked.code, ...(asked.earlier ?? [])] : []; // pressed again after he scanned: that code still counts
   if (!looks && !(asked && env.TELEGRAM_TOKEN)) return [];
   const state = (await read(STATE)) ?? {};
   const log = [];
@@ -206,9 +215,9 @@ export async function priceWatch(env, now, fetch = globalThis.fetch) {
     await check(env, list ?? {}, state, now, fetch, log);
     await save();
   }
-  if (asked && env.TELEGRAM_TOKEN && state.telegram?.code !== asked) {
+  if (asked && env.TELEGRAM_TOKEN && !codes.includes(state.telegram?.code)) {
     try {
-      await connect(env, asked, state, now, fetch, log);
+      await connect(env, asked, codes, state, now, fetch, log);
     } catch (error) {
       log.push(`connect: ${error.message}`);
     }

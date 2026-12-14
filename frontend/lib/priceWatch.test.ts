@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { applyOp, connection, limitFor, MAX_WATCHES, offsets, readableList, readableState, rowsOf, scaleOf, soldUnder, stepOf, type Watch, type WatchState } from "./priceWatch";
+import { applyOp, connection, limitFor, MAX_WATCHES, offsets, readableList, readableState, rowsOf, scaleOf, soldUnder, stepOf, type Watch, type WatchList, type WatchState } from "./priceWatch";
 
 const now = new Date("2026-12-13T21:03:00Z");
 const watch = (slug: string, over: Partial<Watch> = {}): Watch => ({ slug, season: "in", limit: 1200, name: slug, pic: null, crest: null, at: now.toISOString(), ...over });
-const list = (...watches: Watch[]) => ({ watches, connect: null });
+const list = (...watches: Watch[]): WatchList => ({ watches, connect: null });
 const state = (seen: WatchState["seen"], over: Partial<WatchState> = {}): WatchState => ({ bot: "sofix_prices_bot", connected: true, code: "a", checkedAt: "2026-12-13T21:00:00Z", seen, usual: {}, ...over });
 
 describe("the saved list", () => {
@@ -13,9 +13,17 @@ describe("the saved list", () => {
     expect(one.watches.map((w) => [w.slug, w.season, w.limit])).toEqual([["olmo", "in", 1200], ["baena", "in", 1100], ["baena", "cla", 150]]);
     expect(applyOp(list(watch("olmo")), set, now)!.watches.map((w) => w.slug)).toEqual(["baena", "olmo"]);
   });
+  it("keeps the codes of the last hour, so a code scanned before Connect was pressed again still works", () => {
+    const press = (from: WatchList, code: string, at: string) => applyOp(readableList(from), { op: "connect", code: code.repeat(32) }, new Date(at))!;
+    const two = press(press(list(), "a", "2026-12-14T10:00:00Z"), "b", "2026-12-14T10:05:00Z");
+    expect(two.connect).toEqual({ code: "b".repeat(32), at: "2026-12-14T10:05:00.000Z", earlier: ["a".repeat(32)] });
+    expect(press(two, "c", "2026-12-14T11:06:00Z").connect!.earlier).toEqual([]);
+    expect([..."0123456789"].reduce((l, c) => press(l, c, "2026-12-14T10:00:00Z"), list()).connect!.earlier).toHaveLength(4);
+  });
+
   it("stops one watch, and takes a connect code with its time", () => {
     expect(applyOp(list(watch("olmo"), watch("olmo", { season: "cla" })), { op: "remove", slug: "olmo", season: "in" }, now)!.watches.map((w) => w.season)).toEqual(["cla"]);
-    expect(applyOp(list(watch("olmo")), { op: "connect", code: "a".repeat(32) }, now)).toEqual({ watches: [watch("olmo")], connect: { code: "a".repeat(32), at: now.toISOString() } });
+    expect(applyOp(list(watch("olmo")), { op: "connect", code: "a".repeat(32) }, now)).toEqual({ watches: [watch("olmo")], connect: { code: "a".repeat(32), at: now.toISOString(), earlier: [] } });
   });
   it("refuses one more than the clock can ask about, but still changes one already there", () => {
     const full = list(...Array.from({ length: MAX_WATCHES }, (_, i) => watch(`p${i}`)));

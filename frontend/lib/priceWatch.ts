@@ -15,7 +15,7 @@ const Season = z.enum(["in", "cla"]);
 const Picture = z.string().max(400).startsWith("https://").nullable();
 const Card = { slug: Slug, season: Season, limit: z.number().int().min(5).max(10_000_000), name: z.string().min(1).max(80), pic: Picture, crest: Picture };
 const WatchSchema = z.object({ ...Card, at: z.string() });
-const ListSchema = z.object({ watches: z.array(WatchSchema), connect: z.object({ code: z.string(), at: z.string() }).nullish() });
+const ListSchema = z.object({ watches: z.array(WatchSchema), connect: z.object({ code: z.string(), at: z.string(), earlier: z.array(z.string()).default([]) }).nullish() });
 export const OpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set"), ...Card }),
   z.object({ op: z.literal("remove"), slug: Slug, season: Season }),
@@ -33,7 +33,8 @@ export const SalesSchema = z.object({ now: z.number().nullable(), sales: z.array
 
 export type Season = z.infer<typeof Season>;
 export type Watch = z.infer<typeof WatchSchema>;
-export type WatchList = { watches: Watch[]; connect: { code: string; at: string } | null };
+/** `earlier` are the codes Connect gave just before `code`: one may already be scanned when it is pressed again. */
+export type WatchList = { watches: Watch[]; connect: { code: string; at: string; earlier: string[] } | null };
 export type WatchOp = z.infer<typeof OpSchema>;
 export type Seen = z.infer<typeof SeenSchema>;
 /** What a page may know of the clock's block: whether Telegram is connected, never the chat. `code` is the one that connected it. */
@@ -61,7 +62,10 @@ export function readableState(payload: unknown): WatchState {
 
 /** The list after one change, or null when it is full. */
 export function applyOp(list: WatchList, op: WatchOp, now: Date): WatchList | null {
-  if (op.op === "connect") return { ...list, connect: { code: op.code, at: now.toISOString() } };
+  if (op.op === "connect") {
+    const last = list.connect, fresh = last && +now - Date.parse(last.at) < 3_600_000; // as long as the clock waits (clock/src/prices.js)
+    return { ...list, connect: { code: op.code, at: now.toISOString(), earlier: fresh ? [last.code, ...last.earlier].slice(0, 4) : [] } };
+  }
   if (op.op === "remove") return { ...list, watches: list.watches.filter((w) => keyOf(w) !== keyOf(op)) };
   const { slug, season, limit, name, pic, crest } = op;
   const next: Watch = { slug, season, limit, name, pic, crest, at: now.toISOString() };

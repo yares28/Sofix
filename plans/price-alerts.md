@@ -40,7 +40,8 @@ Live since 14 Dec 2026: the app, the clock and its bot. The chat itself is conne
 
 Connecting: the page makes a one-time code and saves it. A computer shows `t.me/<bot>?start=<code>` as a QR code for the phone to scan, so
 Telegram need not be on it; a phone opens that link itself. The clock waits for that exact Start, for up
-to an hour, and takes messages from nobody else. The chat's number and the bot's token never reach the browser or a log.
+to an hour. A code scanned before Connect was pressed again still works, and a Start without a code is answered with what to do, never
+connected. The chat's number and the bot's token never reach the browser or a log.
 
 Cost: nothing. No Vercel call and no Neon read per check; 10 players fit one question to Sorare (12 is the most a question without a
 key may cost), and each player's usual price is read once a day.

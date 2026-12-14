@@ -478,7 +478,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Guard:** SAME only (x-fdr-refresh:1 and same-origin evidence).
 
-**Input:** GET none. POST one change: `set` (player slug, season `in` or `cla`, price in cents, name, card picture, crest), `remove` (slug, season) or `connect` (a 32-hex code); `OpSchema` in `lib/priceWatch.ts`.
+**Input:** GET none. POST one change: `set` (player slug, season `in` or `cla`, price in cents, name, card picture, crest), `remove` (slug, season) or `connect` (a 32-hex code; the last hour's few earlier ones stay valid); `OpSchema` in `lib/priceWatch.ts`.
 
 **Response/cache:** GET 200 {whether the bot exists, whether a chat is connected, the last check}; POST 200 {watches}, 400 unreadable change, 403 guard, 409 a hundred cards already, 502 the block did not reach R2, 503 no database; no-store.
 
@@ -1660,17 +1660,17 @@ This block is the single machine-readable index for the sections above. Test ref
       "status": "implemented",
       "review": {
         "date": "2026-12-14",
-        "note": "Price alerts added (prices.js, TELEGRAM_TOKEN, APP_URL); mocked clock tests pass and its Sorare read ran for real on 13 Dec 2026; the Worker is not redeployed yet, so the alerts are not live.",
+        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
         "files": {
           "clock/src/clock.js": "3b43e37679df76d927416dde7bbab5265f5796128ded6e66ed64c7733ee1ce66",
           "clock/src/watch.js": "92fba11a9dcdddc39a5aac712fc101b1025476125c48f15c5af573bf5c2e45a3",
           "clock/wrangler.toml": "136b5b96f9fb1000334bce70a53773f822e5cb5f6cfb6af32c37c4f59bc2e7ac",
           "clock/timetable.json": "86241a108823e509f86904ba9005f21cb0307f369871b6ee1cfccd5960a54eca",
           ".github/workflows/refresh.yml": "704f40a3d6b7086c427b03946f608de536cede073348f79e1908e6e00ce76c7d",
-          "clock/src/prices.js": "18601417dfba1b032ba918201fdab97f7cfde1629aa364691b8757a98eb53e48",
+          "clock/src/prices.js": "d48562f767833c45731fb90e245c014ac93b710c468999d3b96d770537cfbf73",
           "clock/test/clock.test.js": "642c93350966e1b89b1080e6602804e44e3b92a23d3d1070823eda6c36e3184c",
           "clock/test/watch.test.js": "3c63e5e97089750ef88f8082f8690c5e553a7220f97cbbffa07abc958b5cc386",
-          "clock/test/prices.test.js": "fecd93a733235f408afd9b468d089b9f2a1dc6d3ef14bea4044def8e2d8e342a"
+          "clock/test/prices.test.js": "edc84c947cc7a9bfb6620fc81d44e4f9300bca3efc6fb7de2bcbf48291f8ab90"
         }
       }
     },
@@ -2587,14 +2587,14 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Connect shows a QR code on a computer and opens the chat on a phone; the endpoint is unchanged",
+        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
         "files": {
           "frontend/app/api/price-watch/route.ts": "b58c29e3e2ce3d8a34cc429fa15483ccb51507103c084955dda5dc0fc82c2287",
-          "frontend/lib/priceWatch.ts": "e347c05e163609ade4470f31a93d94a9b760997112ad290bd6e65074879219fb",
+          "frontend/lib/priceWatch.ts": "ce74b3438589a7a301ea120b9be41b7fbb7968842ac3cc16d4e2f1ffbfdd1ff8",
           "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/price-watch/route.test.ts": "a691c2d7e9a735276c340718cf0e26a0bf7651cafea91854c591c7e34f8af74b",
-          "frontend/lib/priceWatch.test.ts": "3a917adea6740ed2615627ad3748298797f1078279b8807f7ce60a3ac5552ff5",
+          "frontend/lib/priceWatch.test.ts": "5006648b4ba333c3801e0e54ec8286b66e04209f43816b44a7afed7e61752d14",
           "frontend/e2e/price-watch.e2e.ts": "057a3d5f39f609e88fabe448f6ae0c803fefec378b3b2f69f7476b7a4b01325b"
         }
       }
@@ -2630,7 +2630,7 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Connect shows a QR code on a computer and opens the chat on a phone; the endpoint is unchanged",
+        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
         "files": {
           "frontend/app/api/price-watch/sales/[slug]/route.ts": "5b40b8aa63f41ab7e4a9762163812ce1c29e06086ac19baec360a3a3a33b9b8b",
           "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",

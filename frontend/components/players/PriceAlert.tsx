@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { useTelegram, useWatches } from "../../hooks/usePriceWatch";
+import { QrMark } from "../QrMark";
+import { useTelegram, useWatches, type Scan } from "../../hooks/usePriceWatch";
 import { kindOf, limitFor, price, scaleOf, seasonName, shortPrice, soldUnder, type PlayerSales, type Season, type Seen, type Watch } from "../../lib/priceWatch";
 import { REFRESH_HEADER } from "../../lib/refresh";
 import PriceIcon from "../PriceIcon";
@@ -54,7 +55,7 @@ export function usePriceAlert(player: Player, alert: AlertState) {
 
   const panel = open ? (
     <Panel
-      watches={watches} reading={reading} link={telegram.link} connecting={telegram.waiting} error={error} retry={retry} read={read}
+      watches={watches} reading={reading} link={telegram.link} connecting={telegram.waiting} scan={telegram.scan} failed={telegram.failed} error={error} retry={retry} read={read}
       onSet={(season, limit, wait) => set({ ...player, name: player.name.slice(0, 80), season, limit }, wait)}
       onStop={(season) => remove({ slug, season })}
       connect={telegram.connect}
@@ -63,8 +64,8 @@ export function usePriceAlert(player: Player, alert: AlertState) {
   return { bell, panel };
 }
 
-function Panel({ watches, reading, link, connecting, error, retry, read, onSet, onStop, connect }: {
-  watches: Watch[]; reading: Reading | "failed" | null; link: "on" | "off" | "nobot"; connecting: boolean; error: string | null;
+function Panel({ watches, reading, link, connecting, scan, failed, error, retry, read, onSet, onStop, connect }: {
+  watches: Watch[]; reading: Reading | "failed" | null; link: "on" | "off" | "nobot"; connecting: boolean; scan: Scan | null; failed: boolean; error: string | null;
   retry: () => void; read: () => void; connect: () => void; onSet: (season: Season, limit: number, wait?: number) => void; onStop: (season: Season) => void;
 }) {
   const [season, setSeason] = useState<Season>(watches[0]?.season ?? "in");
@@ -121,9 +122,14 @@ function Panel({ watches, reading, link, connecting, error, retry, read, onSet, 
           <PriceIcon name="telegram" size={20} /><span>{watch ? "Watching, tap to stop" : "Tell me on Telegram"}</span>
         </button>
         {error ? <p className="wp-note" role="alert">{error} <button type="button" onClick={retry}>Try again</button></p>
-          : watch && link !== "on" ? (
+          : scan ? (
+            <div className="wp-scan" role="status">
+              <span className="tg-scan"><QrMark qr={scan.qr} label="QR code that opens the bot in Telegram" /></span>
+              <p><b>Scan with your phone</b>Then press Start in Telegram. <a href={scan.url} target="_blank" rel="noopener">Open on this computer</a></p>
+            </div>
+          ) : (watch || connecting || failed) && link !== "on" ? (
             <p className="wp-note" role="status">
-              {link === "nobot" ? "Saved. Telegram has no bot yet, so no message comes." : connecting ? "Press Start in Telegram." : <>Saved. No message comes until Telegram is on. <button type="button" onClick={connect}>Connect Telegram</button></>}
+              {link === "nobot" ? "Saved. Telegram has no bot yet, so no message comes." : connecting ? "Press Start in Telegram." : failed ? <>Telegram is not on yet. <button type="button" onClick={connect}>Try again</button></> : <>Saved. No message comes until Telegram is on. <button type="button" onClick={connect}>Connect Telegram</button></>}
             </p>
           ) : null}
       </div>

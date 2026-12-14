@@ -143,7 +143,7 @@
 .wa-stop { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-seg); cursor: pointer; }
 .wa-stop:hover { background: var(--track); }
 
-.wa-fig--e { display: grid; place-items: center; height: 330px; overflow: visible; }
+.wa-fig--e { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; height: 330px; overflow: visible; }
 .wa-dash { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed color-mix(in srgb, var(--ink-2) 55%, var(--surface)); }
 .wa-find { position: relative; display: grid; gap: 10px; width: 460px; max-width: 100%; margin-top: -28px; padding: 0 24px; background: var(--surface); }
 .wa-find > label { font-size: 18px; font-weight: 650; }
@@ -153,11 +153,20 @@
 .wa-find .nav-search-pop { left: 24px; right: 24px; width: auto; }
 .wa-conn { display: flex; align-items: center; gap: 20px; margin: 20px 0; padding: 22px 24px 22px 28px; background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-card); }
 .wa-conn svg { flex: none; }
+.tg-scan { flex: none; width: 176px; padding: 6px; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+.tg-scan svg { display: block; width: 100%; }
+.wa-here, .wp-scan a { color: inherit; font-size: 14px; text-underline-offset: 3px; }
+.wa-here { padding: 14px 0; white-space: nowrap; }
+.wp-scan { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.wp-scan p { display: grid; gap: 4px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.wp-scan b { font-size: 15px; color: var(--ink); }
 .wa-conn div { display: grid; gap: 5px; margin-right: auto; }
 .wa-conn b { font-size: 18px; letter-spacing: -0.02em; }
 .wa-conn small { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 @media (prefers-reduced-motion: no-preference) {
   .wa-i { animation: wa-in 0.5s var(--ease) both; animation-delay: calc(var(--i) * 45ms); }
+  .tg-scan { animation: tg-in 0.35s var(--ease) both; }
+  @keyframes tg-in { from { opacity: 0; transform: scale(0.94); } }
   @keyframes wa-in { from { opacity: 0; transform: translateY(14px); } }
 }
 

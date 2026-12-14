@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
+import { QrMark } from "../QrMark";
 import { useTelegram, useWatches } from "../../hooks/usePriceWatch";
 import { searchPlayerHref } from "../../lib/playerSearch";
 import { keyOf, offsets, PAGE, price, rowsOf, seasonName, shortPrice, STALE_MS, stepOf, type Row, type Watch, type WatchState } from "../../lib/priceWatch";
@@ -116,16 +117,18 @@ export default function WatchingView({ initial, state, now, card }: { initial: W
 
       {telegram.link === "on" ? null : (
         <section className="wa-conn" aria-label="Telegram">
-          <PriceIcon name="telegram" size={36} />
+          {telegram.scan ? <span className="tg-scan"><QrMark qr={telegram.scan.qr} label="QR code that opens the bot in Telegram" /></span> : <PriceIcon name="telegram" size={36} />}
           <div>
-            <b>Get the message on your phone</b>
+            <b>{telegram.scan ? "Scan with your phone" : "Get the message on your phone"}</b>
             <small role="status">
               {telegram.link === "nobot"
                 ? "Telegram has no bot yet. Make one with @BotFather, then give its token to the clock."
-                : telegram.waiting ? "Press Start in Telegram. It is on within a minute." : "Opens Telegram. Press Start there and it is on."}
+                : telegram.failed ? "Not saved. Try again."
+                : telegram.waiting ? "Press Start in Telegram. It is on within a minute." : "Press Start in Telegram once and it is on."}
             </small>
           </div>
-          {telegram.link === "off" ? <button type="button" className="wa-buy" onClick={telegram.connect}>Connect Telegram</button> : null}
+          {telegram.scan ? <a className="wa-here" href={telegram.scan.url} target="_blank" rel="noopener">Open on this computer</a>
+            : telegram.link === "off" ? <button type="button" className="wa-buy" onClick={telegram.connect}>Connect Telegram</button> : null}
         </section>
       )}
     </div>

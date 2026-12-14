@@ -1,13 +1,14 @@
 # Plan · Price alerts on Telegram
 
 Requested 13 Dec 2026, built 14 Dec 2026. Canvas: https://claude.ai/artifact/4XdiLsZeUrok4vzdNC1mCe (private).
-Not live until the clock is deployed, its `TELEGRAM_TOKEN` is set and the app is pushed ("Switching it on").
+Live since 14 Dec 2026: the app, the clock and its bot. The chat itself is connected from the page ("Switching it on").
 
 ## The owner's words
 
 - "have the app refetch the last price of players i chose and when its under a certain price it tells me"
 - "Lets do the telegram. Show me where is going to be and how its going to look on a canva"
 - "Okay build this and tell me how to connect to telegram"
+- "I tried connecting it but it opens the page and expects me to have the app in my pc, i don't want to install it because i have it in my phone"
 
 ## Contract
 
@@ -37,7 +38,8 @@ Not live until the clock is deployed, its `TELEGRAM_TOKEN` is set and the app is
 | A player's sales for the panel | `frontend/app/api/price-watch/sales/[slug]/route.ts`, Sorare's public API, kept 5 minutes |
 | Rules shared by the pages | `frontend/lib/priceWatch.ts` |
 
-Connecting: the page makes a one-time code, saves it and opens `t.me/<bot>?start=<code>`. The clock waits for that exact Start, for up
+Connecting: the page makes a one-time code and saves it. A computer shows `t.me/<bot>?start=<code>` as a QR code for the phone to scan, so
+Telegram need not be on it; a phone opens that link itself. The clock waits for that exact Start, for up
 to an hour, and takes messages from nobody else. The chat's number and the bot's token never reach the browser or a log.
 
 Cost: nothing. No Vercel call and no Neon read per check; 10 players fit one question to Sorare (12 is the most a question without a
@@ -48,7 +50,7 @@ key may cost), and each player's usual price is read once a day.
 1. In Telegram, open **@BotFather**, send `/newbot`, give it a name and a username ending in `bot`. It answers with a token.
 2. From the repo root: `npx wrangler@4.149.0 secret put TELEGRAM_TOKEN --config clock/wrangler.toml`, and paste the token when asked.
 3. `npx wrangler@4.149.0 deploy --config clock/wrangler.toml`, and push the app.
-4. Within 5 minutes Prices → Watching offers **Connect Telegram**: press it, then **Start** in the chat.
+4. Within 5 minutes Prices → Watching offers **Connect Telegram**: press it, scan the code with the phone (on the phone the chat opens by itself), then **Start** in the chat.
 
 ## Evidence
 
@@ -56,4 +58,6 @@ key may cost), and each player's usual price is read once a day.
   classic with a usual sale each. His panel read 162 sales in half a second.
 - Tests: `clock/test/prices.test.js`, `frontend/lib/priceWatch.test.ts`, `frontend/app/api/price-watch/route.test.ts`,
   `frontend/e2e/price-watch.e2e.ts` (desktop, phone, dark, a finger on the chart).
-- **Not proven yet:** a real Telegram message. That needs the owner's bot.
+- 14 Dec 2026: the QR code decoded from screenshots of both pages, light and dark, to the exact link. Its corner squares are square because
+  the decoder read no code with rounded ones.
+- **Not proven yet:** a real Telegram message. That needs the owner's Start in the chat.

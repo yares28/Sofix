@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyOp, connection, keyOf, type Season, type Watch, type WatchOp, type WatchState } from "../lib/priceWatch";
+import type { QrCode } from "../lib/qr";
 import { REFRESH_HEADER } from "../lib/refresh";
 
 const URL_ = "/api/price-watch";
@@ -52,34 +53,51 @@ export function useWatches(initial: Watch[]) {
   return { watches, set, remove, error, retry: send };
 }
 
-const ASK_AFTER = [8, 20, 40, 70, 120]; // seconds after Connect is pressed; the clock hears a Start within a minute
+const ASK_AFTER = [8, 20, 40, 70, 120, 180, 240, 290]; // seconds after Connect is pressed; the clock hears a Start within a minute
 
-/** Whether the messages can arrive, and the way to switch them on. Asked after Connect and on coming back to the tab, never on a standing timer. */
+/** The bot's chat for the phone to open: the link, and its QR code. */
+export type Scan = { url: string; qr: QrCode };
+
+/**
+ * Whether the messages can arrive, and the way to switch them on: a phone opens the chat itself, a computer shows a QR code for the
+ * phone, as Telegram may not be on it. Asked after Connect and on coming back to the tab, never on a standing timer.
+ */
 export function useTelegram(state: Pick<WatchState, "bot" | "connected">) {
   const [link, setLink] = useState(connection(state));
   const [waiting, setWaiting] = useState(false);
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [failed, setFailed] = useState(false);
   const { bot } = state;
 
-  const connect = () => {
+  const connect = async () => {
     if (!bot) return;
     const code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    window.open(`https://t.me/${bot}?start=${code}`, "_blank", "noopener"); // inside the press, or the browser blocks it
+    const url = `https://t.me/${bot}?start=${code}`, phone = matchMedia("(pointer: coarse)").matches;
+    if (phone) window.open(url, "_blank", "noopener"); // inside the press, or the browser blocks it
+    setFailed(false);
     setWaiting(true);
-    post({ op: "connect", code }).catch(() => setWaiting(false));
+    try {
+      await post({ op: "connect", code });
+      if (!phone) setScan({ url, qr: (await import("../lib/qr")).qrCode(url) });
+    } catch {
+      setWaiting(false);
+      setFailed(true);
+    }
   };
 
   useEffect(() => {
     if (!waiting) return;
+    const stop = () => { setWaiting(false); setScan(null); };
     const ask = async () => {
       if (document.hidden) return;
       const res = await fetch(URL_, { headers: { [REFRESH_HEADER]: "1" } }).catch(() => null);
       const data = res?.ok ? ((await res.json()) as { data: { connected: boolean } }).data : null;
-      if (data?.connected) { setLink("on"); setWaiting(false); }
+      if (data?.connected) { setLink("on"); stop(); }
     };
-    const timers = [...ASK_AFTER.map((s) => setTimeout(ask, s * 1000)), setTimeout(() => setWaiting(false), 180_000)];
+    const timers = [...ASK_AFTER.map((s) => setTimeout(ask, s * 1000)), setTimeout(stop, 300_000)];
     document.addEventListener("visibilitychange", ask);
     return () => { timers.forEach(clearTimeout); document.removeEventListener("visibilitychange", ask); };
   }, [waiting]);
 
-  return { link, waiting, connect };
+  return { link, waiting, scan, failed, connect };
 }

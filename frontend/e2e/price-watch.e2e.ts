@@ -123,24 +123,45 @@ test("his panel says when Sorare or the saving fails, and both can be tried agai
   await expect(panel.getByRole("alert")).toHaveCount(0);
 });
 
-test("Connect opens the bot's chat with a code and turns on when he comes back", async ({ page, request, context }) => {
+test("on a computer Connect shows a QR code for the phone, opens nothing, and turns on when Start is pressed there", async ({ page, request, context }) => {
   await blocks(request, [], { telegram: null });
   const server = await saves(page);
   await sales(page);
-  await context.route("https://t.me/**", (route) => route.fulfill({ body: "telegram" }));
   await page.goto(`/players/${SLUG}`);
-  const chat = context.waitForEvent("page");
   await page.getByRole("button", { name: "Connect Telegram for price alerts" }).click();
-  const url = (await chat).url();
+  const panel = page.getByRole("region", { name: "Price alert" }), code = panel.getByRole("img", { name: "QR code" });
+  await expect(code).toBeVisible();
+  const url = (await panel.getByRole("link", { name: "Open on this computer" }).getAttribute("href"))!;
   expect(url).toMatch(/^https:\/\/t\.me\/sofix_test_bot\?start=[a-f0-9]{32}$/);
-  await expect.poll(() => server.ops).toEqual([{ op: "connect", code: url.split("=")[1] }]);
-  const panel = page.getByRole("region", { name: "Price alert" });
-  await panel.getByRole("button", { name: "Tell me on Telegram" }).click();
-  await expect(panel.locator(".wp-note")).toContainText("Press Start in Telegram.");
+  expect(server.ops).toEqual([{ op: "connect", code: url.split("=")[1] }]);
+  expect(context.pages()).toHaveLength(1);
+  await shot(page, "connect-1440");
   server.connected = true;
   await page.bringToFront();
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(panel.locator(".wp-note")).toHaveCount(0);
+  await expect(code).toHaveCount(0);
+});
+
+test("a code that could not be saved is never shown, and can be asked for again", async ({ page, request }) => {
+  await blocks(request, [watch(0, 500)], { telegram: null });
+  const server = await saves(page);
+  server.fail = true;
+  await page.goto("/prices?show=watching");
+  const connect = page.getByRole("region", { name: "Telegram" });
+  await connect.getByRole("button", { name: "Connect Telegram" }).click();
+  await expect(connect.getByRole("status")).toHaveText("Not saved. Try again.");
+  await expect(connect.getByRole("img")).toHaveCount(0);
+  server.fail = false;
+  await connect.getByRole("button", { name: "Connect Telegram" }).click();
+  await expect(connect.getByRole("img", { name: "QR code" })).toBeVisible();
+  expect(await serious(page, ".wa-conn")).toEqual([]);
+  await page.waitForTimeout(500);
+  await shot(page, "connect-watching-1440");
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  expect(await fits(page)).toBe(true);
+  await shot(page, "connect-watching-390-dark");
 });
 
 test("the price panel fits a phone", async ({ page, request }) => {
@@ -160,6 +181,20 @@ test("the price panel fits a phone", async ({ page, request }) => {
 
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test("Connect opens the bot's chat itself, with no QR code", async ({ page, request, context }) => {
+    await blocks(request, [], { telegram: null });
+    const server = await saves(page);
+    await context.route("https://t.me/**", (route) => route.fulfill({ body: "telegram" }));
+    await page.goto("/prices?show=watching");
+    const chat = context.waitForEvent("page");
+    await page.getByRole("button", { name: "Connect Telegram" }).click();
+    const url = (await chat).url();
+    await expect.poll(() => server.ops).toEqual([{ op: "connect", code: url.split("=")[1] }]);
+    await expect(page.getByRole("region", { name: "Telegram" })).toContainText("Press Start in Telegram.");
+    await expect(page.getByRole("img", { name: "QR code" })).toHaveCount(0);
+    await shot(page, "connect-390");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390); // a phone widens innerWidth to what overflows
+  });
   test("the line itself drags, and a scroll over the chart leaves the price alone", async ({ page, request }) => {
     await blocks(request, []);
     await saves(page);

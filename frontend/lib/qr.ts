@@ -7,7 +7,7 @@ const FINDER = 7; // the corner squares are 7 × 7 modules
 const POSITION = 2; // uqr's module type for the corner squares
 
 /**
- * The app's address as a QR code, for opening it on the phone. Server-side only (keeps uqr out of the browser).
+ * A link as a QR code, for opening it on the phone. Made on the server, or imported on a press, so no page carries uqr.
  * High error correction lets the stripe mark sit in the middle: scanners rebuild the few modules it covers.
  */
 export function qrCode(text: string): QrCode {

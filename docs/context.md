@@ -2587,7 +2587,7 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Route, rules and tests inspected; vitest and the mocked page journey pass. No production call.",
+        "note": "Connect shows a QR code on a computer and opens the chat on a phone; the endpoint is unchanged",
         "files": {
           "frontend/app/api/price-watch/route.ts": "b58c29e3e2ce3d8a34cc429fa15483ccb51507103c084955dda5dc0fc82c2287",
           "frontend/lib/priceWatch.ts": "e347c05e163609ade4470f31a93d94a9b760997112ad290bd6e65074879219fb",
@@ -2595,7 +2595,7 @@ This block is the single machine-readable index for the sections above. Test ref
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
           "frontend/app/api/price-watch/route.test.ts": "a691c2d7e9a735276c340718cf0e26a0bf7651cafea91854c591c7e34f8af74b",
           "frontend/lib/priceWatch.test.ts": "3a917adea6740ed2615627ad3748298797f1078279b8807f7ce60a3ac5552ff5",
-          "frontend/e2e/price-watch.e2e.ts": "b1da75183c76b4cf74526f35e44bc0f5af158da92e611436b589cb6394cf7fe9"
+          "frontend/e2e/price-watch.e2e.ts": "057a3d5f39f609e88fabe448f6ae0c803fefec378b3b2f69f7476b7a4b01325b"
         }
       }
     },
@@ -2630,12 +2630,12 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Route inspected and read once for real on localhost; no production call.",
+        "note": "Connect shows a QR code on a computer and opens the chat on a phone; the endpoint is unchanged",
         "files": {
           "frontend/app/api/price-watch/sales/[slug]/route.ts": "5b40b8aa63f41ab7e4a9762163812ce1c29e06086ac19baec360a3a3a33b9b8b",
           "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
-          "frontend/e2e/price-watch.e2e.ts": "b1da75183c76b4cf74526f35e44bc0f5af158da92e611436b589cb6394cf7fe9"
+          "frontend/e2e/price-watch.e2e.ts": "057a3d5f39f609e88fabe448f6ae0c803fefec378b3b2f69f7476b7a4b01325b"
         }
       }
     },

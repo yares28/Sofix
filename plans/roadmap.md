@@ -631,7 +631,7 @@ the held-out weeks (P9 "The bar").
 ## Results
 
 14 Dec: **price alerts on Telegram: live** ([price-alerts.md](price-alerts.md)). A bell on the player's page, Prices → Watching and
-the 5-minute check in the clock. A computer connects by a QR code the phone scans. A real message is not proven yet.
+the 5-minute check in the clock. A computer connects by a QR code the phone scans. Connected 14 Dec; the first real price alert is still to come.
 
 10 Nov: **Arcade, six fixes and features: done** ([TODO.md](../TODO.md) "Arcade: six fixes and features"). A to E on 9 Nov (FDR to the
 set's end, national-team games everywhere, dates, one 100% Play | Hold bar, Pick teams starts empty). F: the chain's Fastest | Surest

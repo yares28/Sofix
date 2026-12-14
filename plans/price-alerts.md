@@ -61,4 +61,5 @@ key may cost), and each player's usual price is read once a day.
   `frontend/e2e/price-watch.e2e.ts` (desktop, phone, dark, a finger on the chart).
 - 14 Dec 2026: the QR code decoded from screenshots of both pages, light and dark, to the exact link. Its corner squares are square because
   the decoder read no code with rounded ones.
-- **Not proven yet:** a real Telegram message. That needs the owner's Start in the chat.
+- **Proven 14 Dec:** the owner scanned the code, pressed Start and got the bot's "Connected" message. **Not proven yet:** a real price
+  alert; it comes with the first watched card that goes under its price.

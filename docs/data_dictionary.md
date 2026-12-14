@@ -95,6 +95,7 @@ the forecast was captured before lock.
 |---|---|
 | Root/Python | `POSTGRES_URL`, owner-only `POSTGRES_MIGRATION_URL`, `FOOTBALL_DATA_ORG_TOKEN`, optional `ODDS_API_KEY`, `SORARE_API_KEY`, `SORARE_USER`, `APP_URL`, `REVALIDATE_SECRET`, `VERCEL_BYPASS_SECRET`, local `REFRESH_TOKEN` |
 | Vercel | `DATABASE_URL`, `GITHUB_TOKEN`, optional `GITHUB_REPO`, `REVALIDATE_SECRET`, `EXTENSION_TOKEN`, optional `EXTENSION_DIR`, `NEXT_PUBLIC_SHOW_CLUB_CRESTS` |
+| Clock (Cloudflare Worker secrets) | `GITHUB_TOKEN`, optional `TELEGRAM_TOKEN` (price alerts); `APP_URL` is in `clock/wrangler.toml` |
 | Extension build | root `APP_URL`, `EXTENSION_TOKEN`, `VERCEL_BYPASS_SECRET` → ignored `config.js`/`manifest.json` |
 
 Never print values. This table is a partial environment index, not the complete production contract. R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY configure block access; web writes use the optional R2_WRITE_* credentials. SOFIX_BLOCKS_DIR selects local copies. Spare database settings and production guard rules live in AGENTS.md and [LOCAL-ISOLATION-001](context.md#local-isolation-001). `.env.example` is a minimal local football template.

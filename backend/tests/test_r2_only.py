@@ -18,5 +18,6 @@ def test_every_block_the_timelines_job_writes_to_r2_alone_survives_the_sync() ->
         verdict.KEY,
         game_preview.KEY,
         f"{price_history.LINES}v",
+        "price_watch_state",  # the clock writes it (clock/src/prices.js): what was already said, and the Telegram chat
     ]
     assert [k for k in keys if not k.startswith(r2.R2_ONLY)] == []

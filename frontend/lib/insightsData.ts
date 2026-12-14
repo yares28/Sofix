@@ -6,7 +6,7 @@ import { PriceLineSchema, VerdictsSchema, type PricePoint, type Verdicts } from 
 const API_BASE = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 
 /** One R2-only block, or the local API's copy (end-to-end tests' mock); null until its job has published it. */
-async function block<T>(key: string, schema: z.ZodType<T>): Promise<T | null> {
+export async function block<T>(key: string, schema: z.ZodType<T>): Promise<T | null> {
   try {
     const raw = published()
       ? (await readModel<unknown>(key))?.payload ?? null

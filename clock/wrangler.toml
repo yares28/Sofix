@@ -1,6 +1,7 @@
 # The outside clock (plans/roadmap.md 9.11): Cloudflare's free plan, one of its 5 timers, no web address.
 # Deploy from the repo root: npx wrangler@4.149.0 deploy --config clock/wrangler.toml
-# Its one secret: npx wrangler@4.149.0 secret put GITHUB_TOKEN --config clock/wrangler.toml
+# Its secrets: npx wrangler@4.149.0 secret put GITHUB_TOKEN --config clock/wrangler.toml
+#   and TELEGRAM_TOKEN the same way (the price alerts' bot, from @BotFather; without it prices are read and nothing is sent)
 name = "sofix-clock"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
@@ -13,7 +14,12 @@ crons = ["* * * * *"]
 [observability]
 enabled = true
 
-# The Pro teamsheet watch (src/watch.js) reads blocks/pro_watch.json and writes blocks/pro_watch_beat.json
+# Where a price alert's "Open in Sofix" goes
+[vars]
+APP_URL = "https://sofix-yares.vercel.app"
+
+# The Pro teamsheet watch (src/watch.js) reads blocks/pro_watch.json and writes blocks/pro_watch_beat.json; the price alerts
+# (src/prices.js) read blocks/price_watch.json and write blocks/price_watch_state.json
 [[r2_buckets]]
 binding = "PAGES"
 bucket_name = "sofix-pages"

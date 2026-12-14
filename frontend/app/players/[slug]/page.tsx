@@ -18,6 +18,7 @@ import { scoutLine } from "../../../lib/scouting";
 import { loadScouting } from "../../../lib/scoutingData";
 import { loadXsAhead } from "../../../lib/xsAhead";
 import { loadPlayerGames, loadPlayerSheets } from "../../../lib/playerGames";
+import { loadWatchList, loadWatchState } from "../../../lib/priceWatchData";
 import { loadSystem } from "../../../lib/system";
 import { weekContext } from "../../../lib/weeks";
 
@@ -41,7 +42,7 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
   const query = await searchParams;
   const single = (key: string) => (typeof query[key] === "string" ? (query[key] as string) : undefined);
   const foreignRead = loadForeignPlayer(slug);
-  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead, scouting, verdicts, priceLine, seasonCard] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug]), loadScouting(), loadVerdicts(), loadPriceLine(slug), loadSeasonCard(slug)]);
+  const [sheets, history, data, { grid, meta }, system, foreign, desk, ahead, scouting, verdicts, priceLine, seasonCard, watching, watchState] = await Promise.all([loadPlayerSheets(), loadPlayerGames(slug), foreignRead.then(block => loadSorare({ market: !block })), loadGrid(), loadSystem(), foreignRead, loadPlayerDesk(slug), loadXsAhead([slug]), loadScouting(), loadVerdicts(), loadPriceLine(slug), loadSeasonCard(slug), loadWatchList(), loadWatchState()]);
   const sheet = sheets.players[slug] ?? null;
   const week = weekContext(grid, data, new Date(), { w: single("w"), gw: single("gw") });
   // The boards of the leagues his games ahead are in, for each game's FDR and a crest the timelines job has not seen (LaLiga's is loaded above).
@@ -114,6 +115,13 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           ahead={aheadGames}
           seasonCard={seasonCard}
           ownCard={ownCard}
+          alert={{
+            watches: watching.watches.filter((w) => w.slug === slug),
+            seen: { in: watchState.seen[`${slug}.in`], cla: watchState.seen[`${slug}.cla`] },
+            bot: watchState.bot,
+            connected: watchState.connected,
+            open: single("alert") === "1",
+          }}
           ranks={ranks}
           verdict={verdict}
           next={next}

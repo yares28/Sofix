@@ -13,9 +13,9 @@ import type { ScoutLine } from "../../lib/scouting";
 import CardArt from "../cards/CardArt";
 import Link from "../navigation/NavigationLink";
 import SorareImage from "../play/SorareImage";
-import Image from "next/image";
-import { crestSource } from "../Crest";
+import Crest from "./ClubCrest";
 import PlayerHistory from "./PlayerHistory";
+import { usePriceAlert, type AlertState } from "./PriceAlert";
 import type { PlayerHistory as History } from "../../lib/playerGames";
 
 const POSITION_NAME = { GK: "goalkeepers", DEF: "defenders", MID: "midfielders", FWD: "forwards" } as const;
@@ -41,15 +41,6 @@ function Hex({ value, size = "m", ring = false, label }: { value: number; size?:
   );
 }
 
-/** A crest (Sorare's, else a board's from football-data or UEFA), or a grey shield where neither has one. */
-function Crest({ src, name, size = 22 }: { src: string | null | undefined; name: string; size?: number }) {
-  const box = { width: size * 0.86, height: size };
-  const board = crestSource(src);
-  if (board) return <Image src={board} alt={name} width={size} height={size} unoptimized loading="lazy" referrerPolicy="no-referrer" />;
-  if (src) return <SorareImage src={src} alt={name} width={size} height={size} />;
-  return name ? <span className="pd-shield" role="img" aria-label={name} style={box} /> : <span className="pd-shield" aria-hidden style={box} />;
-}
-
 export type AheadGame = { kickoff: string; competition: string; venue: "H" | "A"; opponent: string; xs: number; crest: string | null; fdr?: { band: number; title: string } };
 type Ranks = { laliga: { of: number; groups: RankGroup[] } | null; all: { of: number; groups: RankGroup[] } } | null;
 
@@ -71,6 +62,7 @@ export default function PlayerView({
   verdict = null,
   seasonCard = null,
   ownCard = null,
+  alert,
 }: {
   slug: string;
   /** Sofix's verdict, a band right under the hero's top (components/players/Verdict.tsx) */
@@ -96,6 +88,8 @@ export default function PlayerView({
   /** His Limited card of this season, whoever owns it (sorare_card_art), and yours (an in-season one first). */
   seasonCard?: string | null;
   ownCard?: string | null;
+  /** The prices he is watched under, and whether Telegram is on (plans/price-alerts.md). */
+  alert: AlertState;
 }) {
   const game = planned?.games[0] ?? null;
   const theirs = !planned && league && typeof league.x === "number" ? league : null;
@@ -128,6 +122,7 @@ export default function PlayerView({
   const isCard = (url: string | null | undefined): url is string => !!url && /\/card(data)?\//.test(url);
   const latest = (inSeason?: boolean) => [...(desk?.cards ?? [])].reverse().find((c) => (inSeason === undefined || c[2] === inSeason) && isCard(c[3]))?.[3];
   const art = [ownCard, seasonCard, latest(true), identity.pic, league?.pic, latest()].find(isCard) ?? identity.pic;
+  const { bell, panel } = usePriceAlert({ slug, name: identity.name, pic: art?.startsWith("https://") ? art : null, crest: identity.crest?.startsWith("https://") ? identity.crest : null }, alert);
   const summary = useMemo(() => seasonSummary(history?.games ?? [], new Date(now)), [history, now]);
   const [first, ...rest] = identity.name.split(" ");
   const lastStarts: { date: string | null; opponent: string; crest: string | null | undefined; score: number }[] = desk?.last.length
@@ -170,8 +165,8 @@ export default function PlayerView({
               {profile?.age ? <div><dt>Age</dt><dd>{profile.age}</dd></div> : null}
               {profile?.nation ? <div className="pd-nation"><dt>Nation</dt><dd>{profile.nation}</dd></div> : null}
             </dl>
-            {profile && (profile.l5 || profile.l15 || profile.l40 || profile.eurIn || profile.eurClassic) ? (
-              <div className="pd-form">
+            <div className="pd-form">
+              {profile && (profile.l5 || profile.l15 || profile.l40 || profile.eurIn || profile.eurClassic) ? <>
                 <span className="pd-ls">
                   {([["L5", profile.l5], ["L15", profile.l15], ["L40", profile.l40]] as const).map(([name, v]) => (
                     <span key={name}>{typeof v === "number" ? <Hex value={v} label={`${name} average ${v}`} /> : <span className="pd-hx pd-hx--m pd-hx--none">–</span>}<small>{name}</small></span>
@@ -180,8 +175,9 @@ export default function PlayerView({
                 {profile.eurIn || profile.eurClassic ? <span className="pd-rule" aria-hidden /> : null}
                 {profile.eurIn ? <span className="pd-eur"><b>{euro(profile.eurIn)}</b><small>{profile.eurInEst === false ? "lowest in-season" : "in-season, est."}</small></span> : null}
                 {profile.eurClassic ? <span className="pd-eur pd-eur--grey"><b>{euro(profile.eurClassic)}</b><small>{profile.eurClassicEst === false ? "lowest classic" : "classic, est."}</small></span> : null}
-              </div>
-            ) : null}
+              </> : null}
+              {bell}
+            </div>
             {scout ? (
               <Link className={`pd-scout pd-scout--${scout.view}`} href={`/stats?view=${scout.view}`} prefetch={false}>
                 {scout.text}
@@ -241,6 +237,8 @@ export default function PlayerView({
             ) : null}
           </div>
         </div>
+
+        {panel}
 
         {verdict}
 

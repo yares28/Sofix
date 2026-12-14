@@ -882,6 +882,12 @@ lists it, in euros, pounds, dollars or ETH (converted at Sorare's rates, 17 Nov 
 Sorare's market value for that player, marked "est." on the gallery. This page does not see market credits: the gallery does. A card with neither is left out and counted.
 **Any season / In season / Classic** at the top right picks whose figures the whole page adds up, and is remembered in this browser (12 Dec 2026).
 
+**Price alerts** (14 Dec 2026). The bell beside the price on a player's page opens **Tell me under**: his sales of 30 days, with your price as a
+line to drag or step, how many sold under it and when the last one did. **Prices → Watching** (`/prices?show=watching`) stands every
+watched card above or below your price, those under it first. The cheapest Limited card on sale now, in-season or classic as you chose, is checked every
+5 minutes, with Sofix open or not. One Telegram message when it goes under your price, another only if it drops further; nothing is bought for you.
+**Connect Telegram** on Watching, then **Start** in the chat, switches the messages on (the bot's setup: [plans/price-alerts.md](../plans/price-alerts.md)).
+
 **Squads** (`/squads`, the Gallery's fifth view, 24 Nov 2026) is what a club team that plays every week costs. Pick a league, a
 budget (optional since 10 Dec 2026: left empty, each club shows its cheapest team), how often the team must field five starters
 (70-100%) and whether your cards count (free when they do). A club no team of which reaches that share (Bayern, when no forward

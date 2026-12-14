@@ -12,6 +12,7 @@ import {
   type Priced,
 } from "../../lib/prices";
 import CardArt from "./CardArt";
+import PricesSwitch from "./PricesSwitch";
 
 type Season = "all" | "in" | "out";
 /** The same three words as the Cards page's season switch; each says whose figures the page adds up. */
@@ -88,7 +89,7 @@ export default function PricesView({
     <div className={`px px-${overall}`}>
       <section className="px-hero">
         <div className="px-top">
-          <p className="s5-eyebrow">Prices</p>
+          <PricesSwitch show="mine" />
           <div className="s5-seg" role="group" aria-label="Season">
             {SEASONS.map((option) => (
               <button

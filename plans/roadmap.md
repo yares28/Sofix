@@ -630,6 +630,9 @@ the held-out weeks (P9 "The bar").
 
 ## Results
 
+14 Dec: **price alerts on Telegram: built, not live** ([price-alerts.md](price-alerts.md)). A bell on the player's page, Prices → Watching and
+the 5-minute check in the clock. Waits for the owner's bot token, a clock deploy and a push; a real message is not proven yet.
+
 10 Nov: **Arcade, six fixes and features: done** ([TODO.md](../TODO.md) "Arcade: six fixes and features"). A to E on 9 Nov (FDR to the
 set's end, national-team games everywhere, dates, one 100% Play | Hold bar, Pick teams starts empty). F: the chain's Fastest | Surest
 switch. G: one FDR form, Teams to build around's next four days with games, Batch skips windows without your cards, one aim, the

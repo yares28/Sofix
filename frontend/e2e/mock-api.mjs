@@ -474,6 +474,7 @@ const server = createServer((req, res) => {
     if (key === "verdicts") return send(res, 200, { success: true, data: verdictsFixture });
     if (key === "game_previews") return send(res, 200, { success: true, data: previewsFixture() });
     if (key === "card_prices:j") return send(res, 200, { success: true, data: { "juan-marcos-foyth": Array.from({ length: 40 }, (_, i) => [new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10), 280 + ((i * 37) % 60)]) } });
+    if (state.prices?.[key]) return send(res, 200, { success: true, data: state.prices[key] }); // price_watch, price_watch_state
     return send(res, 404, { success: false });
   }
   if (req.method === "GET" && url.pathname === "/api/fixture-grid") {
@@ -759,6 +760,13 @@ const server = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => { body += chunk; });
     req.on("end", () => { const input = JSON.parse(body); state.foreignBlocks = input.foreignBlocks; state.myWeeks = input.weeks; state.frozenPlans = input.frozenPlans; state.playRewards = input.playRewards; state.chanceRecord = input.chanceRecord; state.livePlan = input.livePlan; state.playerScores = input.playerScores; state.sorareData = input.sorareData; state.missionSource = input.missionSource; state.missionPool = input.missionPool; state.missionLog = input.missionLog; send(res, 200, { ok: true }); });
+    return;
+  }
+  // The watched cards and what the clock saw of them, as their two blocks (e2e/price-watch.e2e.ts).
+  if (req.method === "POST" && url.pathname === "/__test/prices") {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => { state.prices = JSON.parse(body); send(res, 200, { ok: true }); });
     return;
   }
   if (req.method === "POST" && url.pathname === "/__test/mode") {

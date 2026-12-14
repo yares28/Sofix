@@ -91,6 +91,8 @@ The outside clock is part of the normal workflow, including half-hourly score an
 `clock/timetable.json`, change **`repo`** to your own `your-github-name/your-repository`; keep `ref` as `main` and retain
 the timetable. Deploy `clock/wrangler.toml` to your own Cloudflare account and give that Worker your own restricted
 `GITHUB_TOKEN`. Use its documented deployment commands. Do not deploy a copied clock until its repository is correct.
+For price alerts, also set `APP_URL` in `clock/wrangler.toml` to your own address and give the Worker a `TELEGRAM_TOKEN` from your own
+Telegram bot ([steps](../plans/price-alerts.md#switching-it-on)).
 Do not point it at the original owner's repository or reuse his token.
 
 The regular refresh workflow also has GitHub schedule backups, but they do not replace the outside clock's timing.

@@ -177,7 +177,8 @@ def delete_block(key: str) -> bool:
 # Never copied: the ledger's own rows and the Neon switch's marker. Blocks only R2 holds (built from other tables by
 # app/services/player_blocks.py) are never deleted for missing from read_models.
 NOT_COPIED = ("neon_ledger:", "neon_live", "neon_merged")
-# Squads' nightly two-clubs and any-clubs job; when the clock last looked for Pro teamsheets (clock/src/watch.js); the timeline store's count
+# Squads' nightly two-clubs and any-clubs job; when the clock last looked for Pro teamsheets (clock/src/watch.js)
+# and what it saw of the watched prices (clock/src/prices.js); the timeline store's count
 # (jobs/timelines.py) and what it publishes: the player desk and roles (sorare/player_desk.py), why xS missed (sorare/misses.py)
 # and each LaLiga club's Team page (sorare/coach_sheet.py). A key left off this list is deleted by every job's last step.
 R2_ONLY = (
@@ -188,6 +189,7 @@ R2_ONLY = (
     "squads:SA",  # jobs/serie_a.py
     "serie_a_people",
     "pro_watch_beat",
+    "price_watch_state",
     "timelines_index",
     "player_roles",
     "player_desk:",

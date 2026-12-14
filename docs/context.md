@@ -157,7 +157,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 **Scope/status:** normal job publication reconciliation; implemented. **Requires:** PUBLICATION-R2-001, LOCAL-ISOLATION-001.
 
-**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`), Serie A's squads and people (`squads:SA`, `serie_a_people`, the nightly `app.jobs.serie_a`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`; who each club's goals come from, `goal_share`; Sofix's verdicts, `verdicts`, and the game dialog's people, `game_previews`, both from the Sorare step; each player's card sales line, `card_prices:*`, from the daily price job) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
+**Rule:** list R2 before reading Neon timestamps, then upload missing or sufficiently older blocks in batches of 50. Delete vanished ordinary blocks through the normal publisher, while preserving excluded switch/ledger and R2-only families. Player histories, refresh runs and Squads' two-club pairs and any-club teams (`squads_pair*`, `squads_any*`, the nightly `app.jobs.squads_pairs`), Serie A's squads and people (`squads:SA`, `serie_a_people`, the nightly `app.jobs.serie_a`) the clock's Pro teamsheet heartbeat (`pro_watch_beat`, clock/src/watch.js) and what it saw of the watched prices (`price_watch_state`, clock/src/prices.js), and the score-timeline store's count (`timelines_index`, app/jobs/timelines.py; its month files live under `timelines/`, outside `blocks/`) and what that job publishes (the player desk and roles `player_desk:*`, `player_roles`; why xS missed, `xs_misses`; each LaLiga club's Team page, `team_dynamics:*`; what each club gives away to each role, `role_points`; Stats' cap gems and comebacks, `scouting`; who each club's goals come from, `goal_share`; Sofix's verdicts, `verdicts`, and the game dialog's people, `game_previews`, both from the Sorare step; each player's card sales line, `card_prices:*`, from the daily price job) have their own publishers, listed in `R2_ONLY` (a family left off it was deleted after every job until 9 Dec 2026; `tests/test_r2_only.py`); a missing ordinary read-model row does not authorize deleting those objects. Compare uploaded, deleted and failed counts separately.
 
 **Boundary:** R2 timestamps have whole-second precision. A database rewrite within the one-second tolerance is deliberately considered current; if its immediate upload failed, sync may leave the old block until another write. This is a known recovery limitation, not proof of immediate convergence. Without R2 configuration, zero counters mean no work attempted, not successful publication.
 
@@ -197,6 +197,8 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 **Rule:** clock/timetable.json is the source for UTC schedule entries; the generated inventory below reproduces them. GitHub runs the jobs, while the Worker starts due workflows. The ten-minute catch-up window includes this minute and the preceding nine. Before dispatch, the clock checks whether any run of that workflow was created since its due slot; this suppresses duplicates from clock, button or push. Cron day-of-month and weekday are both required in this implementation; no current entry constrains both.
 
 The same tick also runs the Pro teamsheet watch (clock/src/watch.js, plans/pro-page.md "Teamsheet watch"): on minutes divisible by 5 it reads R2 `blocks/pro_watch.json`; for each listed game from 75 minutes before kickoff to kickoff with fewer than two sides applied it asks Sorare's public API for the formations (a side counts once all eleven are in), writes `blocks/pro_watch_beat.json`, and dispatches pro-sheets.yml when a side is newly out, unless a run of it was created in the last 4 minutes. It needs the R2 binding `PAGES` (wrangler.toml); without it, it logs that and does nothing. It never calls Vercel or Neon.
+
+The same tick runs the price alerts (clock/src/prices.js, plans/price-alerts.md): on minutes divisible by 5 it reads R2 `blocks/price_watch.json` (the owner's watched cards), asks Sorare's public API for the cheapest Limited card on sale now of each, in-season and classic, writes what it saw to `blocks/price_watch_state.json` and sends one Telegram message when a card goes under the owner's price, another only when it drops further. Back above the price or off sale re-arms it; an unread price changes nothing. For an hour after Connect Telegram is pressed, every tick also waits up to 40 seconds for the Start carrying the app's code; any other chat is ignored. It needs the Worker secret `TELEGRAM_TOKEN`; without it prices are still read and nothing is sent. The token is part of Telegram's addresses, so no address is ever logged. It never calls Vercel or Neon and never writes to Sorare.
 
 **Exceptions:** missing GITHUB_TOKEN starts nothing and logs that fact. A list/dispatch failure is reported, not evidence that the downstream job ran. A timer match is not proof of completed data refresh. GitHub backup schedule behavior lives in the workflow; do not count it as an independent requirement to duplicate every Worker dispatch.
 
@@ -471,6 +473,32 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Evidence limit:** inspected handler behavior and the mocked page journey (e2e/pro.e2e.ts), not live endpoint proof. Do not invoke the dispatch merely because this reference documents it.
 
+<a id="api-price-watch-001"></a>
+## API-PRICE-WATCH-001 - GET, POST /api/price-watch
+
+**Guard:** SAME only (x-fdr-refresh:1 and same-origin evidence).
+
+**Input:** GET none. POST one change: `set` (player slug, season `in` or `cla`, price in cents, name, card picture, crest), `remove` (slug, season) or `connect` (a 32-hex code); `OpSchema` in `lib/priceWatch.ts`.
+
+**Response/cache:** GET 200 {whether the bot exists, whether a chat is connected, the last check}; POST 200 {watches}, 400 unreadable change, 403 guard, 409 a hundred cards already, 502 the block did not reach R2, 503 no database; no-store.
+
+**Effects and failure boundaries:** POST reads and writes the `price_watch` read model in Neon, then R2 with the `R2_WRITE_*` key; the clock reads R2 alone, so a failed upload is not a save. The Telegram chat's number and the code are never in a response. Asked by the page only while connecting, never on a standing timer.
+
+**Evidence limit:** inspected handler behavior, unit tests and the mocked page journey, not live endpoint proof.
+
+<a id="api-price-sales-001"></a>
+## API-PRICE-SALES-001 - GET /api/price-watch/sales/[slug]
+
+**Guard:** SAME only (x-fdr-refresh:1 and same-origin evidence).
+
+**Input:** a Sorare player slug in the path.
+
+**Response/cache:** 200 {in, cla: cheapest card on sale now in cents or null, and each sale of 30 days as [minute, cents]}, private for 5 minutes; 403 guard, 404 not a slug, 502 Sorare did not answer.
+
+**Effects and failure boundaries:** reads Sorare's public API without a key (one price question, and up to 20 pages of 50 sales), kept 5 minutes on the server; a failure is never kept. Asked once when a player's price panel opens. Writes nothing.
+
+**Evidence limit:** read once for real on localhost on 13 Dec 2026; production not called.
+
 <a id="api-missions-history-001"></a>
 ## API-MISSIONS-HISTORY-001 - POST /api/missions/history
 
@@ -684,6 +712,8 @@ This maps inspected block families, not every dynamic key in the repository. Wri
 | play_rewards:, play_reward_state:, play_reward_clock | backend/app/sorare/play_rewards.py | Play reward loader; receipt job state | Exact GW, retry and correction lifecycle |
 | sorare_settings | frontend/app/api/settings/route.ts | backend/app/jobs/sorare.py | Owner settings save then optional refresh dispatch |
 | prices_now | backend/app/jobs/sorare.py (every full refresh) | frontend/lib/squadPoolData.ts loadSquadPool | My team's prices between two daily Squads blocks |
+| price_watch | frontend/app/api/price-watch/route.ts | clock/src/prices.js; frontend/lib/priceWatchData.ts loadWatchList | The cards the owner watches and his prices |
+| price_watch_state | clock/src/prices.js (R2 only) | frontend/lib/priceWatchData.ts loadWatchState | Prices seen, what was told, the bot and the chat; the chat never leaves the server |
 | squad_teams | frontend/app/api/squad-teams/route.ts | frontend/lib/squadPoolData.ts loadSavedTeams | My team's saved teams, merged by each team's last change |
 | extension | frontend/app/api/ext/checkin/route.ts | Control and check-in news comparison | Changed public account/version/seen state; no session credentials |
 | sorare_chances: | frontend/lib/sorareChances.ts saveChances | Same module loadSavedChances; Arcade | Per-game captured chance rows and expiry |
@@ -772,6 +802,8 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | API | `/api/missions/history` | `frontend/app/api/missions/history/route.ts` |
 | API | `/api/my-week` | `frontend/app/api/my-week/route.ts` |
 | API | `/api/players` | `frontend/app/api/players/route.ts` |
+| API | `/api/price-watch` | `frontend/app/api/price-watch/route.ts` |
+| API | `/api/price-watch/sales/[slug]` | `frontend/app/api/price-watch/sales/[slug]/route.ts` |
 | API | `/api/pro-rebuild` | `frontend/app/api/pro-rebuild/route.ts` |
 | API | `/api/pro-sheets` | `frontend/app/api/pro-sheets/route.ts` |
 | API | `/api/refresh` | `frontend/app/api/refresh/route.ts` |
@@ -864,6 +896,7 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | document (check authority) | `plans/play-prizes-and-mission-tooltips.md` | [open](../plans/play-prizes-and-mission-tooltips.md) |
 | document (check authority) | `plans/play-rewards-and-mission-chart.md` | [open](../plans/play-rewards-and-mission-chart.md) |
 | document (check authority) | `plans/points-needed.md` | [open](../plans/points-needed.md) |
+| document (check authority) | `plans/price-alerts.md` | [open](../plans/price-alerts.md) |
 | document (check authority) | `plans/pro-page.md` | [open](../plans/pro-page.md) |
 | document (check authority) | `plans/pro.md` | [open](../plans/pro.md) |
 | document (check authority) | `plans/recap-lineup-scores.md` | [open](../plans/recap-lineup-scores.md) |
@@ -1410,11 +1443,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-13",
-        "note": "R2_ONLY gained squads:SA and serie_a_people (Serie A for Squads' Champion teams, written by jobs/serie_a.py); read and write paths unchanged",
+        "date": "2026-12-14",
+        "note": "price_watch_state joins R2_ONLY (written by the clock, clock/src/prices.js); read and write paths unchanged",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "de7740ece4accfbf42f175557577b9c9d03b3527bb94685f040be004c351045b",
+          "backend/app/services/r2.py": "48107dd2fa51523c6634b9198e71ad78b463ca8c3ebbb9d9cb05e532f499eabd",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1457,10 +1490,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-12-13",
-        "note": "R2_ONLY gained squads:SA and serie_a_people (Serie A for Squads' Champion teams, written by jobs/serie_a.py); read and write paths unchanged",
+        "date": "2026-12-14",
+        "note": "price_watch_state joins R2_ONLY (written by the clock, clock/src/prices.js); read and write paths unchanged",
         "files": {
-          "backend/app/services/r2.py": "de7740ece4accfbf42f175557577b9c9d03b3527bb94685f040be004c351045b",
+          "backend/app/services/r2.py": "48107dd2fa51523c6634b9198e71ad78b463ca8c3ebbb9d9cb05e532f499eabd",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }
@@ -1574,7 +1607,9 @@ This block is the single machine-readable index for the sections above. Test ref
         "refresh schedule",
         "clock diagnosis",
         "timers",
-        "timetable"
+        "timetable",
+        "price alerts",
+        "telegram"
       ],
       "paths": [
         "clock/",
@@ -1604,6 +1639,10 @@ This block is the single machine-readable index for the sections above. Test ref
         },
         {
           "path": ".github/workflows/refresh.yml"
+        },
+        {
+          "path": "clock/src/prices.js",
+          "symbol": "priceWatch"
         }
       ],
       "tests": [
@@ -1612,21 +1651,26 @@ This block is the single machine-readable index for the sections above. Test ref
         },
         {
           "path": "clock/test/watch.test.js"
+        },
+        {
+          "path": "clock/test/prices.test.js"
         }
       ],
       "anchor": "schedule-clock-001",
       "status": "implemented",
       "review": {
-        "date": "2026-11-26",
-        "note": "Teamsheet watch added (watch.js, R2 binding); 23 mocked clock tests pass; the Worker is not redeployed yet, so the watch is not live.",
+        "date": "2026-12-14",
+        "note": "Price alerts added (prices.js, TELEGRAM_TOKEN, APP_URL); mocked clock tests pass and its Sorare read ran for real on 13 Dec 2026; the Worker is not redeployed yet, so the alerts are not live.",
         "files": {
           "clock/src/clock.js": "3b43e37679df76d927416dde7bbab5265f5796128ded6e66ed64c7733ee1ce66",
           "clock/src/watch.js": "92fba11a9dcdddc39a5aac712fc101b1025476125c48f15c5af573bf5c2e45a3",
-          "clock/wrangler.toml": "69bc3a9a13aeeb23266e587bfe6abebf40544c7ead808b80fc32f6e17a30a00e",
+          "clock/wrangler.toml": "136b5b96f9fb1000334bce70a53773f822e5cb5f6cfb6af32c37c4f59bc2e7ac",
           "clock/timetable.json": "86241a108823e509f86904ba9005f21cb0307f369871b6ee1cfccd5960a54eca",
           ".github/workflows/refresh.yml": "704f40a3d6b7086c427b03946f608de536cede073348f79e1908e6e00ce76c7d",
+          "clock/src/prices.js": "18601417dfba1b032ba918201fdab97f7cfde1629aa364691b8757a98eb53e48",
           "clock/test/clock.test.js": "642c93350966e1b89b1080e6602804e44e3b92a23d3d1070823eda6c36e3184c",
-          "clock/test/watch.test.js": "3c63e5e97089750ef88f8082f8690c5e553a7220f97cbbffa07abc958b5cc386"
+          "clock/test/watch.test.js": "3c63e5e97089750ef88f8082f8690c5e553a7220f97cbbffa07abc958b5cc386",
+          "clock/test/prices.test.js": "fecd93a733235f408afd9b468d089b9f2a1dc6d3ef14bea4044def8e2d8e342a"
         }
       }
     },
@@ -2503,6 +2547,99 @@ This block is the single machine-readable index for the sections above. Test ref
       }
     },
     {
+      "id": "API-PRICE-WATCH-001",
+      "anchor": "api-price-watch-001",
+      "status": "implemented",
+      "aliases": [
+        "/api/price-watch"
+      ],
+      "paths": [
+        "frontend/app/api/price-watch/route.ts"
+      ],
+      "requires": [],
+      "sources": [
+        {
+          "path": "frontend/app/api/price-watch/route.ts"
+        },
+        {
+          "path": "frontend/lib/priceWatch.ts",
+          "symbol": "applyOp"
+        },
+        {
+          "path": "frontend/lib/priceWatchData.ts",
+          "symbol": "loadWatchState"
+        },
+        {
+          "path": "frontend/lib/refresh.ts",
+          "symbol": "isSameOriginRequest"
+        }
+      ],
+      "tests": [
+        {
+          "path": "frontend/app/api/price-watch/route.test.ts"
+        },
+        {
+          "path": "frontend/lib/priceWatch.test.ts"
+        },
+        {
+          "path": "frontend/e2e/price-watch.e2e.ts"
+        }
+      ],
+      "review": {
+        "date": "2026-12-14",
+        "note": "Route, rules and tests inspected; vitest and the mocked page journey pass. No production call.",
+        "files": {
+          "frontend/app/api/price-watch/route.ts": "b58c29e3e2ce3d8a34cc429fa15483ccb51507103c084955dda5dc0fc82c2287",
+          "frontend/lib/priceWatch.ts": "e347c05e163609ade4470f31a93d94a9b760997112ad290bd6e65074879219fb",
+          "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
+          "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
+          "frontend/app/api/price-watch/route.test.ts": "a691c2d7e9a735276c340718cf0e26a0bf7651cafea91854c591c7e34f8af74b",
+          "frontend/lib/priceWatch.test.ts": "3a917adea6740ed2615627ad3748298797f1078279b8807f7ce60a3ac5552ff5",
+          "frontend/e2e/price-watch.e2e.ts": "b1da75183c76b4cf74526f35e44bc0f5af158da92e611436b589cb6394cf7fe9"
+        }
+      }
+    },
+    {
+      "id": "API-PRICE-SALES-001",
+      "anchor": "api-price-sales-001",
+      "status": "implemented",
+      "aliases": [
+        "/api/price-watch/sales/[slug]"
+      ],
+      "paths": [
+        "frontend/app/api/price-watch/sales/[slug]/route.ts"
+      ],
+      "requires": [],
+      "sources": [
+        {
+          "path": "frontend/app/api/price-watch/sales/[slug]/route.ts"
+        },
+        {
+          "path": "frontend/lib/priceWatchData.ts",
+          "symbol": "loadPlayerSales"
+        },
+        {
+          "path": "frontend/lib/refresh.ts",
+          "symbol": "isSameOriginRequest"
+        }
+      ],
+      "tests": [
+        {
+          "path": "frontend/e2e/price-watch.e2e.ts"
+        }
+      ],
+      "review": {
+        "date": "2026-12-14",
+        "note": "Route inspected and read once for real on localhost; no production call.",
+        "files": {
+          "frontend/app/api/price-watch/sales/[slug]/route.ts": "5b40b8aa63f41ab7e4a9762163812ce1c29e06086ac19baec360a3a3a33b9b8b",
+          "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
+          "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
+          "frontend/e2e/price-watch.e2e.ts": "b1da75183c76b4cf74526f35e44bc0f5af158da92e611436b589cb6394cf7fe9"
+        }
+      }
+    },
+    {
       "id": "API-MISSIONS-HISTORY-001",
       "anchor": "api-missions-history-001",
       "status": "implemented",
@@ -3138,6 +3275,21 @@ This block is the single machine-readable index for the sections above. Test ref
         "POST"
       ],
       "contract": "API-PRO-SHEETS-001"
+    },
+    {
+      "path": "frontend/app/api/price-watch/route.ts",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "contract": "API-PRICE-WATCH-001"
+    },
+    {
+      "path": "frontend/app/api/price-watch/sales/[slug]/route.ts",
+      "methods": [
+        "GET"
+      ],
+      "contract": "API-PRICE-SALES-001"
     },
     {
       "path": "frontend/app/api/missions/history/route.ts",

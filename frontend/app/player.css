@@ -209,7 +209,9 @@
   .pd-specs .pd-club dt { display: none; }
   .pd-specs dd { font-size: 14px; }
   .pd-hx--m { width: 38px; height: 33px; font-size: 14px; }
-  .pd-ls small, .pd-rule, .pd-eur { display: none; }
+  .pd-ls small, .pd-rule { display: none; }
+  .pd-form { gap: 14px 18px; }
+  .pd-eur b { font-size: 20px; }
   .pd-now { padding: 14px 16px; gap: 12px; border-radius: 18px; }
   .pd-vs { flex-wrap: nowrap; }
   .pd-vs > span b { display: none; }

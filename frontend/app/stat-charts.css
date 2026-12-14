@@ -89,6 +89,7 @@ p.sc-plot.sc-empty { display: grid; }
 .sc-pop-club { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
 .sc-pop-name { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
 .sc-pop-pos { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.sc-pop-played { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sc-pop-pos i { width: 8px; height: 8px; border-radius: 50%; }
 .sc-pop-line { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
 .sc-pop-line b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }

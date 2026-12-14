@@ -111,6 +111,8 @@ def run(db: Session, client: SorareClient, now: datetime) -> dict[str, Any]:
     put(db, LEAGUE_STATUS_KEY, {**status, "covered": covered}, now)
     games = sheets.kept_games(db)
     put(db, sheets.KEY, sheets.sheets_from_games(games), now)
+    market = {entry["slug"] for entry in payload.get("market") or [] if entry.get("slug")}
+    put(db, sheets.TOTALS_KEY, sheets.totals_from_games(games, market), now)
     try:  # the Stats page's charts; a run that cannot describe the players keeps yesterday's
         stat_charts.publish(db, client, games, now)
     except Exception:  # noqa: BLE001 - the history and the sheets above are saved either way

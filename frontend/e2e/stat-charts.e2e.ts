@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { offline, resetBackend, smallText } from "./helpers";
 
 // The Stats page's charts read /api/stat-charts, which the mock API builds from the recorded sheets and market
-// (e2e/mock-api.mjs statCharts): every recorded player with five starts, all in LaLiga.
+// (e2e/mock-api.mjs statCharts): every recorded player with five starts (400 minutes), all in LaLiga.
 
 test.beforeEach(async ({ page, request }) => {
   await resetBackend(request);
@@ -36,6 +36,8 @@ test("Stats charts: a scatter that opens a player's card on hover, one league me
   expect(shown).toBe(true);
   await expect(section.locator(".sc-pop .sc-pop-line")).toHaveCount(2);
   await expect(section.locator(".sc-pop")).toContainText(/(st|nd|rd|th) of \d+ players/);
+  await expect(section.locator(".sc-pop")).toContainText("per 90");
+  await expect(section.locator(".sc-pop-played")).toHaveText(/^\d+ starts · [\d,]+ min$/);
 
   // an action stat and a window: the chart redraws, never a 0 for a player off the stat's sheet
   await section.getByLabel("Along the bottom").selectOption("poss_won");

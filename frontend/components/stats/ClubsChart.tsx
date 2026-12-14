@@ -2,10 +2,10 @@
 
 import { ResponsiveCirclePacking, type CirclePackingCustomLayerProps, type ComputedDatum } from "@nivo/circle-packing";
 import { useMemo, useRef, useState } from "react";
-import { chartLabel, chartValue, clubShares, LEAGUES, type ChartPlayer, type ChartWindow, type Position } from "../../lib/statCharts";
+import { chartLabel, chartUnit, chartValue, clubShares, LEAGUES, type ChartPlayer, type ChartWindow, type Position } from "../../lib/statCharts";
 import { LeagueMenu, PlayerPop, POS_COLOR, StatSelect, useDark } from "./chartParts";
 
-type Datum = { id: string; value?: number; children?: Datum[]; player?: ChartPlayer; share?: number; crest?: string | null; top?: boolean };
+type Datum = { id: string; value?: number; children?: Datum[]; player?: ChartPlayer; rate?: number; share?: number; crest?: string | null; top?: boolean };
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /** Each club's crest on the top of its bubble; notes where the middle is, so a card opens on the roomier side. */
@@ -21,7 +21,7 @@ const crests = (middle: { current: number }) => function Crests({ nodes }: Circl
   );
 };
 
-/** Who carries the club: every club a bubble of its players, each sized by what he does of the stat per start. */
+/** Who carries the club: every club a bubble of its players, each sized by his share of all they did of the stat. */
 export default function ClubsChart({ data }: { data: ChartWindow }) {
   const dark = useDark();
   const [league, setLeague] = useState("LaLiga");
@@ -36,7 +36,7 @@ export default function ClubsChart({ data }: { data: ChartWindow }) {
     children: clubs.map((club) => ({
       id: club.name,
       crest: club.crest,
-      children: club.players.map((p, i) => ({ id: `${club.name}/${p.player.slug}`, value: p.value, player: p.player, share: p.share, top: i === 0 })),
+      children: club.players.map((p, i) => ({ id: `${club.name}/${p.player.slug}`, value: p.share * club.total, rate: p.value, player: p.player, share: p.share, top: i === 0 })),
     })),
   }), [clubs]);
   const clubFill = dark ? "#202024" : "#f4f4f7";
@@ -88,7 +88,7 @@ export default function ClubsChart({ data }: { data: ChartWindow }) {
                 width={120}
                 lines={[
                   { big: pct(shown.data.share!), label: `of ${shown.data.player!.club}'s ${chartLabel(stat).toLowerCase()}` },
-                  { big: chartValue(stat, shown.data.value!), label: "per start", sub: `${shown.data.player!.starts} starts` },
+                  { big: chartValue(stat, shown.data.rate!), label: chartUnit(shown.data.player!, stat) },
                 ]}
                 style={{ left: shown.x > middle.current ? shown.x - shown.radius - 380 : shown.x + shown.radius + 14, top: Math.max(0, shown.y - 110) }}
               />

@@ -27,7 +27,9 @@ PEOPLE = {
 }
 
 
-def start(slug: str, day: str, pos: str, score: float, stats: dict[str, float]) -> dict[str, Any]:
+def start(
+    slug: str, day: str, pos: str, score: float, stats: dict[str, float], mins: int = 90, started: bool = True
+) -> dict[str, Any]:
     return {
         "date": f"{day}T19:00:00Z",
         "home": {"slug": "getafe", "name": "Getafe CF"},
@@ -37,8 +39,9 @@ def start(slug: str, day: str, pos: str, score: float, stats: dict[str, float]) 
                 "pos": pos,
                 "team": "getafe",
                 "played": True,
-                "started": True,
+                "started": started,
                 "score": score,
+                "mins": mins,
                 "level": 30.0,
                 "stats": {k: [v, 1.0] for k, v in stats.items()},
             }
@@ -65,15 +68,40 @@ def history() -> list[dict[str, Any]]:
     return games
 
 
-def test_windows_hold_this_season_and_the_last_5_10_40_starts() -> None:
+def test_windows_hold_this_season_and_the_last_5_10_40_games() -> None:
     model = stat_charts.build(history(), PEOPLE, NOW)
     fwd = next(p for p in model["players"] if p["slug"] == "fwd")
     goals = model["keys"].index("goals")
     w = fwd["windows"]
-    assert (w["cur"]["starts"], w["cur"]["avg"], w["cur"]["values"][goals]) == (5, 60.0, 1.0)
+    assert (w["cur"]["starts"], w["cur"]["bench"], w["cur"]["mins"]) == (5, 0, 450)
+    assert (w["cur"]["avg"], w["cur"]["values"][goals]) == (60.0, 1.0)
     assert (w["l5"]["starts"], w["l5"]["values"][goals]) == (5, 1.0)
     assert (w["l10"]["starts"], w["l10"]["avg"], w["l10"]["values"][goals]) == (10, 50.0, 0.5)
     assert (w["l40"]["starts"], w["l40"]["values"][goals]) == (40, 0.12)
+
+
+def test_a_substitute_is_charted_per_90_over_every_minute_he_played() -> None:
+    games = history()
+    for i in range(20):  # 20 spells of 30 minutes, one duel each: 3 a 90, and no start
+        day = (datetime(2026, 8, 20) + timedelta(days=2 * i)).date().isoformat()
+        games.append(start("sub", day, "MID", 41.0, {"duel_won": 1.0}, mins=30, started=False))
+    people = {**PEOPLE, "sub": {**PEOPLE["fwd"], "name": "Substitute"}}
+    assert "sub" in stat_charts.wanted(games)
+    model = stat_charts.build(games, people, NOW)
+    w = next(p for p in model["players"] if p["slug"] == "sub")["windows"]
+    assert (w["cur"]["starts"], w["cur"]["bench"], w["cur"]["mins"], w["cur"]["avg"]) == (0, 20, 600, 41.0)
+    assert w["cur"]["values"][model["keys"].index("duel_won")] == 3.0
+    assert w["l5"] is None  # 150 of 450 minutes: under half says too little
+    assert w["l40"]["mins"] == 600
+
+
+def test_a_clean_sheet_is_counted_per_start_never_per_90() -> None:
+    games = [
+        start("gk", f"2026-09-{i + 1:02d}", "GK", 50.0, {"clean_sheet_60": float(i % 2)}, mins=75) for i in range(6)
+    ]
+    games.append(start("gk", "2026-09-08", "GK", 35.0, {"saves": 1.0}, mins=20, started=False))
+    model = stat_charts.build(games, {"gk": PEOPLE["fwd"]}, NOW)
+    assert model["players"][0]["windows"]["cur"]["values"][model["keys"].index("clean_sheet_60")] == 0.5
 
 
 def test_an_action_off_a_positions_sheet_is_missing_not_zero() -> None:
@@ -87,15 +115,15 @@ def test_an_action_off_a_positions_sheet_is_missing_not_zero() -> None:
     assert "poss_won" in model["onSheet"]["MID"] and "poss_won" not in model["onSheet"]["FWD"]
 
 
-def test_too_few_starts_or_unknown_people_are_left_out() -> None:
+def test_too_few_minutes_or_unknown_people_are_left_out() -> None:
     model = stat_charts.build(history(), PEOPLE, NOW)
-    assert {p["slug"] for p in model["players"]} == {"fwd", "mid"}  # def has 4 starts
+    assert {p["slug"] for p in model["players"]} == {"fwd", "mid"}  # def has 360 minutes
     assert stat_charts.wanted(history()) == ["fwd", "mid"]
     no_league = stat_charts.build(history(), {"fwd": {**PEOPLE["fwd"], "league": "saudi-pro-league"}}, NOW)
     assert no_league["players"] == []
 
 
-def test_season_window_needs_three_starts_this_season() -> None:
+def test_season_window_needs_three_full_games_this_season() -> None:
     games = [g for g in history() if not (g["date"] >= "2026-07" and "fwd" in g["players"])]
     games += [start("fwd", "2026-09-01", "FWD", 70.0, {"goals": 2.0}), start("fwd", "2026-09-08", "FWD", 70.0, {})]
     fwd = next(p for p in stat_charts.build(games, PEOPLE, NOW)["players"] if p["slug"] == "fwd")

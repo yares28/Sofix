@@ -2,12 +2,13 @@
 
 The original export calculation remains reusable for overlap checks and the local export tool. Missing stats or game
 context never become zero-action starts. The whole saved history and the last ten complete starts each have their window.
+Sheets are over starts only; the Stats list reads `stat_totals` instead, which counts every minute, off the bench too.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from sqlalchemy import select
@@ -28,6 +29,7 @@ MISSION_ACTIONS = (
 )  # counted per start in the last ten, for the daily missions
 KEEP = 0.02  # an action he does less often than this per start is left out of the sheet
 KEY = "player_sheets"
+TOTALS_KEY = "stat_totals"
 
 
 def from_kept(db: Session) -> dict[str, Any]:
@@ -36,11 +38,12 @@ def from_kept(db: Session) -> dict[str, Any]:
 
 
 def kept_games(db: Session) -> list[dict[str, Any]]:
-    """Saved, final starts with known stats and game context, in the export's game shape (one player each)."""
+    """Saved, final games he played (from the start or off the bench) with known stats and game context, in the export's
+    game shape (one player each)."""
     games = []
     for row in db.scalars(
         select(PlayerGame).where(
-            PlayerGame.started.is_(True),
+            PlayerGame.started.is_not(None),
             PlayerGame.played.is_(True),
             PlayerGame.score.is_not(None),
             PlayerGame.status == "FINAL",
@@ -81,7 +84,7 @@ def kept_games(db: Session) -> list[dict[str, Any]]:
                         "pos": context["pos"],
                         "team": context["team"],
                         "played": True,
-                        "started": True,
+                        "started": bool(row.started),
                         "score": row.score,
                         "level": context["level"],
                         "mins": row.mins,
@@ -115,7 +118,7 @@ def _average(starts: Sequence[dict[str, Any]]) -> dict[str, list[float]]:
 
 
 def _per90(starts: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Totals over the starts whose minutes are known, for points per 90 on Stats (plans/score-timelines.md Feature D): his
+    """Totals over the games whose minutes are known, for points per 90 on Stats (plans/score-timelines.md Feature D): his
     score, its all-around part (score minus the decisive level) and its decisive part (the level above the 35 every start has)."""
     timed = [s for s in starts if s.get("mins") and s.get("level") is not None]
     return {
@@ -127,12 +130,12 @@ def _per90(starts: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def starts_by_player(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """Each player's starts with a score, oldest first, from the export's games (any order)."""
+def played_by_player(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Each player's games with a score, started or not, oldest first, from the export's games (any order)."""
     by_player: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for game in sorted(games, key=lambda g: g["date"]):
         for slug, row in game["players"].items():
-            if row.get("played") and row.get("started") and row.get("score") is not None:
+            if row.get("played") and row.get("score") is not None:
                 home = row["team"] == game["home"]["slug"]
                 by_player[slug].append(
                     {
@@ -143,6 +146,43 @@ def starts_by_player(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str
                     }
                 )
     return by_player
+
+
+def starts_by_player(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Each player's starts with a score, oldest first; a player who never started is left out."""
+    starts = {slug: [r for r in rows if r.get("started")] for slug, rows in played_by_player(games).items()}
+    return {slug: rows for slug, rows in starts.items() if rows}
+
+
+def totals_from_games(games: Sequence[dict[str, Any]], slugs: Collection[str]) -> dict[str, Any]:
+    """What each of these players did in total, his starts and his spells off the bench apart, for the Stats list's numbers per
+    90. Each half holds `_per90`'s sums and `v`, his count of every action in the order of `keys`; None when he has no minutes
+    there. A game whose minutes are not known is left out of both the counts and the minutes."""
+    played = {
+        slug: timed
+        for slug, rows in played_by_player(games).items()
+        if slug in slugs and (timed := [r for r in rows if r.get("mins") and r.get("level") is not None])
+    }
+    keys = sorted({key for rows in played.values() for r in rows for key in r["stats"]})
+
+    def half(rows: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
+        if not rows:
+            return None
+        counts = [round(sum(r["stats"].get(key, (0, 0))[0] for r in rows), 1) for key in keys]
+        return {**_per90(rows), "v": [int(c) if c == int(c) else c for c in counts]}
+
+    return {
+        "asOf": max((game["date"][:10] for game in games), default=""),
+        "keys": keys,
+        "players": {
+            slug: {
+                "pos": rows[-1]["pos"],
+                "start": half([r for r in rows if r.get("started")]),
+                "bench": half([r for r in rows if not r.get("started")]),
+            }
+            for slug, rows in sorted(played.items())
+        },
+    }
 
 
 def sheets_from_games(games: Sequence[dict[str, Any]]) -> dict[str, Any]:

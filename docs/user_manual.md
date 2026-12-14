@@ -834,17 +834,22 @@ Lineups is outlined here.
 Search by player or club, filter position/rarity and change sort; those choices are URL state and can be bookmarked.
 Excluded cards are folded rather than deleted so the reason remains inspectable.
 
-**Stats** (`/stats`, the Gallery's third view) ranks the current LaLiga players by their mean count of one Sorare action per start,
-over every saved start of the last two seasons (the daily stat sheets). The page reads as a sentence, "Most Goals per start": press the
-stat to open a palette of every action the sheets hold (type to narrow it), or step with the arrows. The second line carries on the
-sentence: "among everyone / goalkeepers / defenders / midfielders / forwards with 3+ / 10+ / 20+ starts" (default everyone, 10+, so four
-lucky games do not lead a list), then how many players that is and their average (a player who never did it counts as none). The first
+**Stats** (`/stats`, the Gallery's third view) ranks the current LaLiga players by how much of one Sorare action they do **per 90
+minutes**, over every saved game of the last two seasons, minutes off the bench included (14 Dec 2026), so a substitute who does more in
+his time than a regular stands above him. The page reads as a sentence, "Most Goals per 90": press the stat to open a palette of every
+action (type to narrow it), or step with the arrows. The second line carries on the sentence: "among everyone / goalkeepers / defenders /
+midfielders / forwards with 450+ / 900+ / 1,800+ minutes in total / as a starter / off the bench" (default everyone, 450+, in total; off
+the bench the choices are 200+ / 400+ / 600+, a rougher list because few players have more), then how many players that is and their
+average (a player who never did it counts as none). Under a name stands what his number rests on, "7 starts · 27 off the bench". The first
 five stand on a staircase, 1st on the left, each step as tall as his number against the leader's, with a dashed line across the steps at
 the average; ranks 6 to 10 follow as big cards ("Close behind") and 11 to 50 as a wall, each card with its number on it. A player you own
-shows your own card and a **Yours** mark. Each stat group has its colour; the choice stays in the address (`?stat=&min=&pos=`).
-The **Points** group, first in the palette, ranks points instead of actions, over starts only: **all-around points per 90** (his
+shows your own card and a **Yours** mark. Each stat group has its colour; the choice stays in the address (`?stat=&mins=&from=&pos=`).
+The **Points** group, first in the palette, ranks points instead of actions: **all-around points per 90** (his
 score without the decisive level, per 90 minutes played), **score per 90**, **all-around per 90 per €** (against his Limited card's
 price; a player with no price is left out) and **share from decisive actions** (how much of his score the decisive level gives).
+Score per 90 and the decisive share use starts alone, because every game begins at 35 points and a short spell would look huge; clean
+sheets, double-doubles and the triples are given once a game, so they are counted per start. The numbers come from the daily read model
+`stat_totals`; until it exists the page ranks starts only.
 
 Two more views sit beside **Leaders** at the top. **Gems** ("Starters at a bench price"): LaLiga players under 5 euros (the cheapest
 listed in-season Limited card) whose level as a starter is 8+ above their L10 (what a cap or an average bonus counts) and at least
@@ -862,14 +867,15 @@ follow. Returners scored 97-103% of their old level from the first start, and a 
 days. A player in either view gets one line on his page linking to it.
 
 Below the leaders, four charts show who stands out among every player of LaLiga, the Premier League, Ligue 1, the Bundesliga and Serie A
-with five starts, over **Season / L5 / L10 / L40** (this season's starts, or his last 5, 10 or 40). **Scatter**: any two stats (the axis
+with 450 minutes, per 90 and off the bench included, over **Season / L5 / L10 / L40** (this season, or the last 5, 10 or 40 games he
+played; a window needs 270, 225, 450 and 450 minutes). **Scatter**: any two stats (the axis
 titles are the pickers), one league or all from one menu, one position; hover a dot for his card, his two numbers and his place, click to
-keep it. **Clubs**: each club a bubble of its players, sized by what he does of the stat per start, with his share of the club's printed
+keep it. **Clubs**: each club a bubble of its players, sized by his share of all the club did of the stat, printed
 in it; click a club to zoom. **Face-off**: up to three players of one position from any league (search to add) on a twelve-stat radar,
 each against every player of that position. **Look-alikes**: pick any player and his twelve closest look-alikes gather round, closer when
 more alike; click one to see his. A stat a position's sheet does not have (no "possession won" for forwards) leaves those players out
 instead of putting them at 0. The league-history job builds them daily (read model `stat_charts`, backend `app/sorare/stat_charts.py`);
-each player's name, club, league and real Sorare card come from Sorare's public API, asked again once a week, in one `players(slugs:)` question per 20 players (10 Nov 2026: Sorare began refusing the old one, and the charts were empty from 7 Nov). A run that can describe nobody keeps the last chart; with no chart published at all the page says so instead of "Nobody has three starts". The tab and window stay in
+each player's name, club, league and real Sorare card come from Sorare's public API, asked again once a week, in one `players(slugs:)` question per 20 players (10 Nov 2026: Sorare began refusing the old one, and the charts were empty from 7 Nov). A run that can describe nobody keeps the last chart; with no chart published at all the page says so instead of "Nobody has 270 minutes". The tab and window stay in
 the address (`?chart=&cw=`).
 
 **Prices** (`/prices`, the Gallery's fourth view) says how far your gallery is up or down on what you paid ("Your gallery is up +€43.50"),

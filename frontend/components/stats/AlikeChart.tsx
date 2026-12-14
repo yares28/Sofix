@@ -104,7 +104,7 @@ export default function AlikeChart({ data }: { data: ChartWindow }) {
   const hovered = near.find((n) => n.player.slug === hoverId);
   const spot = graph.nodes.find((n) => n.id === hoverId);
 
-  if (!hub) return <p className="sc-empty" role="status">Nobody with enough starts in this window yet</p>;
+  if (!hub) return <p className="sc-empty" role="status">Nobody with enough minutes in this window yet</p>;
   return (
     <div className="sc-alike">
       <div className="sc-filters">

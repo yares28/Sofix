@@ -3,11 +3,10 @@
 import Link from "../navigation/NavigationLink";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Position } from "../../lib/playerSheet";
-import { POINTS, fieldAverage, leaders, statGroups, statSentence, statShown, type StatPlayer } from "../../lib/statLeaders";
+import { SPELLS, STARTS_ONLY, fieldAverage, leaders, playedLine, statGroups, statOf, statSentence, statShown, type Ranked, type Spell, type StatPlayer } from "../../lib/statLeaders";
 import SorareImage from "../play/SorareImage";
 import CardArt from "./CardArt";
 
-const STARTS = [3, 10, 20];
 const POSITIONS: { key: Position | ""; label: string }[] = [
   { key: "", label: "everyone" }, { key: "GK", label: "goalkeepers" }, { key: "DEF", label: "defenders" }, { key: "MID", label: "midfielders" }, { key: "FWD", label: "forwards" },
 ];
@@ -18,16 +17,15 @@ const ACCENT: Record<string, string> = {
   Points: "#5b45c9", Attacking: "#c2412a", Passing: "#1f5fc4", Defending: "#18734c", Goalkeeping: "#9a5b00", Bonuses: "#0d7480", "Mistakes and cards": "#b42318",
 };
 const accent = (group: string) => ({ "--sx-accent": ACCENT[group] ?? "#5e5e63" }) as CSSProperties;
-type Ranked = StatPlayer & { value: number };
 const UNIT: Record<string, string> = { aa90: "per 90", score90: "per 90", aa90eur: "a 90 per €" };
 const euros = (value: number) => `€${value.toFixed(2)}`;
 
 /** Under a points number: the minutes it rests on, and for per € the two numbers it is made of; for the decisive share, its bar. */
-function PointsLine({ player, stat }: { player: Ranked; stat: string }) {
+function PointsLine({ player, keys, stat, spell }: { player: Ranked; keys: string[]; stat: string; spell: Spell }) {
   if (stat === "aa90eur") {
     return (
       <span className="sx-chips">
-        <span>{statShown("aa90", player.stats.aa90 ?? 0)} a 90</span>
+        <span>{statShown("aa90", statOf(player, keys, "aa90", spell) ?? 0)} a 90</span>
         <span className="sx-price">{euros(player.eur ?? 0)}</span>
       </span>
     );
@@ -42,13 +40,9 @@ function PointsLine({ player, stat }: { player: Ranked; stat: string }) {
   return null;
 }
 
-/** "37 starts · 73 min a start" for the points numbers; "37 starts" for the actions. */
-const startsLine = (player: StatPlayer, stat: string) =>
-  stat === "decShare" && player.stats.aa90 !== undefined
-    ? `${statShown("aa90", player.stats.aa90)} all-around a 90 · ${player.starts} starts`
-    : POINTS.has(stat) && player.mins
-      ? `${player.starts} starts · ${player.mins} min a start`
-      : `${player.starts} starts`;
+/** What the number rests on; for the decisive share, his all-around points too. */
+const restsOn = (player: Ranked, keys: string[], stat: string) =>
+  stat === "decShare" ? `${statShown("aa90", statOf(player, keys, "aa90", "start") ?? 0)} all-around a 90 · ${player.starts} starts` : playedLine(player);
 
 function ClubMark({ player }: { player: StatPlayer }) {
   return player.crest ? <SorareImage className="sx-crest" src={player.crest} width={16} height={16} /> : <span className="sx-crest sx-shield" aria-hidden="true" />;
@@ -73,7 +67,7 @@ function CountUp({ value, stat }: { value: number; stat: string }) {
 }
 
 /** A card that opens the player's page, with his rank, his number and a mark when it is yours. */
-function Card({ player, rank, order, stat }: { player: Ranked; rank: number; order: number; stat: string }) {
+function Card({ player, rank, order, stat, played = false }: { player: Ranked; rank: number; order: number; stat: string; played?: boolean }) {
   return (
     <li className="sx-tile" style={{ "--i": Math.min(order, 30) } as CSSProperties}>
       <Link className="art" href={`/players/${player.slug}`} prefetch={false} aria-label={`${player.name}: open his page`}>
@@ -83,25 +77,28 @@ function Card({ player, rank, order, stat }: { player: Ranked; rank: number; ord
       <span className="sx-rank">{rank}</span>
       <span className="sx-name">
         <ClubMark player={player} />
-        <Link href={`/players/${player.slug}`} prefetch={false} title={`${player.name}, ${startsLine(player, stat)}`}>
+        <Link href={`/players/${player.slug}`} prefetch={false} title={`${player.name}, ${playedLine(player)}`}>
           {player.name}
         </Link>
         {player.mine ? <span className="sx-yours">Yours</span> : null}
       </span>
+      {played ? <small className="sx-played">{playedLine(player)}</small> : null}
     </li>
   );
 }
 
 /**
- * Stat leaders: a sentence picks the stat and who is ranked ("Most goals per start, among forwards with 10+ starts"), a staircase
+ * Stat leaders: a sentence picks the stat and who is ranked ("Most goals per 90, among forwards with 450+ minutes in total"), a staircase
  * holds the first five (1st on the left, each step as tall as his number against the leader's, a dashed line at the average),
  * big cards the next five, and a wall of cards ranks 11 to 50.
  */
-export default function StatsView({ players, initial }: { players: StatPlayer[]; initial: { stat?: string; min?: string; pos?: string } }) {
-  const groups = useMemo(() => statGroups(players), [players]);
+export default function StatsView({ players, keys, initial }: { players: StatPlayer[]; keys: string[]; initial: { stat?: string; spell?: string; mins?: string; pos?: string } }) {
+  const groups = useMemo(() => statGroups(players, keys), [players, keys]);
   const flat = useMemo(() => groups.flatMap((g) => g.stats.map((s) => ({ ...s, group: g.name }))), [groups]);
   const [stat, setStat] = useState(flat.some((s) => s.key === initial.stat) ? initial.stat! : flat[0]!.key);
-  const [min, setMin] = useState(STARTS.includes(Number(initial.min)) ? Number(initial.min) : 10);
+  const [asked, setAsked] = useState<Spell>(SPELLS.find((s) => s.key === initial.spell)?.key ?? "all");
+  // the first, second or third amount of minutes: it stays the same step when the minutes counted change
+  const [tier, setTier] = useState(() => Math.max(0, SPELLS.find((s) => s.key === asked)!.floors.findIndex((n) => n === Number(initial.mins))));
   const [pos, setPos] = useState<Position | "">(POSITIONS.find((p) => p.key && p.key === initial.pos)?.key ?? "");
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
@@ -109,8 +106,13 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
   const opener = useRef<HTMLButtonElement>(null);
   const at = Math.max(0, flat.findIndex((s) => s.key === stat));
   const current = flat[at]!;
-  const ranked = useMemo(() => leaders(players, stat, min, pos || undefined), [players, stat, min, pos]);
-  const average = useMemo(() => fieldAverage(players, stat, min, pos || undefined), [players, stat, min, pos]);
+  // some stats are judged on starts alone, and totals from before bench minutes were kept hold nothing else
+  const startsOnly = STARTS_ONLY.has(stat) || !players.some((p) => p.bench);
+  const spell = SPELLS.find((s) => s.key === (startsOnly ? "start" : asked))!;
+  const min = spell.floors[tier]!;
+  const ask = useMemo(() => ({ key: stat, spell: spell.key, min, pos: pos || undefined }), [stat, spell.key, min, pos]);
+  const ranked = useMemo(() => leaders(players, keys, ask), [players, keys, ask]);
+  const average = useMemo(() => fieldAverage(players, keys, ask), [players, keys, ask]);
   const top = ranked[0]?.value || 1;
   const label = current.label.toLowerCase();
   const sentence = statSentence(stat, current.label);
@@ -120,11 +122,14 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("stat", stat);
-    url.searchParams.set("min", String(min));
-    if (pos) url.searchParams.set("pos", pos);
-    else url.searchParams.delete("pos");
+    url.searchParams.set("mins", String(SPELLS.find((s) => s.key === asked)!.floors[tier]));
+    url.searchParams.delete("min"); // the starts asked for before 14 Dec 2026
+    for (const [key, value] of [["from", asked === "all" ? "" : asked], ["pos", pos]] as const) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
     window.history.replaceState(window.history.state, "", url);
-  }, [stat, min, pos]);
+  }, [stat, asked, tier, pos]);
 
   // the palette closes on a click anywhere else
   useEffect(() => {
@@ -150,7 +155,7 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
   const step = (by: number) => setStat(flat[(at + by + flat.length) % flat.length]!.key);
   const q = find.trim().toLowerCase();
   const shown = groups.map((g) => ({ ...g, stats: g.stats.filter((s) => !q || s.label.toLowerCase().includes(q)) })).filter((g) => g.stats.length);
-  const view = `${stat}-${min}-${pos}`;
+  const view = `${stat}-${spell.key}-${min}-${pos}`;
 
   return (
     <div className="sx" style={accent(current.group)}>
@@ -210,13 +215,24 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
             ))}
           </select>
           <span>with</span>
-          <select className="sx-word" aria-label="Fewest starts" value={min} onChange={(e) => setMin(Number(e.target.value))}>
-            {STARTS.map((n) => (
-              <option key={n} value={n}>
-                {n}+ starts
+          <select className="sx-word" aria-label="Fewest minutes" value={tier} onChange={(e) => setTier(Number(e.target.value))}>
+            {spell.floors.map((n, i) => (
+              <option key={n} value={i}>
+                {n.toLocaleString("en-GB")}+ minutes
               </option>
             ))}
           </select>
+          {startsOnly ? (
+            <span>{spell.label}</span>
+          ) : (
+            <select className="sx-word" aria-label="Which minutes count" value={asked} onChange={(e) => setAsked(e.target.value as Spell)}>
+              {SPELLS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          )}
           {average.players ? (
             <span className="sx-field" title="The average counts a player who never did it as none; the dashed line across the steps stands at it">
               {average.players} players{stat === "aa90eur" ? " with a price" : ""}, average {statShown(stat, average.mean)} <i className="sx-dash" aria-hidden="true" />
@@ -227,7 +243,7 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
 
       {ranked.length === 0 ? (
         <p className="s5-empty" role="status">
-          No {who === "everyone" ? "player" : who.slice(0, -1)} with {min}+ starts has a number for {label} yet.
+          No {who === "everyone" ? "player" : who.slice(0, -1)} with {min.toLocaleString("en-GB")}+ minutes {spell.label} has a number for {label} yet.
         </p>
       ) : (
         <>
@@ -245,7 +261,7 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
                       <b className="sx-value">{i === 0 ? <CountUp value={player.value} stat={stat} /> : statShown(stat, player.value)}</b>
                       {UNIT[stat] ? <small className="sx-unit">{UNIT[stat]}</small> : null}
                     </span>
-                    <PointsLine player={player} stat={stat} />
+                    <PointsLine player={player} keys={keys} stat={stat} spell={spell.key} />
                     <span className="sx-who">
                       <span className="sx-name">
                         <ClubMark player={player} />
@@ -254,7 +270,7 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
                         </Link>
                         {player.mine ? <span className="sx-yours">Yours</span> : null}
                       </span>
-                      <small>{startsLine(player, stat)}</small>
+                      <small>{restsOn(player, keys, stat)}</small>
                     </span>
                   </span>
                 </li>
@@ -269,7 +285,7 @@ export default function StatsView({ players, initial }: { players: StatPlayer[];
               </h2>
               <ol className="sx-close" start={PODIUM + 1} key={`close-${view}`}>
                 {ranked.slice(PODIUM, CLOSE).map((player, i) => (
-                  <Card key={player.slug} player={player} rank={i + PODIUM + 1} order={i} stat={stat} />
+                  <Card key={player.slug} player={player} rank={i + PODIUM + 1} order={i} stat={stat} played />
                 ))}
               </ol>
             </>

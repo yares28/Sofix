@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { STAT_GROUPS } from "../../lib/statLeaders";
+import { playedLine, STAT_GROUPS } from "../../lib/statLeaders";
 import { AVG, chartLabel, type ChartPlayer, type ChartWindow, type Position, type WindowKey } from "../../lib/statCharts";
 import CardArt from "../cards/CardArt";
 import Link from "../navigation/NavigationLink";
@@ -157,6 +157,7 @@ export function PlayerPop({ player, lines, style, pinned, onClose, width = 140 }
         <span className="sc-pop-club"><Crest src={player.crest} />{player.club}</span>
         <b className="sc-pop-name">{player.name}{player.mine ? <span className="sc-yours">Yours</span> : null}</b>
         <span className="sc-pop-pos"><i style={{ background: color }} />{player.pos} · {player.league}</span>
+        <small className="sc-pop-played">{playedLine({ starts: player.starts, subs: player.bench ?? 0, mins: player.mins })}</small>
         {lines.map((line) => (
           <span key={line.label} className="sc-pop-line">
             <span><b>{line.big}</b> {line.label}</span>

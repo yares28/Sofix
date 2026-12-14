@@ -729,6 +729,7 @@ This maps inspected block families, not every dynamic key in the repository. Wri
 | sorare_plan:<GW> | backend/app/sorare/frozen.py | frontend/lib/playData.ts | Freeze prior page's plan at lock before it is replaced; distinct from current recommendation |
 | missions_pool | backend/app/jobs/sorare.py via backend/app/sorare/mission_pool.py | frontend/lib/missionsPool.ts | Derived inventory; a missing optional build does not justify clearing the prior block |
 | player_sheets | backend/app/jobs/league_history.py; backend/app/jobs/seed_player_games.py via backend/app/sorare/sheets.py | frontend/lib/playerGames.ts | Daily aggregate from kept games; not a fresh per-request source call |
+| stat_totals | backend/app/jobs/league_history.py via backend/app/sorare/sheets.py | frontend/lib/playerGames.ts | Stats list: LaLiga counts and minutes, starts and bench apart; missing = the page uses player_sheets (starts only) |
 | stat_charts, stat_chart_people | backend/app/sorare/stat_charts.py | frontend/lib/statChartsData.ts; same backend module | Chart aggregate and retained person inputs are distinct blocks |
 | data_health | backend/app/services/data_health.py | frontend/lib/dataHealthData.ts | Source health evidence; not permission for automatic production probes |
 | pro_rebuild | backend/app/jobs/pro_rebuild.py | frontend/lib/playData.ts | Saved rebuild output; dispatch acknowledgement does not prove output publication |

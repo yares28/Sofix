@@ -1,7 +1,8 @@
-"""The Stats page's charts (owner's ask, 26 Oct 2026): every player of the five big leagues with five starts, his card, club and
-league, and his mean count per start of every stat-sheet action over four windows: this season and his last 5, 10 and 40 starts.
+"""The Stats page's charts (owner's ask, 26 Oct 2026): every player of the five big leagues with 450 minutes, his card, club and
+league, and his count per 90 minutes of every stat-sheet action over four windows: this season and the last 5, 10 and 40 games he
+played. Minutes off the bench count like any other (owner's ask, 14 Dec 2026), so a substitute is not missing.
 
-Built once a day by the league-history job from the same saved starts as the stat sheets (`sheets.kept_games`), and published
+Built once a day by the league-history job from the same saved games as the stat sheets (`sheets.kept_games`), and published
 as the read model `stat_charts`. Who each player is (name, club, crest, league and a real Limited card, his or anyone's) comes
 from Sorare's public API, twenty players to a question, and is kept in `stat_chart_people` so a player is asked again only
 after a week (two days when Sorare had no card for him). A player Sorare has not described yet waits for the next run.
@@ -31,9 +32,11 @@ logger = logging.getLogger(__name__)
 
 KEY = "stat_charts"
 PEOPLE_KEY = "stat_chart_people"
-MIN_STARTS = 5  # fewer starts and a player's means say too little to chart
-MIN_SEASON = 3  # starts this season before the season window shows him
+MIN_MINS = 450  # five full games: fewer minutes and a player's numbers say too little to chart
 LAST = {"l5": 5, "l10": 10, "l40": 40}
+# Minutes a window needs before it shows him: three full games this season, half of his last 5 or 10 games.
+WINDOW_MINS = {"cur": 270, "l5": 225, "l10": 450, "l40": MIN_MINS}
+PER_START = {"clean_sheet_60", "double_double", "triple_double", "triple_triple"}  # given per game: counted per start
 ON_SHEET = 0.1  # an action is on a position's sheet when this share of its players has done it
 LEAGUES = {
     "laliga-es": "LaLiga",
@@ -49,45 +52,62 @@ SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 # ------------------------------------------------------------------------------------------------------------- the windows
-def _window(starts: Sequence[dict[str, Any]], keys: Sequence[str], on_sheet: set[str]) -> dict[str, Any]:
-    """Starts, mean score and each action's mean count per start (None off the position's sheet)."""
-    n = len(starts)
-    totals: dict[str, float] = {}
-    for start in starts:
-        for key, (count, _points) in start["stats"].items():
-            totals[key] = totals.get(key, 0.0) + count
+def _window(
+    games: Sequence[dict[str, Any]], keys: Sequence[str], on_sheet: set[str], least: int
+) -> dict[str, Any] | None:
+    """Starts, spells off the bench, minutes, mean score a game (as Sorare averages the games he played) and each action per 90
+    (None off the position's sheet); no window under `least` minutes."""
+    mins = sum(int(g["mins"]) for g in games)
+    if mins < least:
+        return None
+    starts = [g for g in games if g.get("started")]
+
+    def value(key: str) -> float | None:
+        if key not in on_sheet:
+            return None
+        if key in PER_START:
+            return round(sum(g["stats"].get(key, (0, 0))[0] for g in starts) / len(starts), 2) if starts else None
+        return round(sum(g["stats"].get(key, (0, 0))[0] for g in games) / mins * 90, 2)
+
     return {
-        "starts": n,
-        "avg": round(sum(float(s["score"]) for s in starts) / n, 1),
-        "values": [round(totals.get(key, 0.0) / n, 2) if key in on_sheet else None for key in keys],
+        "starts": len(starts),
+        "bench": len(games) - len(starts),
+        "mins": mins,
+        "avg": round(sum(float(g["score"]) for g in games) / len(games), 1),
+        "values": [value(key) for key in keys],
     }
 
 
+def _charted(games: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Each player's games with known minutes, oldest first, when they come to MIN_MINS."""
+    timed = {slug: [g for g in rows if g.get("mins")] for slug, rows in sheets.played_by_player(games).items()}
+    return {slug: rows for slug, rows in timed.items() if sum(int(g["mins"]) for g in rows) >= MIN_MINS}
+
+
 def build(games: Sequence[dict[str, Any]], people: Mapping[str, Mapping[str, Any]], now: datetime) -> dict[str, Any]:
-    """The chart model: every described player of the five leagues with MIN_STARTS starts."""
-    by_player = {slug: s for slug, s in sheets.starts_by_player(games).items() if len(s) >= MIN_STARTS}
-    keys = sorted({key for starts in by_player.values() for start in starts for key in start["stats"]})
+    """The chart model: every described player of the five leagues with MIN_MINS minutes."""
+    by_player = _charted(games)
+    keys = sorted({key for played in by_player.values() for g in played for key in g["stats"]})
     # Which actions each position's sheet has: done by at least ON_SHEET of that position's players.
     done: dict[str, dict[str, int]] = {}
     count: dict[str, int] = {}
-    for starts in by_player.values():
-        pos = starts[-1]["pos"]
+    for played in by_player.values():
+        pos = played[-1]["pos"]
         count[pos] = count.get(pos, 0) + 1
         seen = done.setdefault(pos, {})
-        for key in {k for s in starts for k in s["stats"]}:
+        for key in {k for g in played for k in g["stats"]}:
             seen[key] = seen.get(key, 0) + 1
     on_sheet = {pos: {k for k, n in done.get(pos, {}).items() if n >= ON_SHEET * count[pos]} for pos in count}
     since = season_start(now).date().isoformat()
     players = []
-    for slug, starts in sorted(by_player.items()):
+    for slug, played in sorted(by_player.items()):
         who = people.get(slug) or {}
         league = LEAGUES.get(str(who.get("league") or ""))
         if not league or not who.get("name"):
             continue
-        pos = starts[-1]["pos"]
-        current = [s for s in starts if s["date"] >= since]
-        windows = {"cur": _window(current, keys, on_sheet[pos]) if len(current) >= MIN_SEASON else None}
-        windows |= {name: _window(starts[-n:], keys, on_sheet[pos]) for name, n in LAST.items()}
+        pos = played[-1]["pos"]
+        spans = {"cur": [g for g in played if g["date"] >= since]} | {name: played[-n:] for name, n in LAST.items()}
+        windows = {name: _window(span, keys, on_sheet[pos], WINDOW_MINS[name]) for name, span in spans.items()}
         players.append(
             {
                 "slug": slug,
@@ -109,8 +129,8 @@ def build(games: Sequence[dict[str, Any]], people: Mapping[str, Mapping[str, Any
 
 
 def wanted(games: Sequence[dict[str, Any]]) -> list[str]:
-    """Every player with enough starts to chart."""
-    return sorted(slug for slug, s in sheets.starts_by_player(games).items() if len(s) >= MIN_STARTS)
+    """Every player with enough minutes to chart."""
+    return sorted(_charted(games))
 
 
 # ---------------------------------------------------------------------------------------------------------------- who is who

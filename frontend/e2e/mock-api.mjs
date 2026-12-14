@@ -22,6 +22,22 @@ for (const s of Object.values(playerSheets.players ?? {})) {
   const dec = (s.decAll ?? 0) * 25;
   s.p90 = { n: s.seasonStarts, mins: 80 * s.seasonStarts, score: score * s.seasonStarts, aa: (score - 35 - dec) * s.seasonStarts, dec: dec * s.seasonStarts };
 }
+// The Stats list's totals (backend app/sorare/sheets.py totals_from_games): each recorded sheet's means over its starts, and every third
+// player ten spells of 22 minutes off the bench at his own rate. One with few starts is mostly a substitute, and wins the most duels.
+function statTotals() {
+  const sheets = Object.entries(playerSheets.players ?? {}).filter(([, s]) => s.p90);
+  const keys = [...new Set(sheets.flatMap(([, s]) => Object.keys(s.season ?? {})))].sort();
+  const inMarket = new Set((sorareFixture.data.market ?? []).map((p) => p.slug));
+  const few = sheets.find(([slug, s]) => s.seasonStarts < 5 && s.season.duel_won && inMarket.has(slug))[0];
+  const times = (t, by, n, mins) => ({ n, mins, score: t.score * by, aa: t.aa * by, dec: t.dec * by, v: t.v.map((c) => c * by) });
+  const players = Object.fromEntries(sheets.map(([slug, s], i) => {
+    const start = { ...s.p90, v: keys.map((k) => (s.season[k]?.[0] ?? 0) * s.seasonStarts) };
+    const bench = slug === few ? times(start, 520 / start.mins, 26, 520) : i % 3 === 0 ? times(start, 220 / start.mins, 10, 220) : null;
+    if (slug === few) bench.v[keys.indexOf("duel_won")] = 120;
+    return [slug, { pos: s.pos, start, bench }];
+  }));
+  return { asOf: playerSheets.asOf ?? "", keys, players };
+}
 const STEPS = ["sync", "odds", "predict", "sorare", "publish"]; // the steps the job really runs, in order
 const COOLDOWN_S = 600;
 
@@ -424,7 +440,7 @@ function finishedRun(trigger) {
 }
 
 // The Stats charts' read model (backend app/sorare/stat_charts.py) built from the recorded sheets and market: the sheet's
-// whole window stands for this season and L40, its last ten for L10 and L5. Every recorded player is in LaLiga.
+// whole window stands for this season and L40, its last ten for L10 and L5, at 80 minutes a start. Every recorded player is in LaLiga.
 let chartModel = null;
 function statCharts() {
   if (chartModel) return chartModel;
@@ -436,7 +452,7 @@ function statCharts() {
     const ps = Object.values(sheets).filter((s) => s.pos === pos);
     onSheet[pos] = keys.filter((k) => ps.filter((s) => k in (s.season ?? {})).length >= ps.length * 0.1);
   }
-  const window = (src, starts, avg, pos) => ({ starts, avg, values: keys.map((k) => (onSheet[pos].includes(k) ? (src[k]?.[0] ?? 0) : null)) });
+  const window = (src, starts, avg, pos) => ({ starts, bench: 0, mins: 80 * starts, avg, values: keys.map((k) => (onSheet[pos].includes(k) ? (src[k]?.[0] ?? 0) : null)) });
   const players = Object.entries(sheets)
     .filter(([slug, s]) => market.has(slug) && s.seasonStarts >= 5)
     .map(([slug, s]) => {
@@ -471,6 +487,7 @@ const server = createServer((req, res) => {
   const block = url.pathname.match(/^\/api\/block\/(.+)$/);
   if (req.method === "GET" && block) {
     const key = decodeURIComponent(block[1]);
+    if (key === "stat_totals") return send(res, 200, { success: true, data: statTotals() });
     if (key === "verdicts") return send(res, 200, { success: true, data: verdictsFixture });
     if (key === "game_previews") return send(res, 200, { success: true, data: previewsFixture() });
     if (key === "card_prices:j") return send(res, 200, { success: true, data: { "juan-marcos-foyth": Array.from({ length: 40 }, (_, i) => [new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10), 280 + ((i * 37) % 60)]) } });

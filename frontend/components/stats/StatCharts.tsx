@@ -22,7 +22,7 @@ type View = (typeof VIEWS)[number]["key"];
 
 /**
  * The Stats page's charts (owner's ask, 26 Oct 2026): four ways to see which players stand out, every player of the five big
- * leagues with five starts, over this season or his last 5, 10 or 40 starts. Players are drawn as their real Sorare card.
+ * leagues with 450 minutes, from the start or off the bench, over this season or the last 5, 10 or 40 games he played. Players are drawn as their real Sorare card.
  */
 export default function StatCharts({ initial }: { initial: { chart?: string; window?: string } }) {
   const [view, setViewState] = useState<View>(VIEWS.find((v) => v.key === initial.chart)?.key ?? "scatter");
@@ -55,7 +55,7 @@ export default function StatCharts({ initial }: { initial: { chart?: string; win
       <div id="sc-panel" role="tabpanel" aria-labelledby={`sc-tab-${view}`} className={`sc-panel${loading && data ? " sc-loading" : ""}`} aria-busy={loading}>
         {failed && !data ? <p className="sc-plot sc-empty" role="status">The charts could not be read just now</p>
           : !data ? <Skeleton />
-          : !data.players.length ? <p className="sc-plot sc-empty" role="status">{!data.charted ? "Player stats are not published yet: they come with the next daily stats run" : window === "cur" ? "Nobody has three starts this season yet" : "Nobody has enough starts in this window yet"}</p>
+          : !data.players.length ? <p className="sc-plot sc-empty" role="status">{!data.charted ? "Player stats are not published yet: they come with the next daily stats run" : window === "cur" ? "Nobody has 270 minutes this season yet" : "Nobody has enough minutes in this window yet"}</p>
           : <Chart key={view} data={data} />}
       </div>
     </section>

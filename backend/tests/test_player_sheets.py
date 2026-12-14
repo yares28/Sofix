@@ -63,6 +63,19 @@ def test_missing_stats_context_and_pending_results_never_become_zero_stat_starts
     assert sheets.from_kept(db)["players"] == {}, "no invented position, opponent or decisive level"
 
 
+def test_substitutes_are_kept_beside_starts_without_touching_the_sheets(db):
+    games = season()
+    keep(db, games)
+    before = sheets.from_kept(db)
+    rows = list(db.scalars(select(PlayerGame).order_by(PlayerGame.date)))
+    rows[0].started, rows[0].mins = False, 25
+    rows[1].started = None  # not known whether he started: in neither
+    db.commit()
+    assert sheets.from_kept(db)["players"]["soria"]["starts"] == before["players"]["soria"]["starts"] - 2
+    made = sheets.totals_from_games(sheets.kept_games(db), {"soria"})["players"]["soria"]
+    assert (made["start"]["n"], made["bench"]["n"], made["bench"]["mins"]) == (10, 1, 25)
+
+
 def test_daily_job_publishes_sheets_even_when_sorare_cannot_add_games(db, monkeypatch):
     from app.jobs import league_history
 
@@ -72,6 +85,7 @@ def test_daily_job_publishes_sheets_even_when_sorare_cannot_add_games(db, monkey
     monkeypatch.setattr(league_history, "league_history", lambda *args, **kwargs: args[2])
     league_history.run(db, object(), NOW)
     assert db.get(ReadModel, "player_sheets").payload == sheets.sheets_from_games(season())
+    assert db.get(ReadModel, "stat_totals").payload == sheets.totals_from_games(season(), {"soria"})
 
 
 def test_local_api_serves_saved_games_absences_and_daily_sheets(db):

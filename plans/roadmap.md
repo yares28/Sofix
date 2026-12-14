@@ -630,6 +630,9 @@ the held-out weeks (P9 "The bar").
 
 ## Results
 
+14 Dec: **Stats per 90, substitutes included: built, live after the next push and daily run.** The list and the four charts count every
+minute he played; the list can also be his starts or his spells off the bench alone.
+
 14 Dec: **price alerts on Telegram: live** ([price-alerts.md](price-alerts.md)). A bell on the player's page, Prices → Watching and
 the 5-minute check in the clock. A computer connects by a QR code the phone scans. Connected 14 Dec; the first real price alert is still to come.
 

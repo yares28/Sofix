@@ -6,7 +6,7 @@ import StatCharts from "../../components/stats/StatCharts";
 import Link from "../../components/navigation/NavigationLink";
 import { loadGrid } from "../../lib/api";
 import { loadSorare } from "../../lib/playData";
-import { loadPlayerSheets } from "../../lib/playerGames";
+import { loadStatTotals } from "../../lib/playerGames";
 import type { Scouting } from "../../lib/scouting";
 import { loadScouting } from "../../lib/scoutingData";
 import { statPlayers } from "../../lib/statLeaders";
@@ -39,7 +39,7 @@ function faces(scouting: Scouting, data: Data): Record<string, Face> {
   return out;
 }
 
-/** Stat leaders: the LaLiga players who do the most of one action per start, from the daily stat sheets (backend/app/sorare/sheets.py). */
+/** Stat leaders: the LaLiga players who do the most of one action per 90 minutes, off the bench included, from the daily totals (backend/app/sorare/sheets.py). */
 export default async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const single = (key: string) => {
@@ -47,11 +47,11 @@ export default async function Stats({ searchParams }: { searchParams: SearchPara
     return typeof value === "string" ? value : undefined;
   };
   const view = VIEWS.find((v) => v.key === single("view"))?.key ?? "";
-  const [data, { grid, meta }, system, sheets, scouting] = await Promise.all([
-    loadSorare(), loadGrid(), loadSystem(), view ? null : loadPlayerSheets(), view ? loadScouting() : null,
+  const [data, { grid, meta }, system, totals, scouting] = await Promise.all([
+    loadSorare(), loadGrid(), loadSystem(), view ? null : loadStatTotals(), view ? loadScouting() : null,
   ]);
   const week = weekContext(grid, data, new Date(), { w: single("w"), gw: single("gw") });
-  const players = sheets ? statPlayers(sheets, data?.market ?? [], data?.collection ?? []) : [];
+  const players = totals ? statPlayers(totals, data?.market ?? [], data?.collection ?? []) : [];
 
   return (
     <>
@@ -73,12 +73,12 @@ export default async function Stats({ searchParams }: { searchParams: SearchPara
               <p>They appear after the next score-timelines run.</p>
             </section>
           )
-        ) : players.length ? (
-          <StatsView players={players} initial={{ stat: single("stat"), min: single("min"), pos: single("pos") }} />
+        ) : totals && players.length ? (
+          <StatsView players={players} keys={totals.keys} initial={{ stat: single("stat"), spell: single("from"), mins: single("mins"), pos: single("pos") }} />
         ) : (
           <section className="s5-empty" role="status">
             <h1>Stat leaders</h1>
-            <p>The stat sheets appear after the next refresh saves LaLiga starts.</p>
+            <p>The stat sheets appear after the next refresh saves LaLiga games.</p>
           </section>
         )}
         {view ? null : <StatCharts initial={{ chart: single("chart"), window: single("cw") }} />}

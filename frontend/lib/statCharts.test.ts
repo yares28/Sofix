@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CollectionCard } from "./play";
-import { AXES, chartWindow, clubShares, edge, lookAlikes, ordinal, profiles, scatterField, standing, valueOf, type ChartModel } from "./statCharts";
+import { AXES, chartUnit, chartWindow, clubShares, edge, lookAlikes, ordinal, profiles, scatterField, standing, valueOf, type ChartModel } from "./statCharts";
 
 const KEYS = ["goals", "poss_won", ...AXES.FWD.filter((k) => k !== "goals")];
 const values = (goals: number | null, possWon: number | null, rest = 1) => KEYS.map((k) => (k === "goals" ? goals : k === "poss_won" ? possWon : rest));
@@ -32,7 +32,7 @@ describe("chartWindow", () => {
     const mine = chartWindow(model, "l10", yours);
     expect(mine.players.find((p) => p.slug === "a")).toMatchObject({ mine: true, card: "rare.png" });
     expect(mine.players.find((p) => p.slug === "b")).toMatchObject({ mine: false, card: "https://assets.sorare.com/card/b.png" });
-    expect(chartWindow(model, "cur").players).toEqual([]); // nobody has three starts this season
+    expect(chartWindow(model, "cur").players).toEqual([]); // nobody has the minutes this season
     expect(chartWindow(model, "cur").charted).toBe(model.players.length); // but players are charted: the page tells the two apart
     expect(chartWindow({ ...model, players: [] }, "cur").charted).toBe(0);
   });
@@ -47,7 +47,7 @@ describe("scatterField", () => {
 
   it("says why it is empty", () => {
     expect(scatterField(w, { league: "LaLiga", pos: "FWD" }, "poss_won", "avg").empty).toBe("Possession won is not on a FWD's stat sheet");
-    expect(scatterField(w, { league: "Serie A", pos: "ALL" }, "goals", "avg").empty).toBe("Nobody with enough starts here yet");
+    expect(scatterField(w, { league: "Serie A", pos: "ALL" }, "goals", "avg").empty).toBe("Nobody with enough minutes here yet");
   });
 });
 
@@ -87,5 +87,22 @@ describe("clubShares", () => {
     expect(passing[0]!.players.map((p) => p.player.slug)).toEqual(["a", "b", "m", "c", "d"]);
     expect(passing[0]!.players.reduce((s, p) => s + p.share, 0)).toBeCloseTo(1);
     expect(valueOf(w, w.players[0]!, "avg")).toBe(62);
+  });
+
+  it("sizes a share by what he did over his minutes, so a substitute's high rate does not carry the club", () => {
+    const played = (slug: string, starts: number, bench: number, mins: number, rate: number): ChartModel["players"][number] => ({
+      ...player(slug, "FWD", "LaLiga", "Getafe", rate, null), windows: { cur: { starts, bench, mins, avg: 50, values: values(rate, null) } },
+    });
+    const cur = chartWindow({ ...model, players: [played("s", 0, 10, 180, 4), played("r", 10, 0, 900, 2), played("q", 10, 0, 900, 1), played("t", 10, 0, 900, 1.2)] }, "cur");
+    const [club] = clubShares(cur, "LaLiga", "goals");
+    expect(club!.players.map((p) => [p.player.slug, p.value])).toEqual([["r", 2], ["t", 1.2], ["q", 1], ["s", 4]]);
+    expect(club!.total).toBeCloseTo(20 + 12 + 10 + 8);
+  });
+});
+
+describe("chartUnit", () => {
+  it("is per 90, per start for an award given once a game and for a chart from before minutes were kept", () => {
+    const timed = { ...w.players[0]!, mins: 900, bench: 2 };
+    expect([chartUnit(timed, "goals"), chartUnit(timed, "clean_sheet_60"), chartUnit(w.players[0]!, "goals")]).toEqual(["per 90", "per start", "per start"]);
   });
 });

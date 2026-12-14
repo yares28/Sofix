@@ -123,3 +123,22 @@ def test_minutes_give_his_points_per_90_split_into_all_around_and_decisive() -> 
     soria = sheets.sheets_from_games(games)["players"]["soria"]
     assert soria["seasonStarts"] == 4
     assert soria["p90"] == {"n": 3, "mins": 225, "score": 127.0, "aa": -13.0, "dec": 35.0}
+
+
+def test_stat_totals_keep_starts_and_bench_apart_and_count_only_known_minutes() -> None:
+    """The Stats list ranks per 90 over every minute played: a substitute's spells count, beside his starts (14 Dec 2026)."""
+    games = season(3)  # soria: three full starts; saves 2, 3, 4; levels 70, 35, 35; scores 42, 43, 44
+    for i, g in enumerate(games):
+        g["players"]["sub"] |= {"mins": 20 + i, "stats": {"duel_won": [2.0, 1.0]}, "score": 37.0}
+    games[2]["players"]["sub"]["mins"] = None  # minutes not read: his duels count neither way
+    made = sheets.totals_from_games(games, {"soria", "sub"})
+    keys = made["keys"]
+    soria, sub = made["players"]["soria"], made["players"]["sub"]
+    assert soria["bench"] is None and sub["start"] is None
+    assert (soria["start"]["n"], soria["start"]["mins"]) == (3, 270)
+    assert soria["start"]["v"][keys.index("saves")] == 9
+    assert (soria["start"]["score"], soria["start"]["aa"], soria["start"]["dec"]) == (129.0, -11.0, 35.0)
+    assert (sub["bench"]["n"], sub["bench"]["mins"], sub["bench"]["aa"]) == (2, 41, 4.0)
+    assert sub["bench"]["v"][keys.index("duel_won")] == 4
+    assert sub["pos"] == "FWD" and made["asOf"] == "2026-09-03"
+    assert set(sheets.totals_from_games(games, {"sub"})["players"]) == {"sub"}

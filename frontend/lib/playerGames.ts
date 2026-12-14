@@ -1,10 +1,13 @@
 import { unstable_cache } from "next/cache";
+import { z } from "zod";
 import { cache } from "./cache";
 import { published, readModel, readModelAt } from "./db";
 import { blockAt, blockVersion, blockVersions } from "./r2";
+import { block } from "./insightsData";
 import { scoreRecordBucket } from "./scoreRecordParts";
 import { SORARE_TAG } from "./play";
 import type { Sheets } from "./playerSheet";
+import { totalsFromSheets, type StatTotals } from "./statLeaders";
 
 import type { PlayerHistory } from "./playerHistory";
 export type { SavedGame, Absence, PlayerHistory } from "./playerHistory";
@@ -75,3 +78,13 @@ async function savedSheets(): Promise<Sheets | null> {
 export async function loadPlayerSheets(): Promise<Sheets> {
   try { return await savedSheets() ?? { asOf: "", players: {} }; } catch { return { asOf: "", players: {} }; }
 }
+
+const TallySchema = z.object({ n: z.number(), mins: z.number(), score: z.number(), aa: z.number(), dec: z.number(), v: z.array(z.number()) });
+const StatTotalsSchema = z.object({
+  asOf: z.string(),
+  keys: z.array(z.string()),
+  players: z.record(z.string(), z.object({ pos: z.enum(["GK", "DEF", "MID", "FWD"]), start: TallySchema.nullable(), bench: TallySchema.nullable() })),
+});
+/** The Stats list's totals (`stat_totals`, starts and bench apart); from the sheets' starts until the daily job has published them. */
+export const loadStatTotals = async (): Promise<StatTotals> =>
+  (await block("stat_totals", StatTotalsSchema)) ?? totalsFromSheets(await loadPlayerSheets());

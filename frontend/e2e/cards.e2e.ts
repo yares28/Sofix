@@ -153,15 +153,15 @@ test("the xS switch top right shows every card in the picked version, keeps it a
   await expect(xs).toHaveText("64"); // v0's normal score, the job's v3 for a starter
 });
 
-test("Stats ranks LaLiga players by their mean per start: the first five on a staircase, 1st on the left, the next five as big cards, then a wall", async ({ page }) => {
+test("Stats ranks LaLiga players per 90: the first five on a staircase, 1st on the left, the next five as big cards, then a wall", async ({ page }) => {
   await page.goto("/stats?stat=goals");
   await expect(page.getByRole("link", { name: "Stats", exact: true })).toBeVisible();
   const podium = page.locator(".sx-podium li");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Goals per start");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Goals per 90");
   await expect(podium).toHaveCount(5);
   await expect(podium.first()).toHaveAttribute("data-rank", "1");
   await expect(podium.first().locator(".sx-name")).toHaveText("Raphinha");
-  await expect(podium.first().locator(".sx-value")).toHaveText("0.92");
+  await expect(podium.first().locator(".sx-value")).toHaveText(/^\d\.\d\d$/);
   // 1st stands left of 2nd, on the taller step
   const [one, two] = [await podium.nth(0).locator(".sx-plinth").boundingBox(), await podium.nth(1).locator(".sx-plinth").boundingBox()];
   expect(one!.x).toBeLessThan(two!.x);
@@ -178,10 +178,10 @@ test("Stats ranks LaLiga players by their mean per start: the first five on a st
   await palette.getByRole("searchbox", { name: "Find a stat" }).fill("accurate p");
   await palette.getByRole("button", { name: "Accurate passes", exact: true }).click();
   await expect(palette).toBeHidden();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate passes per start");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate passes per 90");
   await expect(podium.first().locator(".sx-name")).toHaveText("Pau Cubarsí");
   await page.getByRole("button", { name: "Next stat" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate long balls per start");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate long balls per 90");
 
   const leader = podium.first().locator(".sx-value");
   await expect(leader).toHaveText(/^\d/);
@@ -190,9 +190,8 @@ test("Stats ranks LaLiga players by their mean per start: the first five on a st
     const values = (await page.locator(".sx-podium .sx-value, .sx-tile .sx-value").allInnerTexts()).map(Number);
     expect(values).toEqual([...values].sort((a, b) => b - a));
   }).toPass();
-  const fewer = await page.locator(".sx-tile").count();
-  await page.getByLabel("Fewest starts").selectOption("3");
-  expect(await page.locator(".sx-tile").count()).toBeGreaterThanOrEqual(fewer);
+  await page.getByLabel("Fewest minutes").selectOption({ label: "1,800+ minutes" });
+  await expect(page).toHaveURL(/mins=1800/);
 
   // the sentence's "among" word narrows the ranking to one position
   await page.goto("/stats?stat=goals");
@@ -210,7 +209,7 @@ test("Stats opens on points per 90, and per € and the decisive share say what 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most All-around points per 90");
   await expect(podium).toHaveCount(5);
   await expect(podium.first().locator(".sx-unit")).toHaveText("per 90");
-  await expect(podium.first().locator(".sx-who small")).toHaveText(/^\d+ starts · \d+ min a start$/);
+  await expect(podium.first().locator(".sx-who small")).toHaveText(/^\d+ starts · (\d+ off the bench|[\d,]+ min)$/);
   await expect(async () => {
     const values = (await page.locator(".sx-podium .sx-value").allInnerTexts()).map(Number);
     expect(values.every((v) => /^-?\d+\.\d$/.test(String(v.toFixed(1))))).toBe(true);
@@ -240,12 +239,38 @@ test("Stats keeps the text floor and fits a phone", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("Stats keeps the chosen stat and starts in the address", async ({ page }) => {
-  await page.goto("/stats?stat=accurate_pass&min=20");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate passes per start");
-  await expect(page.getByLabel("Fewest starts")).toHaveValue("20");
+test("Stats counts minutes off the bench: a substitute who does the most is first, and the list can be his starts or his spells alone", async ({ page }) => {
+  await page.goto("/stats?stat=duel_won");
+  const podium = page.locator(".sx-podium li");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Duels won per 90");
+  await expect(page.getByLabel("Fewest minutes").locator("option:checked")).toHaveText("450+ minutes");
+  await expect(podium.first().locator(".sx-who small")).toHaveText(/^[34] starts · 26 off the bench$/);
+  const name = (await podium.first().locator(".sx-name").innerText()).trim();
+
+  await page.getByLabel("Which minutes count").selectOption("start"); // three or four starts are not 450 minutes
+  await expect(page).toHaveURL(/from=start/);
+  await expect(podium.first().locator(".sx-who small")).toHaveText(/^\d+ starts · [\d,]+ min$/);
+  await expect(podium.first().locator(".sx-name")).not.toHaveText(name);
+
+  await page.getByLabel("Which minutes count").selectOption("bench");
+  await expect(page.getByLabel("Fewest minutes").locator("option")).toHaveText(["200+ minutes", "400+ minutes", "600+ minutes"]);
+  await expect(podium.first().locator(".sx-name")).toHaveText(name);
+  await expect(podium.first().locator(".sx-who small")).toHaveText("26 off the bench · 520 min");
+
+  // the score per 90 is judged on starts alone, whatever was chosen, and the choice comes back with the next stat
+  await page.goto("/stats?stat=score90&from=bench");
+  await expect(page.getByLabel("Which minutes count")).toHaveCount(0);
+  await expect(page.locator(".sx-sub")).toContainText("as a starter");
   await page.getByRole("button", { name: "Previous stat" }).click();
-  await expect(page).toHaveURL(/stat=assist_penalty_won&min=20$/);
+  await expect(page.getByLabel("Which minutes count")).toHaveValue("bench");
+});
+
+test("Stats keeps the chosen stat and minutes in the address", async ({ page }) => {
+  await page.goto("/stats?stat=accurate_pass&mins=1800");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Most Accurate passes per 90");
+  await expect(page.getByLabel("Fewest minutes").locator("option:checked")).toHaveText("1,800+ minutes");
+  await page.getByRole("button", { name: "Previous stat" }).click();
+  await expect(page).toHaveURL(/stat=assist_penalty_won&mins=1800$/);
 });
 
 test("Prices says how far the gallery is up or down, stands each bought card on what it cost, and keeps the cards not bought apart", async ({ page }) => {

@@ -319,6 +319,7 @@
 .sx-rank { position: absolute; top: -8px; left: -8px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 6px rgba(29, 29, 31, 0.18); display: grid; place-items: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 .sx-tile .sx-name { font-size: 12px; font-weight: 600; }
 .sx-close .sx-name { font-size: 15px; }
+.sx-played { margin-top: -4px; font-size: 12px; color: var(--ink-2); }
 .sx-list .sx-name { flex-wrap: wrap; row-gap: 4px; }
 .sx-list .sx-name a { flex: 1 1 calc(100% - 22px); }
 

@@ -1,7 +1,7 @@
 // The Stats page's four charts (owner's ask, 26 Oct 2026): pure helpers over the `stat_charts` read model (backend
 // app/sorare/stat_charts.py), which the /api/stat-charts route hands out one window at a time. Ranking, look-alikes and club
 // shares are computed here from the window the viewer picked; the backend owns who is in it and every number.
-import { statLabel } from "./statLeaders";
+import { PER_START, statLabel } from "./statLeaders";
 import type { CollectionCard } from "./play";
 
 export type Position = "GK" | "DEF" | "MID" | "FWD";
@@ -14,6 +14,12 @@ export const WINDOWS = [
 export type WindowKey = (typeof WINDOWS)[number]["key"];
 export const LEAGUES = ["LaLiga", "Premier League", "Ligue 1", "Bundesliga", "Serie A"] as const;
 
+/**
+ * His games in one window: from the start, off the bench, the minutes, the mean score a game and every stat per 90. A chart
+ * published before 14 Dec 2026 has no minutes: it holds starts only and its stats are per start.
+ */
+type Played = { starts: number; bench?: number; mins?: number; avg: number; values: (number | null)[] };
+
 /** The read model as the backend publishes it. */
 export type ChartModel = {
   asOf: string;
@@ -21,14 +27,14 @@ export type ChartModel = {
   onSheet: Partial<Record<Position, string[]>>;
   players: {
     slug: string; name: string; pos: Position; league: string; club: string; crest: string | null; card: string | null;
-    windows: Partial<Record<WindowKey, { starts: number; avg: number; values: (number | null)[] } | null>>;
+    windows: Partial<Record<WindowKey, Played | null>>;
   }[];
 };
 
 /** One player in one window, as the route hands him to the page: his card is yours when you own one. */
-export type ChartPlayer = {
+export type ChartPlayer = Played & {
   slug: string; name: string; pos: Position; league: string; club: string; crest: string | null; card: string | null;
-  mine: boolean; starts: number; avg: number; values: (number | null)[];
+  mine: boolean;
 };
 /** charted: players in the model over every window; 0 means the chart data itself is missing, not a quiet window (10 Nov 2026). */
 export type ChartWindow = { asOf: string; window: WindowKey; keys: string[]; players: ChartPlayer[]; charted: number };
@@ -48,14 +54,16 @@ export function chartWindow(model: ChartModel, window: WindowKey, collection: Co
     const w = p.windows[window];
     if (!w) continue;
     const own = yours.get(p.slug);
-    players.push({ slug: p.slug, name: p.name, pos: p.pos, league: p.league, club: p.club, crest: p.crest, card: own?.pic ?? p.card, mine: !!own, starts: w.starts, avg: w.avg, values: w.values });
+    players.push({ slug: p.slug, name: p.name, pos: p.pos, league: p.league, club: p.club, crest: p.crest, card: own?.pic ?? p.card, mine: !!own, starts: w.starts, bench: w.bench, mins: w.mins, avg: w.avg, values: w.values });
   }
   return { asOf: model.asOf, window, keys: model.keys, players, charted: model.players.length };
 }
 
-/** "avg" is the mean score per start; anything else an action of the stat sheet. */
+/** "avg" is the mean score of the games he played; anything else an action of the stat sheet. */
 export const AVG = "avg";
 export const chartLabel = (key: string) => (key === AVG ? "Average score" : statLabel(key));
+/** What an action's number is counted over. */
+export const chartUnit = (p: ChartPlayer, key: string) => (p.mins === undefined || PER_START.has(key) ? "per start" : "per 90");
 export const valueOf = (w: Pick<ChartWindow, "keys">, p: ChartPlayer, key: string): number | null => {
   if (key === AVG) return p.avg;
   const i = w.keys.indexOf(key);
@@ -71,7 +79,7 @@ export function scatterField(w: ChartWindow, f: Filter, x: string, y: string): {
   const here = w.players.filter((p) => inFilter(p, f));
   const players = here.filter((p) => valueOf(w, p, x) !== null && valueOf(w, p, y) !== null);
   if (players.length) return { players, empty: null };
-  if (!here.length) return { players, empty: "Nobody with enough starts here yet" };
+  if (!here.length) return { players, empty: "Nobody with enough minutes here yet" };
   const missing = here.some((p) => valueOf(w, p, x) !== null) ? y : x;
   return { players, empty: `${chartLabel(missing)} is not on a ${f.pos === "ALL" ? "player" : f.pos}'s stat sheet` };
 }
@@ -150,7 +158,10 @@ export function lookAlikes(w: ChartWindow, hub: ChartPlayer, league: string | "A
 export type Club = { name: string; crest: string | null; total: number; players: { player: ChartPlayer; value: number; share: number }[] };
 export const MIN_CLUB = 4; // fewer charted players and a club's "share" says more about who moved than who carries it
 
-/** Each club of the league with MIN_CLUB players doing the stat: his share of what they do together per start, biggest first. */
+/** How much of the stat he did in the window, from his rate and his minutes: a club is carried by what is done, not by a rate. */
+const done = (p: ChartPlayer, key: string, value: number) => (p.mins === undefined ? value : value * (PER_START.has(key) ? p.starts : p.mins / 90));
+
+/** Each club of the league with MIN_CLUB players doing the stat: his share of all they did of it, biggest first; `value` is his rate. */
 export function clubShares(w: ChartWindow, league: string, key: string): Club[] {
   const byClub = new Map<string, ChartPlayer[]>();
   for (const p of w.players) {
@@ -161,9 +172,10 @@ export function clubShares(w: ChartWindow, league: string, key: string): Club[] 
   return [...byClub.entries()]
     .filter(([, list]) => list.length >= MIN_CLUB)
     .map(([name, list]) => {
-      const total = list.reduce((s, p) => s + valueOf(w, p, key)!, 0);
-      const players = list.map((player) => ({ player, value: valueOf(w, player, key)!, share: valueOf(w, player, key)! / total }))
-        .sort((a, b) => b.value - a.value);
+      const did = (p: ChartPlayer) => done(p, key, valueOf(w, p, key)!);
+      const total = list.reduce((s, p) => s + did(p), 0);
+      const players = list.map((player) => ({ player, value: valueOf(w, player, key)!, share: did(player) / total }))
+        .sort((a, b) => b.share - a.share);
       return { name, crest: players[0]!.player.crest, total, players };
     })
     .sort((a, b) => b.total - a.total);

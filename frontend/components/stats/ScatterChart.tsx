@@ -2,7 +2,7 @@
 
 import { ResponsiveScatterPlot, type ScatterPlotLayerProps, type ScatterPlotNodeData } from "@nivo/scatterplot";
 import { useMemo, useRef, useState } from "react";
-import { AVG, chartLabel, chartValue, LEAGUES, ordinal, scatterField, standing, valueOf, type ChartPlayer, type ChartWindow, type Position } from "../../lib/statCharts";
+import { AVG, chartLabel, chartUnit, chartValue, LEAGUES, ordinal, scatterField, standing, valueOf, type ChartPlayer, type ChartWindow, type Position } from "../../lib/statCharts";
 import { LeagueMenu, PlayerPop, POS_COLOR, StatSelect, useDark } from "./chartParts";
 
 type Datum = { x: number; y: number; player: ChartPlayer };
@@ -51,7 +51,7 @@ export default function ScatterChart({ data }: { data: ChartWindow }) {
   const line_ = (key: string, p: ChartPlayer, values: number[]) => {
     const v = valueOf(data, p, key)!;
     const { rank, of } = standing(values, v);
-    return { big: chartValue(key, v), label: key === AVG ? `average score${data.window === "cur" ? " this season" : ` · ${data.window.toUpperCase()}`}` : chartLabel(key).toLowerCase(), bar: v / (Math.max(...values) || 1), sub: `${ordinal(rank)} of ${of} ${pos === "ALL" ? "players" : `${pos}s`}` };
+    return { big: chartValue(key, v), label: key === AVG ? `average score${data.window === "cur" ? " this season" : ` · ${data.window.toUpperCase()}`}` : `${chartLabel(key).toLowerCase()} ${chartUnit(p, key)}`, bar: v / (Math.max(...values) || 1), sub: `${ordinal(rank)} of ${of} ${pos === "ALL" ? "players" : `${pos}s`}` };
   };
 
   return (
@@ -77,7 +77,7 @@ export default function ScatterChart({ data }: { data: ChartWindow }) {
               xScale={{ type: "linear", min: 0, max: Math.max(...xs) * 1.06 || 1 }}
               yScale={{ type: "linear", min: y === AVG ? Math.max(0, Math.floor(Math.min(...ys) / 10) * 10) : 0, max: Math.max(...ys) * 1.05 || 1 }}
               colors={(s) => POS_COLOR[s.serieId as Position]}
-              nodeSize={(n) => Math.round(8 + Math.sqrt(n.data.player.starts) * 1.4)}
+              nodeSize={(n) => Math.round(8 + Math.sqrt(n.data.player.mins ? n.data.player.mins / 90 : n.data.player.starts) * 1.4)}
               axisBottom={{ tickSize: 0, tickPadding: 10, tickValues: 5, format: (v) => chartValue(x, Number(v)) }}
               axisLeft={{ tickSize: 0, tickPadding: 10, tickValues: 5, format: (v) => chartValue(y, Number(v)) }}
               gridXValues={5}

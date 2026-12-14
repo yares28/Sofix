@@ -1,5 +1,5 @@
 // Price alerts (plans/price-alerts.md). Every 5 minutes: the cheapest Limited card on sale now of each player the owner watches
-// (blocks/price_watch.json, written by the app), from Sorare's public API, and a Telegram message when it goes under his price.
+// (blocks/price_watch.json, written by the app), from Sorare's public API, and a Telegram message when it goes below or above his price.
 // What it saw is blocks/price_watch_state.json, which only this file writes. Vercel and Neon are never asked.
 // TELEGRAM_TOKEN is a Worker secret: it is part of Telegram's addresses, so no address or fetch error is ever logged.
 
@@ -94,21 +94,22 @@ async function telegram(env, method, body, fetch) {
   throw Object.assign(new Error(`Telegram answered ${response.status}: ${answer?.description ?? "no reason"}`), { status: response.status, gone: response.status === 403 || /chat not found/i.test(answer?.description ?? "") });
 }
 
+const above = (watch) => watch.side === "above"; // a watch saved before there was a choice is below
+const keyOf = (watch) => `${watch.slug}.${watch.season}${above(watch) ? ".above" : ""}`; // as frontend/lib/priceWatch.ts
 const euro = (value) => `€${(value / 100).toFixed(2)}`;
 const plain = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 async function tell(env, chat, watch, seen, usual, fetch) {
-  const key = `${watch.slug}.${watch.season}`;
   const caption = [
     `<b>${plain(watch.name)} ${euro(seen.now)}</b>`,
-    `Under your ${euro(watch.limit)}, ${watch.season === "in" ? "in-season" : "classic"}`,
+    `${above(watch) ? "Above" : "Below"} your ${euro(watch.limit)}, ${watch.season === "in" ? "in-season" : "classic"}`,
     ...(usual ? [`Usually sells at ${euro(usual)}`] : []),
   ].join("\n");
   const rest = {
     chat_id: chat, parse_mode: "HTML",
     reply_markup: { inline_keyboard: [[
       { text: "Open on Sorare", url: `https://sorare.com/football/cards/${seen.card}` },
-      { text: "Open in Sofix", url: `${env.APP_URL}/prices?show=watching&card=${key}` },
+      { text: "Open in Sofix", url: `${env.APP_URL}/prices?show=watching&card=${keyOf(watch)}` },
     ]] },
   };
   if (seen.pic) {
@@ -126,7 +127,7 @@ async function check(env, list, state, now, fetch, log) {
   const watches = list.watches ?? [];
   const at = now.toISOString();
   const slugs = [...new Set(watches.map((w) => w.slug))];
-  state.seen = Object.fromEntries(watches.flatMap(({ slug, season }) => { const key = `${slug}.${season}`, kept = state.seen?.[key]; return kept ? [[key, kept]] : []; }));
+  state.seen = Object.fromEntries(watches.flatMap((w) => { const key = keyOf(w), kept = state.seen?.[key]; return kept ? [[key, kept]] : []; }));
   state.usual = Object.fromEntries(slugs.flatMap((slug) => (state.usual?.[slug] ? [[slug, state.usual[slug]]] : [])));
 
   const found = {};
@@ -138,19 +139,20 @@ async function check(env, list, state, now, fetch, log) {
       log.push(`prices: ${error.message}`);
     }
   }
-  const under = [];
+  const hits = [];
   for (const watch of watches) {
-    const key = `${watch.slug}.${watch.season}`, read = found[key];
+    const key = keyOf(watch), up = above(watch), read = found[`${watch.slug}.${watch.season}`];
     if (!read) continue; // not read: the last price stays, with the time it was seen
     let told = state.seen[key]?.told ?? null;
-    if (read.now === null || read.now >= watch.limit) told = null; // above his price, or gone: the next one under it is news
-    else if (told === null || read.now < told) under.push(watch);
+    if (read.now === null) told = up ? told : null; // gone: the next one below is a new card to buy, the next one above is old news
+    else if (up ? read.now <= watch.limit : read.now >= watch.limit) told = null; // back on the other side: the next time is news
+    else if (told === null || (up ? read.now > told : read.now < told)) hits.push(watch);
     state.seen[key] = { at, ...read, told };
   }
 
   // What each usually sells at is read once a day, one player a check, those about to be told of first.
   const old = (slug) => !(now - Date.parse(state.usual[slug]?.at) < DAY);
-  const due = [...new Set([...(env.TELEGRAM_TOKEN && state.telegram ? under.map((w) => w.slug) : []), ...slugs])].filter(old);
+  const due = [...new Set([...(env.TELEGRAM_TOKEN && state.telegram ? hits.map((w) => w.slug) : []), ...slugs])].filter(old);
   for (const slug of due.slice(0, 1)) {
     try {
       state.usual[slug] = await usualOf(slug, now, fetch);
@@ -159,9 +161,9 @@ async function check(env, list, state, now, fetch, log) {
     }
   }
 
-  for (const watch of under) {
+  for (const watch of hits) {
     if (!env.TELEGRAM_TOKEN || !state.telegram) break; // `told` stays empty, so it is said once Telegram is connected
-    const seen = state.seen[`${watch.slug}.${watch.season}`];
+    const seen = state.seen[keyOf(watch)];
     try {
       await tell(env, state.telegram.chat, watch, seen, state.usual[watch.slug]?.[watch.season], fetch);
       seen.told = seen.now;

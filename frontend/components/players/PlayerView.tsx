@@ -81,7 +81,7 @@ export default function PlayerView({
   /** His Limited card of this season, whoever owns it (sorare_card_art), and yours (an in-season one first). */
   seasonCard?: string | null;
   ownCard?: string | null;
-  /** The prices he is watched under, and whether Telegram is on (plans/price-alerts.md). */
+  /** The prices he is watched for, and whether Telegram is on (plans/price-alerts.md). */
   alert: AlertState;
 }) {
   const game = planned?.games[0] ?? null;

@@ -127,10 +127,11 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           ownCard={ownCard}
           alert={{
             watches: watching.watches.filter((w) => w.slug === slug),
-            seen: { in: watchState.seen[`${slug}.in`], cla: watchState.seen[`${slug}.cla`] },
+            seen: { in: watchState.seen[`${slug}.in`] ?? watchState.seen[`${slug}.in.above`], cla: watchState.seen[`${slug}.cla`] ?? watchState.seen[`${slug}.cla.above`] },
             bot: watchState.bot,
             connected: watchState.connected,
-            open: single("alert") === "1",
+            open: !!single("alert"),
+            pick: single("alert") ?? null,
           }}
           ranks={ranks}
           verdict={verdict}

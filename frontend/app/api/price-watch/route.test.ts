@@ -20,7 +20,7 @@ beforeEach(() => { saved.clear(); blocks.clear(); up = true; stored = true; });
 
 it("changes nothing for another site's request or a body that is not one of the three changes", async () => {
   expect((await call(set, {})).status).toBe(403);
-  for (const bad of [{}, { ...set, limit: -1 }, { ...set, limit: 12.5 }, { ...set, slug: "../x" }, { ...set, pic: "javascript:1" }, { op: "connect", code: "short" }]) expect((await call(bad)).status).toBe(400);
+  for (const bad of [{}, { ...set, limit: -1 }, { ...set, limit: 12.5 }, { ...set, slug: "../x" }, { ...set, pic: "javascript:1" }, { ...set, side: "sideways" }, { op: "connect", code: "short" }]) expect((await call(bad)).status).toBe(400);
   expect(saved.size).toBe(0);
 });
 
@@ -31,6 +31,12 @@ it("keeps the list where the clock reads it, and stops a watch", async () => {
   expect(blocks.get("price_watch")).toEqual(saved.get("price_watch"));
   const left = (await (await call({ op: "remove", slug: "alex-baena", season: "in" })).json()) as { data: { watches: { season: string }[] } };
   expect(left.data.watches.map((w) => w.season)).toEqual(["cla"]);
+});
+
+it("keeps a price above beside the price below, and reads a change without a choice as below", async () => {
+  await call(set);
+  const both = (await (await call({ ...set, side: "above", limit: 2000 })).json()) as { data: { watches: { side: string; limit: number }[] } };
+  expect(both.data.watches.map((w) => [w.side, w.limit])).toEqual([["above", 2000], ["below", 1200]]);
 });
 
 it("does not say saved when there is nowhere to save, or the clock could not see it", async () => {

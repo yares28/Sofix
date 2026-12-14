@@ -888,10 +888,10 @@ lists it, in euros, pounds, dollars or ETH (converted at Sorare's rates, 17 Nov 
 Sorare's market value for that player, marked "est." on the gallery. This page does not see market credits: the gallery does. A card with neither is left out and counted.
 **Any season / In season / Classic** at the top right picks whose figures the whole page adds up, and is remembered in this browser (12 Dec 2026).
 
-**Price alerts** (14 Dec 2026). The bell beside the price on a player's page opens **Tell me under**: his sales of 30 days, with your price as a
-line to drag or step, how many sold under it and when the last one did. **Prices → Watching** (`/prices?show=watching`) stands every
-watched card above or below your price, those under it first. The cheapest Limited card on sale now, in-season or classic as you chose, is checked every
-5 minutes, with Sofix open or not. One Telegram message when it goes under your price, another only if it drops further; nothing is bought for you.
+**Price alerts** (14 Dec 2026). The bell beside the price on a player's page opens **Tell me**: pick **Price below** or **Price above**, then
+drag or step your price on his sales of 30 days; it says how many sold past it and when the last one did. One card can have both. **Prices → Watching** (`/prices?show=watching`) stands every
+watched card above or below your price, those that hit it first and in green. The cheapest Limited card on sale now, in-season or classic as you chose, is checked every
+5 minutes, with Sofix open or not. One Telegram message when it goes past your price, another only if it goes further; nothing is bought for you.
 **Connect Telegram** on Watching shows a QR code on a computer: scan it with your phone, then press **Start** in the chat (on the phone the chat opens
 by itself). Nothing to install on the computer (the bot's setup: [plans/price-alerts.md](../plans/price-alerts.md)).
 

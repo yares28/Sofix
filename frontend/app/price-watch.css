@@ -1,5 +1,5 @@
-/* ---------- Price alerts (plans/price-alerts.md): the bell and "Tell me under" panel of a player's page (.pd-bell, .wp), and Prices' Watching
-   side (.wa): every watched card above or below the dashed line of the price set for it. Green means under your price. ---------- */
+/* ---------- Price alerts (plans/price-alerts.md): the bell and its panel of a player's page (.pd-bell, .wp), and Prices' Watching
+   side (.wa): every watched card above or below the dashed line of the price set for it. Green means it reached your price. ---------- */
 .pd-bell { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--track); color: var(--ink); cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.12s; }
 .pd-bell:hover { background: var(--line); }
 .pd-bell:active, .wp-go:active, .wp-step:active, .wa-add:active, .wa-buy:active { transform: scale(0.96); }
@@ -13,14 +13,16 @@
 .wp-set { display: flex; flex-direction: column; align-items: flex-start; }
 .wp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .wp .wp-h h2 { margin: 0; font-size: 18px; white-space: nowrap; }
-.wp-limit { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 26px 0 18px; }
+.wp-side { display: flex; width: 100%; margin-top: 16px; }
+.wp-side button { flex: 1; min-height: 44px; font-size: 13px; }
+.wp-limit { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 18px 0 12px; }
 .wp-big { display: flex; align-items: baseline; height: 60px; font-size: calc(60px - max(0, var(--n, 2) - 2) * 10px); line-height: 60px; font-weight: 700; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .wp-big small { font-size: 0.5em; letter-spacing: -0.02em; color: var(--ink-2); }
 .wp-big i { display: block; width: 150px; height: 60px; border-radius: 14px; }
 .wp-step { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--track); color: var(--ink); cursor: pointer; touch-action: manipulation; transition: background 0.2s var(--ease), transform 0.12s; }
 .wp-step:hover { background: var(--line); }
 .wp button:disabled, .wp-step:disabled { cursor: default; opacity: 0.45; }
-.wp-fact { display: grid; gap: 1px; min-height: 44px; margin: 0 0 22px; font-size: 14px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wp-fact { display: grid; gap: 1px; min-height: 44px; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .wp-fact b { color: var(--win); font-weight: 650; }
 .wp-fact i { display: block; width: 190px; height: 14px; margin: 3px 0; }
 .wp-fact i + i { width: 130px; }
@@ -38,7 +40,7 @@
 .wp-dots { position: absolute; inset: 0; }
 .wp-dots i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: color-mix(in srgb, var(--ink-2) 42%, var(--surface)); transition: background 0.25s, transform 0.25s; }
 .wp-dots i.in { background: var(--win); opacity: 0.72; transform: scale(1.12); }
-.wp-shade { position: absolute; left: -8px; right: 0; bottom: 0; border-radius: 0 0 14px 14px; background: linear-gradient(color-mix(in srgb, var(--win) 11%, transparent), color-mix(in srgb, var(--win) 2%, transparent)); pointer-events: none; }
+.wp-shade { position: absolute; left: -8px; right: 0; border-radius: 0 0 14px 14px; background: linear-gradient(color-mix(in srgb, var(--win) 11%, transparent), color-mix(in srgb, var(--win) 2%, transparent)); pointer-events: none; }
 .wp-line { position: absolute; left: -8px; right: 0; border-top: 2px solid var(--win); pointer-events: none; }
 .wp-line b { position: absolute; right: -4px; top: -17px; display: flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 999px; background: var(--win); color: var(--on-ink); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
 /* the slider covers the plot: its 44 px thumb travels from 22 px under the top to 22 px above the bottom, the same room the prices are drawn in */
@@ -112,13 +114,16 @@
 .wa-pic { left: 50%; top: 219px; width: 78px; height: 126px; margin-left: -39px; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 22px rgba(20, 20, 40, 0.2); transform: translateY(var(--down)); transition: transform 0.45s var(--ease); }
 .under .wa-pic { top: 345px; }
 .wa-now { left: 0; right: 0; top: 189px; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; transform: translateY(var(--down)); transition: transform 0.45s var(--ease); }
-.under .wa-now { top: 480px; font-size: 24px; color: var(--win); }
+.under .wa-now { top: 480px; }
+.hit .wa-now { font-size: 24px; color: var(--win); }
 .none .wa-now, .unread .wa-now { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); }
 .none .wa-pic, .unread .wa-pic { filter: grayscale(1); opacity: 0.5; box-shadow: none; }
 .wa-stem { left: 50%; top: 345px; width: 2px; height: calc(var(--down) * -1); margin-left: -1px; background: color-mix(in srgb, var(--ink-2) 42%, var(--surface)); transform: translateY(-100%); transition: height 0.45s var(--ease); }
-.under .wa-stem { height: var(--down); background: var(--win); transform: none; }
-.wa-pill { left: 50%; top: 345px; display: grid; place-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-2) 55%, var(--surface)); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%); }
-.under .wa-pill { background: var(--win); color: var(--on-ink); box-shadow: none; }
+.under .wa-stem { height: var(--down); transform: none; }
+.hit .wa-stem { background: var(--win); }
+.wa-pill { left: 50%; top: 345px; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-2) 55%, var(--surface)); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translate(-50%, -50%); }
+.wa-pill i { font-style: normal; }
+.hit .wa-pill { background: var(--win); color: var(--on-ink); box-shadow: none; }
 .wa-name { left: 4px; right: 4px; top: 370px; font-size: 13px; line-height: 1.25; color: var(--ink-seg); overflow-wrap: break-word; }
 .wa-name i { display: block; font-style: normal; color: var(--ink-2); }
 .under .wa-name { top: 508px; transform: translateY(var(--down)); transition: transform 0.45s var(--ease); }
@@ -135,7 +140,7 @@
 .wa-sel small { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 .wa-sel-n { display: grid; gap: 4px; }
 .wa-sel-n b, .wa-sel-lim output { font-size: 22px; line-height: 27px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wa-sel-n b.under { color: var(--win); }
+.wa-sel-n b.hit { color: var(--win); }
 .wa-sel-n b.none, .wa-sel-n b.unread { font-size: 15px; letter-spacing: 0; }
 .wa-sel-lim { display: flex; align-items: center; gap: 14px; }
 .wa-sel-lim span { display: grid; gap: 4px; justify-items: center; min-width: 84px; }
@@ -187,7 +192,8 @@
   .wa-i .wa-name { top: 45px; }
   .none .wa-now, .unread .wa-now { font-size: 14px; }
   .under .wa-now, .under .wa-name { left: 87px; max-width: calc(100% - 155px); transform: none; }
-  .under .wa-now { top: 18px; max-width: none; font-size: 22px; }
+  .under .wa-now { top: 18px; max-width: none; }
+  .hit .wa-now { font-size: 22px; }
   .wa-stem { display: none; }
   .wa-i .wa-pill { left: auto; right: 14px; top: 50%; height: auto; padding: 0; background: none; color: var(--ink-seg); box-shadow: none; font-size: 14px; font-weight: 600; transform: translateY(-50%); }
   .wa-sel { flex-wrap: wrap; gap: 16px 18px; padding: 18px; }

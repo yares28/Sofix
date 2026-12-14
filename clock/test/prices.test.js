@@ -73,7 +73,7 @@ test("under the price: one message with his card, price, usual sale and both lin
   assert.match(url, /sendPhoto$/);
   assert.equal(body.chat_id, 7);
   assert.equal(body.photo, "https://assets.sorare.com/card-1.png");
-  assert.equal(body.caption, "<b>Álex Baena €11.20</b>\nUnder your €12.00, in-season\nUsually sells at €15.74");
+  assert.equal(body.caption, "<b>Álex Baena €11.20</b>\nBelow your €12.00, in-season\nUsually sells at €15.74");
   assert.deepEqual(body.reply_markup.inline_keyboard[0], [
     { text: "Open on Sorare", url: "https://sorare.com/football/cards/card-1" },
     { text: "Open in Sofix", url: "https://sofix.example/prices?show=watching&card=alex-baena.in" },
@@ -96,12 +96,36 @@ test("a further drop is said; a rise that stays under is not; back above his pri
   assert.deepEqual(said, [1120, 1100, 1190]); // €12.00 is not under €12.00
 });
 
+test("above the price: one message, another only when it rises further; nothing on sale does not arm it again, back below does", async () => {
+  const s = setup({ watches: [watch({ side: "above" })] }, { telegram });
+  const said = [];
+  for (const [i, price] of [1200, 1250, 1230, 1300, null, 1300, 1100, 1210].entries()) {
+    const a = apis({ ins: price === null ? null : eur(price) });
+    await priceWatch(s.env, new Date(Date.parse("2026-12-13T21:00:00Z") + i * 300_000), a.fetch);
+    if (a.said().length) said.push([price, a.said()[0].body]);
+  }
+  assert.deepEqual(said.map(([price]) => price), [1250, 1300, 1210]); // €12.00 is not above €12.00
+  assert.equal(said[0][1].caption, "<b>Álex Baena €12.50</b>\nAbove your €12.00, in-season");
+  assert.equal(said[0][1].reply_markup.inline_keyboard[0][1].url, "https://sofix.example/prices?show=watching&card=alex-baena.in.above");
+});
+
+test("one card can be watched both ways, each with its own price and message", async () => {
+  const s = setup({ watches: [watch({ limit: 1000, side: "below" }), watch({ limit: 1500, side: "above" })] }, { telegram });
+  const texts = [];
+  for (const [i, price] of [1200, 900, 1600].entries()) {
+    const a = apis({ ins: eur(price) });
+    await priceWatch(s.env, new Date(Date.parse("2026-12-13T21:00:00Z") + i * 300_000), a.fetch);
+    texts.push(a.said().map((c) => c.body.caption.split("\n")[1]));
+  }
+  assert.deepEqual(texts, [[], ["Below your €10.00, in-season"], ["Above your €15.00, in-season"]]);
+});
+
 test("in-season and classic are watched apart", async () => {
   const s = setup({ watches: [watch({ limit: 1000 }), watch({ season: "cla", limit: 300 })] }, { telegram });
   const a = apis({ ins: eur(1120), cla: eur(204) });
   await priceWatch(s.env, at("2026-12-13T21:00:00Z"), a.fetch);
   assert.equal(a.said().length, 1);
-  assert.match(a.said()[0].body.caption, /€2\.04<\/b>\nUnder your €3\.00, classic/);
+  assert.match(a.said()[0].body.caption, /€2\.04<\/b>\nBelow your €3\.00, classic/);
   assert.equal(a.calls.filter((c) => c.body?.variables?.slugs).length, 1); // one question for both
 });
 

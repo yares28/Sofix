@@ -9,23 +9,27 @@ Live since 14 Dec 2026: the app, the clock and its bot. The chat itself is conne
 - "Lets do the telegram. Show me where is going to be and how its going to look on a canva"
 - "Okay build this and tell me how to connect to telegram"
 - "I tried connecting it but it opens the page and expects me to have the app in my pc, i don't want to install it because i have it in my phone"
+- "add in the same thing and the same notification but for 'Price above'. Maybe an option you select like price above or below?" (14 Dec)
 
 ## Contract
 
-- A **watch** is one player's Limited card, in-season or classic, and a price. Up to 100 at once.
+- A **watch** is one player's Limited card, in-season or classic, a price, and a way: **below** or **above** it. One card can have both, each
+  with its own price. Up to 100 at once.
 - What is compared is the **cheapest card on sale now** (a manager's listing or Sorare's own, in euros), not the last sale: a sale
   is over, a listing can still be bought.
-- Checked **every 5 minutes** whether Sofix is open or not. One message when a card goes under the price, another only when it drops
-  further. Back above the price, or off sale, it is armed again. A check that cannot read a price says nothing and keeps the last one.
+- Checked **every 5 minutes** whether Sofix is open or not. One message when a card goes past the price the way chosen, another only when it
+  goes further. Back on the other side it is armed again; off sale arms "below" again but not "above" (a relisted card is a new chance to
+  buy, not a new rise). A check that cannot read a price says nothing and keeps the last one.
 - The message has the real card, its price, the owner's price, what that card usually sells at (the middle sale of 30 days), and two
   buttons: **Open on Sorare** and **Open in Sofix**.
 - Nothing is ever bought, offered or written on Sorare.
 
 ## Where it is
 
-- **A player's page**: the bell beside his price opens "Tell me under": his sales of 30 days with the price as a line to drag, how many
-  sold under it and when the last one did. Once watched, a moved price saves by itself.
-- **Prices → Watching** (`/prices?show=watching`): each watched card stands above or below the line of its price; those under it come first.
+- **A player's page**: the bell beside his price opens "Tell me": **Price below** or **Price above**, his sales of 30 days with the price as a line
+  to drag, how many sold past it and when the last one did. Once watched, a moved price saves by itself.
+- **Prices → Watching** (`/prices?show=watching`): each watched card stands above or below the line of its price; those that hit it are green and come first;
+  an arrow on each price says which way it is watched.
 - **Connect Telegram** sits there until the messages can arrive.
 
 ## How it works
@@ -50,7 +54,8 @@ key may cost), and each player's usual price is read once a day.
 
 1. In Telegram, open **@BotFather**, send `/newbot`, give it a name and a username ending in `bot`. It answers with a token.
 2. From the repo root: `npx wrangler@4.149.0 secret put TELEGRAM_TOKEN --config clock/wrangler.toml`, and paste the token when asked.
-3. `npx wrangler@4.149.0 deploy --config clock/wrangler.toml`, and push the app.
+3. `npx wrangler@4.149.0 deploy --config clock/wrangler.toml`, then push the app. The clock goes first: an older one would read a new kind of
+   watch as "below".
 4. Within 5 minutes Prices → Watching offers **Connect Telegram**: press it, scan the code with the phone (on the phone the chat opens by itself), then **Start** in the chat.
 
 ## Evidence
@@ -61,5 +66,5 @@ key may cost), and each player's usual price is read once a day.
   `frontend/e2e/price-watch.e2e.ts` (desktop, phone, dark, a finger on the chart).
 - 14 Dec 2026: the QR code decoded from screenshots of both pages, light and dark, to the exact link. Its corner squares are square because
   the decoder read no code with rounded ones.
-- **Proven 14 Dec:** the owner scanned the code, pressed Start and got the bot's "Connected" message. **Not proven yet:** a real price
-  alert; it comes with the first watched card that goes under its price.
+- **Proven 14 Dec:** the owner scanned the code, pressed Start and got the bot's "Connected" message. The first real alert went out the same
+  day: Rodrigo in-season at €54.00, below €70.00, accepted by Telegram. **Not proven yet:** a real "above" message; tests cover it.

@@ -51,7 +51,7 @@ test("his page's bell opens the price panel: a price is set, moved, saved, moved
   const server = await saves(page);
   await sales(page);
   await page.goto(`/players/${SLUG}`);
-  await page.getByRole("button", { name: "Tell me when his price drops" }).click();
+  await page.getByRole("button", { name: "Set a price alert" }).click();
   const panel = page.getByRole("region", { name: "Price alert" });
   const price = panel.locator("output");
   await expect(price).toHaveText("€4.60"); // a tenth under the cheapest on sale
@@ -81,7 +81,7 @@ test("his page's bell opens the price panel: a price is set, moved, saved, moved
   await expect(panel.getByRole("button", { name: "Watching, tap to stop" })).toBeVisible();
   await expect.poll(() => server.ops.length).toBe(1);
   expect(server.ops[0]).toMatchObject({ op: "set", slug: SLUG, season: "in", limit: 450 });
-  await expect(page.getByRole("button", { name: "Price alert under €4.50" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Price alert below €4.50" })).toBeVisible();
   // a watched price saves itself once it rests: three presses, one save
   for (let i = 0; i < 3; i++) await panel.getByRole("button", { name: "Higher" }).click();
   await expect.poll(() => server.ops.length).toBe(2);
@@ -98,8 +98,60 @@ test("his page's bell opens the price panel: a price is set, moved, saved, moved
   await expect(panel.locator(".wp-fact")).toContainText("No classic card sold in 30 days");
   await panel.getByRole("button", { name: "In-season" }).click();
   await panel.getByRole("button", { name: "Watching, tap to stop" }).click();
-  await expect.poll(() => server.ops.at(-1)).toEqual({ op: "remove", slug: SLUG, season: "in" });
-  await expect(page.getByRole("button", { name: "Tell me when his price drops" })).toBeVisible();
+  await expect.poll(() => server.ops.at(-1)).toEqual({ op: "remove", slug: SLUG, season: "in", side: "below" });
+  await expect(page.getByRole("button", { name: "Set a price alert" })).toBeVisible();
+});
+
+test("Price above is its own alert beside the price below", async ({ page, request }) => {
+  await blocks(request, [{ ...watch(0, 450), slug: SLUG, name: "Foyth" }]);
+  const server = await saves(page);
+  await sales(page);
+  await page.goto(`/players/${SLUG}?alert=1`);
+  const panel = page.getByRole("region", { name: "Price alert" }), price = panel.locator("output");
+  const way = panel.getByRole("group", { name: "When his price goes" });
+  await expect(price).toHaveText("€4.50");
+  await expect(way.getByRole("button", { name: "Price below" })).toHaveAttribute("aria-pressed", "true");
+  await way.getByRole("button", { name: "Price above" }).click();
+  await expect(price).toHaveText("€5.80"); // a tenth over the cheapest on sale
+  await expect(panel.locator(".wp-fact")).toContainText(/\d+ of 60 sold for more in 30 days/);
+  const shade = async () => ({ shade: (await panel.locator(".wp-shade").boundingBox())!, line: (await panel.locator(".wp-line").boundingBox())! });
+  const above = await shade();
+  expect(above.shade.y + above.shade.height).toBeLessThanOrEqual(above.line.y + 2); // the dots that count are over the line
+  await panel.getByRole("button", { name: "Tell me on Telegram" }).click();
+  await expect.poll(() => server.ops).toHaveLength(1);
+  expect(server.ops[0]).toMatchObject({ op: "set", slug: SLUG, season: "in", side: "above", limit: 580 });
+  await page.waitForTimeout(500);
+  expect(await serious(page, ".pd-top, .wp")).toEqual([]);
+  expect(await smallText(page, 11)).toEqual([]);
+  await shot(page, "above-1440");
+  await panel.getByRole("slider", { name: "Your price" }).fill("500");
+  await expect(panel.locator(".wp-now.hit")).toBeVisible(); // €5.20 is above €5.00
+  await way.getByRole("button", { name: "Price below" }).click();
+  await expect(price).toHaveText("€4.50"); // untouched
+  await expect(panel.locator(".wp-now.hit")).toHaveCount(0);
+  await way.getByRole("button", { name: "Price above" }).click();
+  await panel.getByRole("button", { name: "Watching, tap to stop" }).click();
+  await expect.poll(() => server.ops.at(-1)).toEqual({ op: "remove", slug: SLUG, season: "in", side: "above" });
+  await expect(page.getByRole("button", { name: "Price alert below €4.50" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  expect(await fits(page)).toBe(true);
+  expect(await smallText(page, 10)).toEqual([]);
+  for (const b of await way.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shot(page, "above-390");
+});
+
+test("a watched card's name opens the alert it was picked for", async ({ page, request }) => {
+  await blocks(request, [{ ...watch(0, 450), slug: SLUG, name: "Foyth" }, { ...watch(0, 900), slug: SLUG, name: "Foyth", side: "above" }]);
+  await saves(page);
+  await sales(page);
+  await page.goto(`/prices?show=watching&card=${SLUG}.in.above`);
+  const strip = page.getByRole("region", { name: "The card you picked" });
+  await expect(strip).toContainText("tell me above");
+  await strip.getByRole("link", { name: "Foyth" }).click();
+  const panel = page.getByRole("region", { name: "Price alert" });
+  await expect(panel.locator("output")).toHaveText("€9.00");
+  await expect(panel.getByRole("button", { name: "Price above" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("his panel says when Sorare or the saving fails, and both can be tried again", async ({ page, request }) => {
@@ -170,7 +222,7 @@ test("the price panel fits a phone", async ({ page, request }) => {
   await saves(page);
   await sales(page);
   await page.goto(`/players/${SLUG}`);
-  await page.getByRole("button", { name: "Price alert under €5.60, one is on sale for less" }).click();
+  await page.getByRole("button", { name: "Price alert below €5.60, reached" }).click();
   await expect(page.locator(".wp-dots i")).toHaveCount(60);
   await page.waitForTimeout(600);
   expect(await smallText(page, 10)).toEqual([]);
@@ -223,15 +275,16 @@ test.describe("with a finger", () => {
 });
 
 const PRICES = [[560, 520], [300, 290], [400, 410], [250, 300], [900, 1100], [150, 210], [1200, 1900], [5000, 5600], [80, 90], [700, null], [220, 260], [330, 480], [640, 650], [100, undefined]] as const;
-const fourteen = PRICES.map(([limit], i) => watch(i, limit, i === 3 ? "cla" : "in"));
-const seen = Object.fromEntries(PRICES.flatMap(([, now], i) => (now === undefined ? [] : [[key(i, i === 3 ? "cla" : "in"), { now, card: now === null ? null : `card-${i}-2026-limited-7`, pic: null }]])));
+const ABOVE = [1, 7]; // one waits under its price, one is over it
+const fourteen = PRICES.map(([limit], i) => ({ ...watch(i, limit, i === 3 ? "cla" : "in"), ...(ABOVE.includes(i) ? { side: "above" } : {}) }));
+const seen = Object.fromEntries(PRICES.flatMap(([, now], i) => (now === undefined ? [] : [[key(i, i === 3 ? "cla" : "in") + (ABOVE.includes(i) ? ".above" : ""), { now, card: now === null ? null : `card-${i}-2026-limited-7`, pic: null }]])));
 
 test("Watching stands every card above or under its price, and the picked one can be moved, stopped and brought back", async ({ page, request }) => {
   await blocks(request, fourteen, { seen, usual: { [people[2]!.slug]: { in: 455, cla: null } } });
   const server = await saves(page);
   await page.goto("/prices");
   await page.getByRole("navigation", { name: "Prices shown" }).getByRole("link", { name: "Watching" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 of 14 under your price");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 of 14 hit your price");
   await expect(page.getByText("Telegram on")).toBeVisible();
   const cards = page.locator(".wa-i");
   await expect(cards).toHaveCount(12);
@@ -242,6 +295,12 @@ test("Watching stands every card above or under its price, and the picked one ca
     const under = (await li.getAttribute("class"))!.includes("under");
     expect(await line(li) > 0).toBe(under);
   }
+  // green is the price reached the way he asked: one fell below, one rose above, and one under its "above" price still waits
+  await expect(page.locator(".wa-i.hit")).toHaveCount(2);
+  const of = (i: number) => cards.filter({ hasText: people[i]!.name });
+  await expect(of(1)).toHaveClass("wa-i under");
+  await expect(of(7)).toHaveClass("wa-i over hit");
+  await expect(of(7).locator(".wa-pill")).toContainText("tell me above ↑€50");
   const arrows = (await page.getByRole("navigation", { name: "Watched cards" }).boundingBox())!;
   for (const name of await page.locator(".wa-i.under .wa-name").all()) { const b = (await name.boundingBox())!; expect(b.y + b.height).toBeLessThanOrEqual(arrows.y); }
   expect(await smallText(page, 11)).toEqual([]);
@@ -258,16 +317,16 @@ test("Watching stands every card above or under its price, and the picked one ca
   await strip.getByRole("button", { name: "Higher" }).click();
   await strip.getByRole("button", { name: "Higher" }).click();
   await expect(strip.locator("output")).toHaveText("€4.20");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("3 of 14 under your price");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("3 of 14 hit your price");
   expect(await cards.locator(".wa-name").allInnerTexts()).toEqual(order); // the card never jumps away under the finger
   await expect.poll(() => server.ops).toHaveLength(1);
   expect(server.ops[0]).toMatchObject({ op: "set", slug: third.slug, limit: 420 });
 
   await strip.getByRole("button", { name: `Stop watching ${third.name}` }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 of 13 under your price");
-  await expect.poll(() => server.ops.at(-1)).toEqual({ op: "remove", slug: third.slug, season: "in" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 of 13 hit your price");
+  await expect.poll(() => server.ops.at(-1)).toEqual({ op: "remove", slug: third.slug, season: "in", side: "below" });
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("3 of 14 under your price");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("3 of 14 hit your price");
   await expect(strip).toContainText(third.name);
   await expect.poll(() => server.ops.at(-1)).toMatchObject({ op: "set", slug: third.slug, limit: 420 });
 

@@ -15,7 +15,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
  * Prices: what each card of the gallery cost and what it is worth now, its cheapest copy listed (backend/app/sorare/sync.py `card_prices`);
- * `?show=watching` is its other side, the cards waited on until one is on sale under a price (plans/price-alerts.md).
+ * `?show=watching` is its other side, the cards waited on until one is on sale below or above a price (plans/price-alerts.md).
  */
 export default async function Prices({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { applyOp, connection, keyOf, type Season, type Watch, type WatchOp, type WatchState } from "../lib/priceWatch";
+import { applyOp, connection, keyOf, type Watch, type WatchOp, type WatchState } from "../lib/priceWatch";
 import type { QrCode } from "../lib/qr";
 import { REFRESH_HEADER } from "../lib/refresh";
 
@@ -41,8 +41,8 @@ export function useWatches(initial: Watch[]) {
     if (wait) timer.current = setTimeout(send, wait);
     else send();
   }, [send]);
-  const set = useCallback(({ slug, season, limit, name, pic, crest }: Omit<Watch, "at">, wait = 0) => change({ op: "set", slug, season, limit, name, pic, crest }, wait), [change]);
-  const remove = useCallback(({ slug, season }: { slug: string; season: Season }) => change({ op: "remove", slug, season }), [change]);
+  const set = useCallback(({ slug, season, side, limit, name, pic, crest }: Omit<Watch, "at">, wait = 0) => change({ op: "set", slug, season, side, limit, name, pic, crest }, wait), [change]);
+  const remove = useCallback(({ slug, season, side }: Pick<Watch, "slug" | "season" | "side">) => change({ op: "remove", slug, season, side }), [change]);
 
   useEffect(() => {
     const leave = () => { if (waiting.current.size) send(); };

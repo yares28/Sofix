@@ -198,7 +198,7 @@ Play’s `sorareWrittenAt` version lookup caches for one hour, while split paylo
 
 The same tick also runs the Pro teamsheet watch (clock/src/watch.js, plans/pro-page.md "Teamsheet watch"): on minutes divisible by 5 it reads R2 `blocks/pro_watch.json`; for each listed game from 75 minutes before kickoff to kickoff with fewer than two sides applied it asks Sorare's public API for the formations (a side counts once all eleven are in), writes `blocks/pro_watch_beat.json`, and dispatches pro-sheets.yml when a side is newly out, unless a run of it was created in the last 4 minutes. It needs the R2 binding `PAGES` (wrangler.toml); without it, it logs that and does nothing. It never calls Vercel or Neon.
 
-The same tick runs the price alerts (clock/src/prices.js, plans/price-alerts.md): on minutes divisible by 5 it reads R2 `blocks/price_watch.json` (the owner's watched cards), asks Sorare's public API for the cheapest Limited card on sale now of each, in-season and classic, writes what it saw to `blocks/price_watch_state.json` and sends one Telegram message when a card goes under the owner's price, another only when it drops further. Back above the price or off sale re-arms it; an unread price changes nothing. For an hour after Connect Telegram is pressed, every tick also waits up to 40 seconds for the Start carrying the app's code; any other chat is ignored. It needs the Worker secret `TELEGRAM_TOKEN`; without it prices are still read and nothing is sent. The token is part of Telegram's addresses, so no address is ever logged. It never calls Vercel or Neon and never writes to Sorare.
+The same tick runs the price alerts (clock/src/prices.js, plans/price-alerts.md): on minutes divisible by 5 it reads R2 `blocks/price_watch.json` (the owner's watched cards), asks Sorare's public API for the cheapest Limited card on sale now of each, in-season and classic, writes what it saw to `blocks/price_watch_state.json` and sends one Telegram message when a card goes below or above the owner's price, as the watch's `side` says (none means below), another only when it goes further. Back on the other side re-arms it, and so does going off sale for a price below; an unread price changes nothing. For an hour after Connect Telegram is pressed, every tick also waits up to 40 seconds for the Start carrying the app's code; any other chat is ignored. It needs the Worker secret `TELEGRAM_TOKEN`; without it prices are still read and nothing is sent. The token is part of Telegram's addresses, so no address is ever logged. It never calls Vercel or Neon and never writes to Sorare.
 
 **Exceptions:** missing GITHUB_TOKEN starts nothing and logs that fact. A list/dispatch failure is reported, not evidence that the downstream job ran. A timer match is not proof of completed data refresh. GitHub backup schedule behavior lives in the workflow; do not count it as an independent requirement to duplicate every Worker dispatch.
 
@@ -478,7 +478,7 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Guard:** SAME only (x-fdr-refresh:1 and same-origin evidence).
 
-**Input:** GET none. POST one change: `set` (player slug, season `in` or `cla`, price in cents, name, card picture, crest), `remove` (slug, season) or `connect` (a 32-hex code; the last hour's few earlier ones stay valid); `OpSchema` in `lib/priceWatch.ts`.
+**Input:** GET none. POST one change: `set` (player slug, season `in` or `cla`, side `below` (the default) or `above`, price in cents, name, card picture, crest), `remove` (slug, season, side) or `connect` (a 32-hex code; the last hour's few earlier ones stay valid); `OpSchema` in `lib/priceWatch.ts`.
 
 **Response/cache:** GET 200 {whether the bot exists, whether a chat is connected, the last check}; POST 200 {watches}, 400 unreadable change, 403 guard, 409 a hundred cards already, 502 the block did not reach R2, 503 no database; no-store.
 
@@ -1661,17 +1661,17 @@ This block is the single machine-readable index for the sections above. Test ref
       "status": "implemented",
       "review": {
         "date": "2026-12-14",
-        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
+        "note": "Price alerts take a side, below or above; read clock/src/prices.js and its tests",
         "files": {
           "clock/src/clock.js": "3b43e37679df76d927416dde7bbab5265f5796128ded6e66ed64c7733ee1ce66",
           "clock/src/watch.js": "92fba11a9dcdddc39a5aac712fc101b1025476125c48f15c5af573bf5c2e45a3",
           "clock/wrangler.toml": "136b5b96f9fb1000334bce70a53773f822e5cb5f6cfb6af32c37c4f59bc2e7ac",
           "clock/timetable.json": "86241a108823e509f86904ba9005f21cb0307f369871b6ee1cfccd5960a54eca",
           ".github/workflows/refresh.yml": "704f40a3d6b7086c427b03946f608de536cede073348f79e1908e6e00ce76c7d",
-          "clock/src/prices.js": "d48562f767833c45731fb90e245c014ac93b710c468999d3b96d770537cfbf73",
+          "clock/src/prices.js": "086715275be47fa259e104a4d9ca13f8787f5e29b29de4bb00fc9433ed75e083",
           "clock/test/clock.test.js": "642c93350966e1b89b1080e6602804e44e3b92a23d3d1070823eda6c36e3184c",
           "clock/test/watch.test.js": "3c63e5e97089750ef88f8082f8690c5e553a7220f97cbbffa07abc958b5cc386",
-          "clock/test/prices.test.js": "edc84c947cc7a9bfb6620fc81d44e4f9300bca3efc6fb7de2bcbf48291f8ab90"
+          "clock/test/prices.test.js": "cd8fb753b9ab7a302a0e5165ec58b422836c4e977bd5667b967aabf55143b3ec"
         }
       }
     },
@@ -2588,15 +2588,15 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
+        "note": "set and remove take a side, below by default; read lib/priceWatch.ts and the route tests",
         "files": {
           "frontend/app/api/price-watch/route.ts": "b58c29e3e2ce3d8a34cc429fa15483ccb51507103c084955dda5dc0fc82c2287",
-          "frontend/lib/priceWatch.ts": "ce74b3438589a7a301ea120b9be41b7fbb7968842ac3cc16d4e2f1ffbfdd1ff8",
+          "frontend/lib/priceWatch.ts": "00caf0391044df7a8da2a7f781191c71092627811388bb8dc0e71fdc60bba62a",
           "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
-          "frontend/app/api/price-watch/route.test.ts": "a691c2d7e9a735276c340718cf0e26a0bf7651cafea91854c591c7e34f8af74b",
-          "frontend/lib/priceWatch.test.ts": "5006648b4ba333c3801e0e54ec8286b66e04209f43816b44a7afed7e61752d14",
-          "frontend/e2e/price-watch.e2e.ts": "057a3d5f39f609e88fabe448f6ae0c803fefec378b3b2f69f7476b7a4b01325b"
+          "frontend/app/api/price-watch/route.test.ts": "ee9c75264fa8ca925baff5baa5109051ca9cbb45af2a6f337548208bd030ef18",
+          "frontend/lib/priceWatch.test.ts": "e27ad889ac70ae3c23ba4fde4719d51f1148789b324dcafa9750b5d04eaf1627",
+          "frontend/e2e/price-watch.e2e.ts": "df05ab2bef30faba8a3d42fbc2d998a09af35575f7e668adb0994adcd006b0cc"
         }
       }
     },
@@ -2631,12 +2631,12 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-14",
-        "note": "Connect keeps the last hour's codes valid and answers a Start without one",
+        "note": "The route is unchanged; its browser test now also covers a price above",
         "files": {
           "frontend/app/api/price-watch/sales/[slug]/route.ts": "5b40b8aa63f41ab7e4a9762163812ce1c29e06086ac19baec360a3a3a33b9b8b",
           "frontend/lib/priceWatchData.ts": "d3624d812cd8f92fb6933871e57de960b9d37dc9634de95a17f98fc713121d39",
           "frontend/lib/refresh.ts": "0f6fa0ad8e8437a5f185a82b212691b56f85b77745c9d828a041fb061c01930d",
-          "frontend/e2e/price-watch.e2e.ts": "057a3d5f39f609e88fabe448f6ae0c803fefec378b3b2f69f7476b7a4b01325b"
+          "frontend/e2e/price-watch.e2e.ts": "df05ab2bef30faba8a3d42fbc2d998a09af35575f7e668adb0994adcd006b0cc"
         }
       }
     },

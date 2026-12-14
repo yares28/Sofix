@@ -13,6 +13,8 @@ import { loadPlayerForecasts, loadProjectedWeek, loadSorare } from "../../../lib
 import { identityOf, nextGameIn, planPlayer, type NextGame } from "../../../lib/playerPage";
 import { crestFor, peers, rankGroups, withBoards } from "../../../lib/playerDesk";
 import { BOARD_OF, boardFixtures } from "../../../lib/arcadeFdr";
+import { chartGames } from "../../../lib/gamesChart";
+import { seasonGames, seasonSummary } from "../../../lib/playerHistory";
 import { loadPlayerDesk } from "../../../lib/playerDeskData";
 import { scoutLine } from "../../../lib/scouting";
 import { loadScouting } from "../../../lib/scoutingData";
@@ -33,8 +35,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * One player: his game this week (the picture of it, as the panel on Sorare draws it), how he compares with the others of his position, his stat sheet, his
- * last ten starts and, for a player of yours, his next games. History and absences come from kept rows; stat sheets are published daily from their stats.
+ * One player: his game this week (the picture of it, as the panel on Sorare draws it), every saved game and the next ones in one chart, how he compares
+ * with the others of his position and his stat sheet. History and absences come from kept rows; stat sheets are published daily from their stats.
  */
 export default async function PlayerPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { slug } = await params;
@@ -84,14 +86,23 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
     grids.flatMap((b) => boardFixtures(b.grid, b.code, from, to)),
     new Map(grids.flatMap((b) => b.grid.teams.map((t) => [t.code, t.crest_url ?? null] as const))),
   ) : [];
+  // His games as one chart: each opponent's crest from the timelines job's clubs, the boards and his last starts.
+  const now = new Date();
+  const identity = identityOf(slug, planned, market);
+  if (!planned && !market && owned) Object.assign(identity, { name: owned.name, pos: owned.pos, club: owned.club, pic: owned.pic });
+  const crests = Object.fromEntries([
+    ...grids.flatMap((b) => b.grid.teams.map((t) => [t.name, t.crest_url])),
+    ...Object.entries(desk.roles?.crests ?? {}),
+    ...(desk.entry?.last ?? []).map(([, opponent, crest]) => [opponent, crest]),
+  ].filter(([, crest]) => crest)) as Record<string, string>;
+  const chart = chartGames({ history: history?.games ?? [], club: identity.club ?? null, crests, ahead: aheadGames, next, now });
+  const summary = seasonSummary(history?.games ?? [], now);
   // Where he ranks among his position: in LaLiga's clubs for a LaLiga player, and in every league the sheets hold.
   const leagues = desk.roles?.leagues ?? {};
   const inLaLiga = !!sheet && leagues[sheet.team] === "LL";
   const scope = (laliga: boolean) => { const among = peers(sheets, slug, leagues, laliga); return { of: among.length, groups: rankGroups(sheets, slug, among) }; };
   const ranks = sheet ? { laliga: inLaLiga ? scope(true) : null, all: scope(false) } : null;
 
-  const identity = identityOf(slug, planned, market);
-  if (!planned && !market && owned) Object.assign(identity, { name: owned.name, pos: owned.pos, club: owned.club, pic: owned.pic });
   // Sofix's verdict (plans/score-timelines.md J): his row, his position's regulars on the strip, every labelled player for the dialog.
   const mine = verdictFor(verdicts, slug);
   const vpos = verdicts?.cards[slug]?.[4] ?? identity.pos ?? null;
@@ -112,7 +123,6 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           desk={desk.entry}
           scout={scoutLine(scouting, slug)}
           role={role}
-          ahead={aheadGames}
           seasonCard={seasonCard}
           ownCard={ownCard}
           alert={{
@@ -124,10 +134,13 @@ export default async function PlayerPage({ params, searchParams }: { params: Par
           }}
           ranks={ranks}
           verdict={verdict}
-          next={next}
           league={market}
-          history={history}
-          now={new Date().toISOString()}
+          chart={chart}
+          note={!history ? "Saved games could not be read. Try again in a minute." : seasonGames(history.games, now).length ? null : "No games saved for this season yet. They appear after the daily read."}
+          readAt={history?.games.map((g) => g.read_at).filter((v): v is string => !!v).sort().at(-1) ?? null}
+          summary={summary}
+          absences={history?.absences ?? null}
+          now={now.toISOString()}
         />
       </main>
     </>

@@ -70,11 +70,78 @@
 .pd-marks .dec { color: #7ee08f; font-weight: 600; }
 .pd-range { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 11px; color: color-mix(in srgb, var(--on-ink) 62%, transparent); }
 
-/* His last starts, then his next games: one line across the card. */
-.pd-line { display: grid; grid-template-columns: 10fr 8fr; gap: 0 45px; padding: 22px 28px 20px; background: var(--hover); border-top: 1px solid var(--line); }
-.pd-line--past { grid-template-columns: 1fr; }
-.pd-ahead { position: relative; }
-.pd-ahead::before { content: ""; position: absolute; left: -23px; top: 34px; bottom: 0; width: 1px; background: var(--ink); }
+/* His games as one chart (components/players/GamesChart.tsx): the plot's height is known on the server, so nothing moves when the bars arrive. */
+.gc { padding: 22px 28px 20px; background: var(--hover); border-top: 1px solid var(--line); }
+.gc-read { display: grid; grid-template-columns: auto 32px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 46px; margin-bottom: 26px; }
+.gc-crest { display: grid; place-items: center; }
+.gc-who { margin: 0; min-width: 0; }
+.gc-who b, .gc-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-who b { font-size: 19px; line-height: 24px; }
+.gc-who small, .gc-figs dt { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.gc-figs { display: flex; gap: 28px; margin: 0; font-variant-numeric: tabular-nums; }
+.gc-figs div { display: flex; flex-direction: column-reverse; white-space: nowrap; }
+.gc-figs dd { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; }
+.gc-tick { width: 14px; height: 4px; border-radius: 2px; }
+.gc-card { width: 8px; height: 11px; border-radius: 2px; background: #f2c230; }
+.gc-card--red { background: #d43c37; }
+.gc-box { position: relative; }
+.gc-avg { position: absolute; left: 0; margin: 0; display: grid; font-size: 12px; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gc-avg b { font-size: 28px; line-height: 32px; color: var(--ink); }
+.gc-avg--up { top: 88px; }
+.gc-avg--down { top: 262px; }
+.gc-avg--down b { color: var(--ink-2); }
+.gc-plot { position: relative; height: var(--h); touch-action: pan-y; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.gc-plot > *, .gc-col > * { position: absolute; }
+.gc-plot > :not(.gc-col) { pointer-events: none; }
+.gc-on { border-radius: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.gc-base { left: 0; right: 0; height: 1px; background: var(--line); }
+.gc-today { width: 1.5px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.gc-col { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.gc-col:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
+.gc-bar { background: var(--c); border-radius: var(--r) var(--r) 0 0; transform-origin: bottom; animation: gc-rise .7s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) backwards; }
+.gc-bar--down { border-radius: 0 0 var(--r) var(--r); transform-origin: top; }
+.gc-bar--on { opacity: .45; }
+.gc-bar--next { box-sizing: border-box; border: 2.5px solid var(--c); background: var(--surface); }
+.gc-range { border-radius: 4px; opacity: .28; }
+.gc-none { left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
+.gc-none--unread { box-sizing: border-box; background: none; border: 1px solid var(--ink-3); }
+.gc-n, .gc-c, .gc-col small { left: 50%; transform: translateX(-50%); }
+.gc-n { font-size: 12px; line-height: 14px; }
+.gc-c { display: grid; place-items: center; }
+.gc-col small, .gc-month { font-size: 11px; line-height: 13px; color: var(--ink-2); white-space: nowrap; }
+.gc-col small { color: var(--ink); }
+.gc-month--mid { transform: translateX(-50%); }
+.gc-fdr { left: calc(50% - 7px); width: 14px; height: 3px; border-radius: 2px; }
+.gc-line { left: 0; top: 0; overflow: visible; }
+.gc-line path { fill: none; stroke: var(--ink); stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: gc-draw 1.3s cubic-bezier(.45, 0, .2, 1) .25s backwards; }
+.gc-line .down path { stroke: var(--ink-2); }
+.gc-line .halo, .gc-line .down .halo { stroke: var(--hover); stroke-width: 7; }
+.gc-line circle { fill: var(--ink); stroke: var(--hover); stroke-width: 2; animation: gc-in .3s ease 1.4s backwards; }
+.gc-tag { transform: translateX(-50%); min-width: 26px; padding: 2px 5px; box-sizing: border-box; border-radius: 6px; background: var(--ink); color: var(--on-ink); font-size: 12px; line-height: 15px; text-align: center; }
+.gc-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; font-size: 12px; color: var(--ink-2); }
+.gc-key span { display: inline-flex; align-items: center; gap: 6px; }
+.gc-key u { position: static; width: 10px; height: 12px; --c: var(--fdr2-strong); --r: 2px; animation: none; }
+.gc-key .gc-range { background: var(--c); }
+.gc-key .gc-none { width: 4px; height: 4px; }
+.gc-key .gc-avg-k { width: 16px; height: 3px; border-radius: 2px; background: var(--ink); }
+.gc-key .gc-read-at { margin-left: auto; }
+.gc-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-2); }
+.gc-note:first-child { margin: 0; }
+@keyframes gc-rise { from { transform: scaleY(0); } }
+@keyframes gc-draw { from { stroke-dashoffset: 1; } }
+@keyframes gc-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gc-bar, .gc-line path, .gc-line circle { animation: none; } }
+/* Below this the plot is under 820 px (NARROW in lib/gamesChart.ts): two rows, the averages over and under them. */
+@container player (max-width: 875.98px) {
+  .gc-read { grid-template-columns: auto 26px minmax(0, 1fr); gap: 10px 12px; margin-bottom: 18px; }
+  .gc-figs { grid-column: 1 / -1; justify-content: space-between; gap: 10px; }
+  .gc-avg { position: static; display: flex; align-items: baseline; gap: 6px; }
+  .gc-avg b { font-size: 19px; line-height: 24px; order: -1; }
+  .gc-avg span:first-child { order: 1; }
+  .gc-plot { height: var(--hp); margin: 4px 0; }
+}
+
+/* A row of games: score, crest, date (Squads' player sheet). */
 .pd-band-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 16px; font-size: 15px; }
 .pd-band-h small { font-size: 12px; color: var(--ink-2); }
 .pd-band-h h2 { margin: 0; font-size: 15px; }
@@ -83,8 +150,6 @@
 .pd-tm img { width: 22px; height: 22px; object-fit: contain; }
 .pd-tm small { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .pd-tm .pd-opp { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-/* The game's FDR for his side, a short line in its band under the date (title on the game says the label and the number). */
-.pd-fdr { display: block; width: 18px; height: 3px; border-radius: 2px; margin-top: -4px; }
 
 /* Where he ranks among his position, stat by stat. */
 .pd-ranks { padding: 22px 28px 24px; border-top: 1px solid var(--line); }
@@ -194,8 +259,6 @@
   .pd-top { grid-template-columns: 140px minmax(0, 1fr); }
   .pd-pic { width: 140px; }
   .pd-now { grid-column: 1 / -1; }
-  .pd-line { grid-template-columns: 1fr; gap: 22px; }
-  .pd-ahead::before { display: none; }
   .pd-rank-cols { grid-template-columns: 1fr 1fr; }
   .pd-duo, .pd-buy { grid-template-columns: minmax(0, 1fr); }
 }
@@ -217,12 +280,13 @@
   .pd-vs > span b { display: none; }
   .pd-hx--l { width: 64px; height: 56px; font-size: 26px; }
   .pd-s { font-size: 30px; }
-  .pd-line { padding: 16px; }
-  .pd-tm { gap: 6px; }
-  .pd-tm .pd-hx { width: 30px; height: 26px; font-size: 12px; }
-  .pd-tm img { width: 16px; height: 16px; }
-  .pd-tm small { font-size: 10px; }
-  .pd-past .pd-tm small { display: none; }
+  .gc { padding: 16px; }
+  .gc-who { display: grid; align-content: center; height: 52px; }
+  .gc-who b { font-size: 16px; line-height: 20px; }
+  .gc-who small { white-space: normal; }
+  .gc-figs dd { font-size: 14px; line-height: 18px; }
+  .gc-who small, .gc-figs dt, .gc-key { font-size: 11px; }
+  .gc-n { font-size: 11px; }
   .pd-ranks { padding: 16px; }
   .pd-ranks .pd-band-h { flex-wrap: wrap; }
   .pd-rank-cols { grid-template-columns: 1fr; gap: 18px; }
@@ -261,20 +325,9 @@
 .pd-tot { margin-top: 8px; font-weight: 700; border-bottom: 0; background: var(--hover); border-radius: 10px; }
 .pd-foot { margin: 12px 0 0; font-size: 12px; color: var(--ink-2); }
 
-.pd-key { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0 0; font-size: 11px; color: var(--ink-2); }
-.pd-key u { display: inline-block; width: 2px; height: 12px; border-radius: 1px; background: var(--ink); }
-.pd-nx { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-.pd-nx .c { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.pd-nx .v { font-size: 26px; font-weight: 800; }
-.pd-nx .pl { position: relative; width: 100%; height: 150px; background: linear-gradient(#f0f0f4 1px, transparent 1px) 0 0 / 100% 37.5px; }
-.pd-nx .b { position: absolute; left: 30%; right: 30%; bottom: 0; background: #1c7c4f; border-radius: 6px 6px 0 0; }
-.pd-nx .w { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: #17181c; opacity: 0.5; }
-.pd-nx .o { font-size: 13px; font-weight: 600; text-align: center; }
-.pd-nx .wh { font-size: 12px; color: var(--ink-2); }
 .pd-none { margin: 0; font-size: 14px; color: var(--ink-2); }
 
 @media (max-width: 640px) {
-  .pd-nx { grid-template-columns: repeat(5, minmax(70px, 1fr)); overflow-x: auto; }
   .pd-card { padding: 18px; }
 }
 
@@ -357,38 +410,7 @@
   .ms-section-head { gap: 12px; }
   .ms-section-head h2 { flex-basis: 100%; }
 }
-.pd-saved-game small { font-size: 12px; color: var(--ink-2); }
-.pd-saved-games, .pd-absences ol { list-style: none; padding: 0; margin: 0; }
-.pd-saved-game { display: grid; grid-template-columns: minmax(0, 1fr) 180px 180px; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
-/* The season chart: a column a game, the bar what he scored, Sofix's line and Sorare's ring on it. */
-.pd-sc { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; margin-top: 8px; }
-.pd-sc-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: 11px; color: var(--ink-2); text-align: right; transform: translateY(-6px); }
-.pd-sc-plot { display: grid; grid-template-columns: repeat(var(--n), minmax(14px, 1fr)); list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: thin; }
-.pd-sc-plot li { display: grid; grid-template-rows: 200px auto; min-width: 0; }
-.pd-sc-col { position: relative; display: block; width: 100%; height: 200px; padding: 0; border: 0; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat; cursor: pointer; border-radius: 6px 6px 0 0; }
-.pd-sc-col:hover, .pd-sc-col[aria-pressed="true"] { background-color: var(--hover); }
-.pd-sc-col:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.pd-sc-col > i { position: absolute; left: 50%; transform: translateX(-50%); }
-.pd-sc-bar { bottom: 0; width: min(62%, 22px); border-radius: 4px 4px 0 0; transform-origin: bottom; animation: pd-sc-up .6s cubic-bezier(.16, 1, .3, 1) both; }
-.pd-sc-bar--on { opacity: .45; }
-.pd-sc-none { bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: #d2d2d7; transform: translate(-50%, 50%) !important; }
-.pd-sc-sofix { width: min(90%, 30px); height: 3px; margin-bottom: -1.5px; border-radius: 2px; background: var(--ink); }
-.pd-sc-sorare { width: 9px; height: 9px; margin-bottom: -4.5px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); box-sizing: border-box; }
-.pd-sc-month { height: 18px; padding-top: 6px; font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: visible; }
-.pd-sc-key { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; margin: 10px 0 4px; font-size: 11px; color: var(--ink-2); }
-.pd-sc-key span { display: inline-flex; align-items: center; gap: 6px; }
-.pd-sc-key u { display: inline-block; }
-.pd-sc-k-bar { width: 10px; height: 12px; border-radius: 2px; background: var(--fdr2-strong); }
-.pd-sc-k-sofix { width: 14px; height: 3px; border-radius: 2px; background: var(--ink); }
-.pd-sc-k-sorare { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); box-sizing: border-box; }
-@keyframes pd-sc-up { from { transform: translateX(-50%) scaleY(0); } }
-@media (prefers-reduced-motion: reduce) { .pd-sc-bar { animation: none; } }
-.pd-history-fixture, .pd-history-appearance { display: grid; align-content: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
-.pd-history-fixture b { font-size: 14px; font-weight: 600; }
-.pd-history-appearance span { font-size: 13px; }
-.pd-history-scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; align-items: center; }
-.pd-history-scores small { display: block; margin-bottom: 6px; }
-.pd-history-scores b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 30px; border-radius: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pd-absences ol { list-style: none; padding: 0; margin: 0; }
 .pd-absences li { border-top: 1px solid var(--line); padding: 16px 0; font-size: 13px; overflow-wrap: anywhere; }
 .pd-absences li > div { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
 .pd-absences li span, .pd-absences li a { font-size: 12px; color: var(--ink-2); }
@@ -396,17 +418,6 @@
 .pd-absences a { text-decoration: underline; text-underline-offset: 3px; }
 .pd-absences a:hover { color: var(--ink); }
 .pd-absences a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-@media (max-width: 900px) {
-  .pd-saved-game { grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; }
-  .pd-history-appearance { grid-column: 1; }
-  .pd-history-scores { grid-column: 2; grid-row: 1 / 3; }
-}
-@media (max-width: 500px) {
-  .pd-saved-game { grid-template-columns: minmax(0, 1fr) 130px; gap: 10px; }
-  .pd-history-fixture { grid-column: 1 / -1; }
-  .pd-history-scores { grid-row: 2; }
-  .pd-saved-game small { font-size: 11px; }
-}
 
 /* ---------- Every player card grows on hover (owner's rule, 5 Oct 2026) ----------
    One list of the places a Sorare card is drawn, so a new page only adds its selector here. It sits in the last

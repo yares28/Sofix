@@ -5,23 +5,23 @@ import { decisiveOf, roleNumbers } from "../../lib/xs";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { scoreColour } from "../../lib/cards";
 import type { MarketPlayer, PlayingPlayer } from "../../lib/play";
-import type { Identity, NextGame } from "../../lib/playerPage";
+import type { Identity } from "../../lib/playerPage";
 import { gameFactors, sheetGroups, sheetTotal, shapeBars, type Sheet, type Window } from "../../lib/playerSheet";
 import { cardOf, ordinal, POSITION_WORD, ROLE_NAME, ROLE_SPOT, type DeskEntry, type RankGroup } from "../../lib/playerDesk";
-import { seasonSummary } from "../../lib/playerHistory";
+import type { ChartGame } from "../../lib/gamesChart";
+import type { Absence, seasonSummary } from "../../lib/playerHistory";
 import type { ScoutLine } from "../../lib/scouting";
 import CardArt from "../cards/CardArt";
 import Link from "../navigation/NavigationLink";
-import SorareImage from "../play/SorareImage";
 import Crest from "./ClubCrest";
-import PlayerHistory from "./PlayerHistory";
+import GamesChart from "./GamesChart";
+import Hex from "./Hex";
+import PlayerAbsences from "./PlayerAbsences";
 import { usePriceAlert, type AlertState } from "./PriceAlert";
-import type { PlayerHistory as History } from "../../lib/playerGames";
 
 const POSITION_NAME = { GK: "goalkeepers", DEF: "defenders", MID: "midfielders", FWD: "forwards" } as const;
 
 const madrid = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", ...options }).format(new Date(iso)).replace(",", "");
-const day = (iso: string): string => madrid(iso, { weekday: "short", day: "numeric", month: "short" });
 const dayMonth = (iso: string): string => madrid(iso, { day: "numeric", month: "short" });
 const clock = (iso: string): string => madrid(iso, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const signed = (n: number): string => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
@@ -29,19 +29,6 @@ const euro = (n: number): string => `€${n.toFixed(2)}`;
 const asOfLabel = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 const band = (n: number): CSSProperties => ({ background: scoreColour(n).fill, color: scoreColour(n).ink });
 
-/** A score on Sorare's hexagon, coloured by its band. */
-function Hex({ value, size = "m", ring = false, label }: { value: number; size?: "s" | "m" | "l"; ring?: boolean; label?: string }) {
-  const n = Math.round(value);
-  return ring ? (
-    <span className={`pd-hx pd-hx--${size} pd-hx--ring`} style={{ background: scoreColour(n).fill }} aria-label={label}>
-      <span>{n}</span>
-    </span>
-  ) : (
-    <span className={`pd-hx pd-hx--${size}`} style={band(n)} aria-label={label}>{n}</span>
-  );
-}
-
-export type AheadGame = { kickoff: string; competition: string; venue: "H" | "A"; opponent: string; xs: number; crest: string | null; fdr?: { band: number; title: string } };
 type Ranks = { laliga: { of: number; groups: RankGroup[] } | null; all: { of: number; groups: RankGroup[] } } | null;
 
 export default function PlayerView({
@@ -50,14 +37,16 @@ export default function PlayerView({
   planned,
   sheet,
   asOf,
-  next,
   league = null,
-  history,
+  chart,
+  note = null,
+  readAt = null,
+  summary,
+  absences,
   now,
   desk = null,
   scout = null,
   role = null,
-  ahead = [],
   ranks = null,
   verdict = null,
   seasonCard = null,
@@ -73,8 +62,14 @@ export default function PlayerView({
   league?: MarketPlayer | null;
   sheet: Sheet | null;
   asOf: string;
-  next: NextGame[];
-  history: History | null;
+  /** His saved games and the ones ahead, and each opponent's crest (lib/gamesChart.ts). */
+  chart: { games: ChartGame[]; crests: Record<string, string> };
+  /** What to say when his saved games could not be read or there are none this season. */
+  note?: string | null;
+  /** When his games were last read. */
+  readAt?: string | null;
+  summary: ReturnType<typeof seasonSummary>;
+  absences: Absence[] | null;
   now: string;
   /** What the timelines job keeps on him (plans/score-timelines.md J, T): profile, last starts with crests, roles, card positions, best buy. */
   desk?: DeskEntry | null;
@@ -82,8 +77,6 @@ export default function PlayerView({
   scout?: ScoutLine | null;
   /** Where he plays in his next game ("RB"), else usually. */
   role?: string | null;
-  /** His games ahead with Sofix's xS if he starts. */
-  ahead?: AheadGame[];
   ranks?: Ranks;
   /** His Limited card of this season, whoever owns it (sorare_card_art), and yours (an in-season one first). */
   seasonCard?: string | null;
@@ -123,15 +116,11 @@ export default function PlayerView({
   const latest = (inSeason?: boolean) => [...(desk?.cards ?? [])].reverse().find((c) => (inSeason === undefined || c[2] === inSeason) && isCard(c[3]))?.[3];
   const art = [ownCard, seasonCard, latest(true), identity.pic, league?.pic, latest()].find(isCard) ?? identity.pic;
   const { bell, panel } = usePriceAlert({ slug, name: identity.name, pic: art?.startsWith("https://") ? art : null, crest: identity.crest?.startsWith("https://") ? identity.crest : null }, alert);
-  const summary = useMemo(() => seasonSummary(history?.games ?? [], new Date(now)), [history, now]);
   const [first, ...rest] = identity.name.split(" ");
-  const lastStarts: { date: string | null; opponent: string; crest: string | null | undefined; score: number }[] = desk?.last.length
-    ? desk.last.map(([date, opponent, crest, , s]) => ({ date, opponent, crest, score: s }))
-    : (sheet?.last ?? []).map(([s, opponent]) => ({ date: null, opponent, crest: undefined, score: s }));
   const ranked = ranks ? (laliga && ranks.laliga ? ranks.laliga : ranks.all) : null;
-  const ranges = new Map(next.map((g) => [g.kickoff.slice(0, 10), g]));
   // The game's crests where its source has none: his club's, and the opponent's as found for the same game ahead.
-  const aheadCrest = shown ? ahead.find((a) => Math.abs(Date.parse(a.kickoff) - Date.parse(shown.kickoff)) < 3 * 3_600_000)?.crest : null;
+  const same = shown ? chart.games.find((g) => Math.abs(Date.parse(g.date) - Date.parse(shown.kickoff)) < 3 * 3_600_000) : null;
+  const aheadCrest = same ? chart.crests[same.opponent] : null;
   const crestOf = (name: string | null | undefined, crest: string | null | undefined) => crest ?? (name && name === shown?.team ? identity.crest : aheadCrest);
 
   // The season in one line: games, starts, average and what each start adds beside the decisive level, then cards and how the sources did.
@@ -242,43 +231,7 @@ export default function PlayerView({
 
         {verdict}
 
-        {lastStarts.length || ahead.length ? (
-          <div className={`pd-line${ahead.length ? "" : " pd-line--past"}`}>
-            {lastStarts.length ? (
-              <div className="pd-past">
-                <p className="pd-band-h"><b>Last {lastStarts.length} starts</b><small>{desk?.last.length ? `${dayMonth(`${desk.last[0]![0]}T12:00:00Z`)} to ${dayMonth(`${desk.last.at(-1)![0]}T12:00:00Z`)}` : "his score"}</small></p>
-                <ol className="pd-tm-row" style={{ "--n": lastStarts.length } as CSSProperties}>
-                  {lastStarts.map((s, i) => (
-                    <li className="pd-tm" key={i}>
-                      <Hex value={s.score} label={`${s.score} against ${s.opponent}`} />
-                      {s.crest !== undefined ? <Crest src={s.crest} name={s.opponent} /> : <small className="pd-opp">{s.opponent}</small>}
-                      {s.date ? <small>{dayMonth(`${s.date}T12:00:00Z`)}</small> : null}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
-            {ahead.length ? (
-              <div className="pd-ahead">
-                <p className="pd-band-h"><b>Next {ahead.length} games</b><small>xS if he starts{ahead.some((g) => g.fdr) ? ", FDR under" : ""}</small></p>
-                <ol className="pd-tm-row" style={{ "--n": ahead.length } as CSSProperties}>
-                  {ahead.map((g) => {
-                    const range = ranges.get(g.kickoff.slice(0, 10));
-                    const say = `${g.xs} if he starts ${g.venue === "H" ? "v" : "at"} ${g.opponent}, ${day(g.kickoff)}${range?.low != null && range.high != null ? `; lands between ${range.low} and ${range.high}, 8 times in 10` : ""}${g.fdr ? `; ${g.fdr.title}` : ""}`;
-                    return (
-                      <li className="pd-tm" key={g.kickoff} title={say}>
-                        <Hex value={g.xs} ring label={say} />
-                        <Crest src={g.crest} name={g.opponent} />
-                        <small>{dayMonth(g.kickoff)}</small>
-                        {g.fdr ? <i className="pd-fdr" style={{ background: `var(--fdr${g.fdr.band}-strong)` }} aria-hidden /> : null}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        <GamesChart games={chart.games} crests={chart.crests} now={now} note={note} readAt={readAt} />
 
         {ranked && ranked.groups.length && sheet ? (
           <div className="pd-ranks">
@@ -434,32 +387,8 @@ export default function PlayerView({
         </section>
       ) : null}
 
-      {!ahead.length && next.length ? (
-        <section className="pd-card">
-          <h2>
-            Next games <span className="sub">xScore and where he lands 8 times in 10</span>
-          </h2>
-          <div className="pd-nx">
-            {next.map((g) => (
-              <div className="c" key={g.kickoff}>
-                <span className="v">{g.score}</span>
-                <div className="pl" role="img" aria-label={g.low !== null && g.high !== null ? `${g.score}, lands between ${g.low} and ${g.high}` : `${g.score}`}>
-                  <div className="b" style={{ height: `${g.score * 1.5}px`, background: scoreColour(g.score).fill }} />
-                  {g.low !== null && g.high !== null ? <div className="w" style={{ bottom: `${g.low * 1.5}px`, height: `${(g.high - g.low) * 1.5}px` }} /> : null}
-                </div>
-                <SorareImage src={g.crest} alt="" width={30} height={30} />
-                <span className="o">
-                  {g.venue === "H" ? "v" : "at"} {g.opponent}
-                </span>
-                <span className="wh">{day(g.kickoff)}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {!sheet ? <p className="pd-none">Not enough saved starts with complete stats for a stat sheet yet. At least three are needed.</p> : null}
-      <PlayerHistory history={history} now={now} />
+      <PlayerAbsences absences={absences} now={now} />
     </div>
   );
 }

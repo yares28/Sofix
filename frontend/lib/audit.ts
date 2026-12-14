@@ -332,6 +332,7 @@ const COMPETITION_NAME: Record<string, string> = {
   "laliga-es": "LaLiga", "segunda-division-es": "Segunda", "copa-del-rey": "Copa del Rey", "uefa-champions-league": "Champions League",
   "uefa-europa-league": "Europa League", "uefa-europa-conference-league": "Conference League", "uefa-nations-league": "Nations League",
   "premier-league-gb-eng": "Premier League", "bundesliga-de": "Bundesliga", "2-bundesliga": "2. Bundesliga", "serie-a-it": "Serie A",
+  "football-league-championship": "Championship", "global-cup": "World Cup", "wc-qualification-europe": "World Cup qualifying", "friendlies": "Friendly",
   "k-league-1": "K League 1", "1-hnl": "Croatia HNL", "superliga-argentina-de-futbol": "Argentina",
 };
 /** Sorare's competition slug as a name: the ones the owner plays by their own, any other from its words. */

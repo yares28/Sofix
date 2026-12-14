@@ -50,9 +50,8 @@ test.describe("one player's page", () => {
     await expect(root.locator(".pd-row").first()).toBeVisible();
     await expect(root.locator(".pd-tot")).toContainText("All-around points");
 
-    // His last ten starts on the timeline, each with its date; where he ranks, LaLiga first, one press widens it to every league.
-    await expect(root.locator(".pd-past .pd-tm")).toHaveCount(10);
-    await expect(root.locator(".pd-past")).toContainText("Last 10 starts");
+    // His four saved games and his next three stand in one chart; where he ranks, LaLiga first, one press widens it to every league.
+    await expect(root.getByTestId("games-chart").locator(".gc-col")).toHaveCount(7);
     const scope = root.getByRole("group", { name: "Ranked among" });
     const laliga = scope.getByRole("button", { name: /LaLiga/ });
     const all = scope.getByRole("button", { name: /All leagues/ });
@@ -90,17 +89,26 @@ test.describe("one player's page", () => {
     const strip = page.locator(".pd-season");
     await expect(strip).toContainText("one away from a ban");
     await expect(strip).toContainText("mean miss, Sofix v Sorare");
-    const history = page.getByRole("region", { name: "This season" });
-    // One column a saved game; choosing one shows it, the newest at first.
-    const columns = history.locator(".pd-sc-col");
-    await expect(columns).toHaveCount(4);
-    await expect(columns.last()).toHaveAttribute("aria-pressed", "true");
-    const said: string[] = [];
-    for (let i = 0; i < 4; i++) {
+    // One column a saved game; the latest with a score is open at first, and a press, the arrow keys, Home and End open another.
+    const chart = page.getByTestId("games-chart");
+    const columns = chart.locator(".gc-col");
+    const readout = chart.getByTestId("game-readout");
+    await expect(columns).toHaveCount(7);
+    await expect(chart.locator('.gc-col[aria-pressed="true"]')).toHaveAttribute("aria-label", /, scored \d+/);
+    for (const [i, said] of ["did not play", "came on", "started", "result not read"].entries()) {
       await columns.nth(i).click();
-      said.push((await history.locator(".pd-history-appearance > span").textContent()) ?? "");
+      await expect(columns.nth(i)).toHaveAttribute("aria-pressed", "true");
+      await expect(readout).toContainText(said);
+      await expect(readout).toContainText("v Real Betis");
     }
-    expect(said.sort()).toEqual(["Came on", "Did not play", "Result not read", "Started"]);
+    await page.keyboard.press("ArrowLeft");
+    await expect(columns.nth(2)).toBeFocused();
+    await expect(readout).toContainText("started");
+    await page.keyboard.press("Home");
+    await expect(readout).toContainText("did not play");
+    await page.keyboard.press("End");
+    await expect(columns.last()).toBeFocused();
+    await expect(readout).toContainText("8 times in 10");
     const injuries = page.getByRole("region", { name: "Injuries and suspensions" });
     await expect(injuries).toContainText("Returned by");
     await expect(injuries).toContainText("Still reported");
@@ -172,5 +180,5 @@ test("his page says how often Futbol Fantasy called his start right, and what it
   const calls = page.getByRole("term").filter({ hasText: "FF start calls right" }).locator("..");
   await expect(calls).toHaveAttribute("title", /FF is right when it gave him 50% or more and he started/);
   await expect(calls.getByRole("definition")).toHaveText(/^\d+\/\d+$/);
-  await expect(page.getByText(/FF said 95%/).first()).toBeVisible();
+  await expect(page.getByTestId("game-readout").locator("dl > div").filter({ hasText: "FF's start" })).toContainText("95%");
 });

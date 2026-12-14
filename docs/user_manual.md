@@ -1140,9 +1140,9 @@ The approved local export import added 2025/26 and early 2026/27 to **Saved star
 the daily job's readings and includes both seasons in the sheet and in the chart of his games.
 Old export projections do not become saved forecasts. Games absent from the export still wait for a source reading.
 
-**His games** (14 Dec 2026) stand in one chart, oldest on the left: this season's bars point up and last season's down under the same days, in Sorare's
-score colours (faded when he came on, a dot when he did not play). The latest games and the next ones are opened with their crest and date; a next game is an outline of his xS if he starts, with
-where he lands 8 times in 10 and a short line in the colour of his side's FDR. The smooth line is his form, and each season's average stands beside it; a score Sorare still has under review is drawn but not averaged. Pointing at a game, tapping it or the
+**His games** (14 Dec 2026) stand in one chart, oldest on the left: this season's bars point up and last season's down, each season over the whole width with one place a game, in Sorare's
+score colours (faded when he came on, a dot when he did not play). The latest games and the next ones are opened with their crest and date; a next game is an outline of his xS if he starts, in the
+colour of his side's FDR, with where he lands 8 times in 10. The smooth line is his form, and each season's average stands beside it; a score Sorare still has under review is drawn but not averaged. Pointing at a game, tapping it or the
 arrow keys show it above: the side he faced, competition, appearance, minutes, score and cards, and what Sofix, Sorare and Futbol Fantasy said before lock. The summary counts
 games played and starts, averages known appearance scores, and checks each forecast's mean miss on known starts only. **FF start calls** counts how often Futbol Fantasy called his start right
 (50% or more and he started, under 50% and he did not), and each game shows what FF said.

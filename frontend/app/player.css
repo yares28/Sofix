@@ -88,7 +88,7 @@
 .gc-avg { position: absolute; left: 0; margin: 0; display: grid; font-size: 12px; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .gc-avg b { font-size: 28px; line-height: 32px; color: var(--ink); }
 .gc-avg--up { top: 88px; }
-.gc-avg--down { top: 262px; }
+.gc-avg--down { top: 256px; }
 .gc-avg--down b { color: var(--ink-2); }
 .gc-plot { position: relative; height: var(--h); touch-action: pan-y; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
 .gc-plot > *, .gc-col > * { position: absolute; }
@@ -111,7 +111,6 @@
 .gc-col small, .gc-month { font-size: 11px; line-height: 13px; color: var(--ink-2); white-space: nowrap; }
 .gc-col small { color: var(--ink); }
 .gc-month--mid { transform: translateX(-50%); }
-.gc-fdr { left: calc(50% - 7px); width: 14px; height: 3px; border-radius: 2px; }
 .gc-line { left: 0; top: 0; overflow: visible; }
 .gc-line path { fill: none; stroke: var(--ink); stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: gc-draw 1.3s cubic-bezier(.45, 0, .2, 1) .25s backwards; }
 .gc-line .down path { stroke: var(--ink-2); }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { scoreColour } from "../../lib/cards";
-import { average, chartHeight, layout, nearest, seasonName, splitSeasons, type ChartGame } from "../../lib/gamesChart";
+import { average, chartHeight, layout, nearest, seasonName, splitSeasons, type ChartGame, type Col } from "../../lib/gamesChart";
 import Crest from "./ClubCrest";
 import Hex from "./Hex";
 
@@ -17,6 +17,9 @@ function say(g: ChartGame): string {
   if (g.kind === "next") return `${when(g)}, ${against(g)}: ${num(g.score)} if he starts${range(g) ? `, lands between ${g.low} and ${g.high}, 8 times in 10` : ""}${g.fdr ? `, ${g.fdr.label}` : ""}`;
   return `${when(g)}, ${against(g)}: ${KIND[g.kind]}${g.score !== null ? `, scored ${num(g.score)}` : ""}${g.sofix != null ? `, Sofix ${num(g.sofix)}` : ""}${g.sorare != null ? `, Sorare ${num(g.sorare)}` : ""}`;
 }
+
+/** A bar wide enough to carry its score. */
+const numbered = (c: Col) => c.open || c.bar >= 18;
 
 /** The chosen game: who, when, and what was said and done. */
 function Readout({ g, crest }: { g: ChartGame; crest: string | undefined }) {
@@ -45,10 +48,10 @@ function Readout({ g, crest }: { g: ChartGame; crest: string | undefined }) {
 }
 
 /**
- * His games (owner, 14 Dec 2026): this season's bars up, last season's down under the same days, the latest and next games opened up with their
- * crest, and a smooth line of his form through both. A pointer, a finger or the arrow keys walk through the games; the line above says the one chosen.
+ * His games (owner, 14 Dec 2026): this season's bars up, last season's down, each over the whole width, the latest and next games opened up with their
+ * crest (the next outlined in their FDR colour), and a smooth line of his form through both. A pointer, a finger or the arrow keys walk through the games; the line above says the one chosen.
  */
-export default function GamesChart({ games, crests, now, note, readAt }: { games: ChartGame[]; crests: Record<string, string>; now: string; note: string | null; readAt: string | null }) {
+export default function GamesChart({ games, crests, note, readAt }: { games: ChartGame[]; crests: Record<string, string>; note: string | null; readAt: string | null }) {
   const latest = games.findLastIndex((g) => g.kind !== "next");
   // It opens on the last game he has a score in, not on one he missed.
   const scored = games.findLastIndex((g) => g.kind !== "next" && g.score !== null);
@@ -61,7 +64,7 @@ export default function GamesChart({ games, crests, now, note, readAt }: { games
     watch.observe(plot.current);
     return () => watch.disconnect();
   }, []);
-  const chart = useMemo(() => (width ? layout(games, width, new Date(now)) : null), [games, width, now]);
+  const chart = useMemo(() => (width ? layout(games, width) : null), [games, width]);
   const { year, up, down } = useMemo(() => splitSeasons(games), [games]);
   if (!games.length) return note ? <div className="gc"><p className="gc-note">{note}</p></div> : null;
 
@@ -107,6 +110,7 @@ export default function GamesChart({ games, crests, now, note, readAt }: { games
               const next = one.kind === "next";
               const h = one.score === null ? 0 : Math.max(2, one.score * c.k);
               const colour = scoreColour(one.score);
+              const fill = next ? (one.fdr ? `var(--fdr${one.fdr.band}-strong)` : "var(--ink-3)") : colour.fill; // a game to come wears its difficulty
               const left = (c.w - c.bar) / 2;
               const inside = h >= 16;
               const y = (v: number) => c.base - c.top - v; // from the top of the button, for a bar that stands up
@@ -120,15 +124,14 @@ export default function GamesChart({ games, crests, now, note, readAt }: { games
                     : <>
                         <i
                           className={`gc-bar${c.dir === 1 ? "" : " gc-bar--down"}${one.kind === "on" ? " gc-bar--on" : ""}${next ? " gc-bar--next" : ""}`}
-                          style={{ left, width: c.bar, top: c.dir === 1 ? y(h) : y(0), height: h, "--r": `${Math.min(4, c.bar / 2)}px`, "--c": colour.fill } as CSSProperties}
+                          style={{ left, width: c.bar, top: c.dir === 1 ? y(h) : y(0), height: h, "--r": `${Math.min(4, c.bar / 2)}px`, "--c": fill } as CSSProperties}
                         />
-                        {range(one) ? <i className="gc-range" style={{ left, width: c.bar, top: y(one.high! * c.k), height: (one.high! - one.low!) * c.k, background: colour.fill }} /> : null}
-                        {c.open ? <b className="gc-n" style={{ top: y(inside ? 0 : h) - 16, color: inside && !next && one.kind !== "on" ? colour.ink : undefined }}>{num(one.score)}</b> : null}
+                        {range(one) ? <i className="gc-range" style={{ left, width: c.bar, top: y(one.high! * c.k), height: (one.high! - one.low!) * c.k, background: fill }} /> : null}
+                        {numbered(c) ? <b className="gc-n" style={{ top: c.dir === -1 ? (inside ? 3 : h + 2) : y(inside ? 0 : h) - 16, color: inside && !next && one.kind !== "on" ? colour.ink : undefined }}>{num(one.score)}</b> : null}
                       </>}
                   {c.open ? <>
                     <span className="gc-c" style={{ top: y(0) + 6 }}><Crest src={crests[one.opponent]} name="" size={chart.crest} /></span>
                     <small style={{ top: y(0) + chart.crest + 8 }}>{madrid(one.date, { day: "numeric" })}</small>
-                    {one.fdr ? <i className="gc-fdr" style={{ top: y(0) + chart.band - 8, background: `var(--fdr${one.fdr.band}-strong)` }} /> : null}
                   </> : null}
                 </button>
               );
@@ -138,7 +141,7 @@ export default function GamesChart({ games, crests, now, note, readAt }: { games
               {chart.curves.map((c, i) => <g key={i} className={c.down ? "down" : undefined}><path d={c.d} pathLength={1} className="halo" /><path d={c.d} pathLength={1} /></g>)}
               {chart.end ? <circle cx={chart.end[0]} cy={chart.end[1]} r={5.5} /> : null}
             </svg>
-            {at && !at.open && g.score !== null ? <b className="gc-tag" style={{ left: Math.min(width - 13, Math.max(13, at.x + at.w / 2)), top: at.base - at.dir * g.score * at.k + (at.dir === 1 ? -24 : 5) }}>{num(g.score)}</b> : null}
+            {at && !numbered(at) && g.score !== null ? <b className="gc-tag" style={{ left: Math.min(width - 13, Math.max(13, at.x + at.w / 2)), top: at.base - at.dir * g.score * at.k + (at.dir === 1 ? -24 : 5) }}>{num(g.score)}</b> : null}
           </> : null}
         </div>
         {down.length ? season(seasonName(year - 1), down, "down") : null}
@@ -148,7 +151,7 @@ export default function GamesChart({ games, crests, now, note, readAt }: { games
         {has("on") ? <span><u className="gc-bar gc-bar--on" />came on</span> : null}
         {has("out") ? <span><u className="gc-none" />did not play</span> : null}
         {has("unread") ? <span><u className="gc-none gc-none--unread" />not read</span> : null}
-        {has("next") ? <span><u className="gc-bar gc-bar--next" />xS if he starts</span> : null}
+        {has("next") ? <span><u className="gc-bar gc-bar--next" />xS if he starts, FDR colour</span> : null}
         {games.some(range) ? <span><u className="gc-range" />8 times in 10</span> : null}
         {scored >= 0 ? <span><u className="gc-avg-k" />his form</span> : null}
         {readAt ? <span className="gc-read-at">Last read {madrid(readAt, { day: "numeric", month: "short" })}</span> : null}

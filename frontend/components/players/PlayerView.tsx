@@ -231,7 +231,7 @@ export default function PlayerView({
 
         {verdict}
 
-        <GamesChart games={chart.games} crests={chart.crests} now={now} note={note} readAt={readAt} />
+        <GamesChart games={chart.games} crests={chart.crests} note={note} readAt={readAt} />
 
         {ranked && ranked.groups.length && sheet ? (
           <div className="pd-ranks">

@@ -5,8 +5,8 @@ import type { SavedGame } from "./playerHistory";
 import { decisiveOf } from "./xs";
 
 /**
- * His games as one chart (the player page's hero): this season's bars stand on the line, last season's hang under them on the same days of the
- * year, and the latest and next games are opened up with their crest and date. Pure: page.tsx makes the games, GamesChart.tsx draws the layout.
+ * His games as one chart (the player page's hero): this season's bars stand on their line with the latest and next games opened up (crest, date), last
+ * season's hang from theirs. Each season fills the whole width, one place a game, so a gap is a game he missed. Pure: page.tsx makes the games, GamesChart.tsx draws the layout.
  */
 export type ChartGame = {
   id: string; date: string; competition: string; venue: "H" | "A"; opponent: string;
@@ -116,142 +116,88 @@ export function curve(p: Point[]): string {
 export type Col = { i: number; x: number; w: number; bar: number; base: number; dir: 1 | -1; k: number; open: boolean; top: number; bottom: number };
 export type Chart = {
   height: number; cols: Col[]; lines: number[]; months: { x: number; y: number; text: string; mid?: true }[];
-  curves: { d: string; down: boolean }[]; end: Point | null; today: { x: number; top: number; height: number } | null;
-  /** The room the opened games have under their bars. */
-  crest: number; band: number;
+  curves: { d: string; down: boolean }[]; end: Point | null; today: { x: number; top: number; height: number } | null; crest: number;
 };
 
-/** Below this the two seasons stand in two rows: the season so far, then the latest and next games. */
+/** Below this his season stands in two rows once it is too long to open every game: the games before, then the latest and next. */
 export const NARROW = 820;
-const YEAR = 365 * DAY;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TOP = 16; // room over a bar for its number
+const MONTH = 20; // a line of month names under a row
+const SLOTS = 17; // opened games in one narrow row
+const THIN = 8.6, OPEN = 30; // a closed and an opened game's width on a wide plot, before the row is stretched to its full width
+const sizes = (narrow: boolean) => (narrow ? { k: 0.8, gap: 10, crest: 17, band: 56 } : { k: 1.55, gap: 20, crest: 22, band: 66 });
 
-type Row = { up: number[]; down: number[]; from: number; to: number; x0: number; x1: number; top: number; k: number; band: number; wide: number; next: number; thin: number; open: number; least: number; stretch: number; gap: number };
-
-/** Two rows on a narrow plot, once the games so far are more than one row can open up. */
-const twoRows = (games: ChartGame[], narrow: boolean) => {
-  const { up, down } = splitSeasons(games);
-  return narrow && up.filter((i) => games[i]!.kind !== "next").length > 6 && (down.length > 0 || up.length > 17);
-};
+/** This season's games in rows: how many past games stand in a row of their own, above the opened ones (narrow only). */
+function firstRow(games: ChartGame[], up: number[], narrow: boolean): number {
+  const past = up.filter((i) => games[i]!.kind !== "next").length;
+  if (!narrow || up.length <= SLOTS) return 0;
+  return Math.max(0, past - Math.max(4, Math.min(SLOTS - (up.length - past), past - 8)));
+}
 export function chartHeight(games: ChartGame[], narrow: boolean): number {
-  const both = splitSeasons(games).down.length > 0;
-  if (!narrow) return both ? 412 : 247;
-  return twoRows(games, narrow) ? (both ? 462 : 284) : both ? 256 : 166;
+  const { up, down } = splitSeasons(games);
+  const { k, band } = sizes(narrow), row = 100 * k;
+  return TOP + row + band + (firstRow(games, up, narrow) ? row + MONTH + TOP : 0) + (down.length ? row + MONTH : 0);
 }
 
-export function layout(games: ChartGame[], width: number, now: Date): Chart {
+export function layout(games: ChartGame[], width: number): Chart {
   const narrow = width < NARROW;
-  const { year, up, down } = splitSeasons(games);
-  const times = games.map(at);
-  const T = (i: number) => times[i]!;
-  const past = up.filter((i) => games[i]!.kind !== "next");
-  const form = new Map([up, down].flatMap((s) => { const line = smooth(s.map((i) => (games[i]!.kind === "next" ? null : games[i]!.score))); return s.map((i, q) => [i, line[q]!] as const); }));
-  const chart: Chart = { height: chartHeight(games, narrow), cols: [], lines: [], months: [], curves: [], end: null, today: null, crest: narrow ? Math.min(17, Math.floor(Math.min(30, width / 18)) - 2) : 22, band: narrow ? 66 : 72 };
-  if (!up.length) return chart;
+  const { up, down } = splitSeasons(games);
+  const { k, gap, band, ...size } = sizes(narrow);
+  const x0 = narrow ? 0 : 84;
+  const isNext = (i: number) => games[i]!.kind === "next";
+  const chart: Chart = { height: chartHeight(games, narrow), cols: [], lines: [], months: [], curves: [], end: null, today: null, crest: size.crest };
+  const form = new Map([up, down].flatMap((s) => { const line = smooth(s.map((i) => (isNext(i) ? null : games[i]!.score))); return s.map((i, q) => [i, line[q]!] as const); }));
 
-  // Where one row's games go for a thin width, a number of opened ones and a stretch; `end` is the room it all takes.
-  const place = (r: Row, thin: number, open: number, stretch: number) => {
-    const before = (t: number) => r.down.filter((i) => T(i) + YEAR < t).length * thin; // last season's bars before a day need their room too
-    const rows = r.up.filter((i) => games[i]!.kind !== "next").length;
-    let x = r.x0, today: number | null = null;
-    const out = r.up.map((i, q) => {
-      const next = q >= rows, wide = q >= rows - open;
-      if (q && T(i) - T(r.up[q - 1]!) > 28 * DAY && !wide) x += 14; // a summer, an injury
-      x = Math.max(x, r.x0 + before(T(i)));
-      if (q === rows) { today = x + r.gap / 2; x += r.gap; }
-      const w = (next ? r.next : wide ? r.wide : thin) * (wide ? stretch : 1);
+  /** One row over the whole width: its last `open` games opened up, a break where the games to come begin. */
+  const draw = (ids: number[], base: number, dir: 1 | -1, open: number) => {
+    const split = ids.findIndex(isNext), room = split > 0 ? gap : 0, thin = ids.length - open;
+    // Few games do not swell to fill the row.
+    const stretch = Math.min((width - x0 - room) / (thin * THIN + open * OPEN), open ? 120 / OPEN : 48 / THIN);
+    let x = x0;
+    const cols = ids.map((i, q): Col => {
+      if (q === split && room) {
+        chart.today = { x: x + room / 2, top: base - 100 * k - 2, height: 100 * k + band - 6 };
+        x += room;
+      }
+      const opened = q >= thin, w = (opened ? OPEN : THIN) * stretch;
+      const bar = Math.min(44, opened ? w - (narrow ? 3 : 6) : w * 0.78);
+      const [top, bottom] = dir === 1 ? [base - 100 * k - TOP, base + (open ? band - 4 : MONTH)] : [base, base + 100 * k + MONTH];
       x += w;
-      return { i, x: x - w, w, wide };
+      return { i, x: x - w, w, bar, base, dir, k, open: opened, top, bottom };
     });
-    const last = r.up.at(-1);
-    return { out, today, end: x + r.down.filter((i) => last === undefined || T(i) + YEAR >= T(last)).length * thin };
-  };
-  const fit = (r: Row) => {
-    const fits = (thin: number, open: number, stretch = 1) => place(r, thin, open, stretch).end <= r.x1;
-    for (let thin = r.thin; thin > 2.4; thin -= 0.2) for (let open = r.open; open >= (thin > 6 ? Math.min(r.open, r.least * 2) : r.least); open--) if (fits(thin, open)) {
-      let stretch = open === r.open ? r.stretch : 1;
-      while (stretch > 1 && !fits(thin, open, stretch)) stretch -= 0.05;
-      return { thin, ...place(r, thin, open, Math.max(1, stretch)) };
-    }
-    return null;
-  };
+    chart.cols.push(...cols);
+    chart.lines.push(base);
+    const line = cols.flatMap((c): Point[] => (form.get(c.i) == null ? [] : [[c.x + c.w / 2, base - dir * form.get(c.i)! * k]]));
+    if (line.length) chart.curves.push({ d: curve(line), down: dir === -1 });
+    if (line.length && dir === 1) chart.end = line.at(-1)!;
 
-  const draw = (r: Row) => {
-    const { thin, out, today } = fit(r) ?? { thin: 2.4, ...place({ ...r, wide: 14, next: 14 }, 2.4, r.least, 1) };
-    const base = r.top + 100 * r.k, under = base + r.band;
-    // days to x: this row's own games, the rest of the calendar spread over the room left
-    const pins: Point[] = out.map((c) => [T(c.i), c.x + c.w / 2]);
-    if (!pins.length || pins[0]![0] > r.from) pins.unshift([r.from, r.x0]);
-    if (pins.at(-1)![0] < r.to) pins.push([r.to, r.x1 - 3]);
-    const xOf = (t: number) => {
-      const q = Math.max(1, pins.findIndex((p, n) => n > 0 && p[0] >= t)), a = pins[q - 1]!, b = pins[q] ?? a;
-      return a[1] + ((t - a[0]) / (b[0] - a[0] || 1)) * (b[1] - a[1]);
-    };
-    for (const c of out) chart.cols.push({ i: c.i, x: c.x, w: c.w, bar: c.wide ? c.w - (narrow ? 3 : 6) : c.w - Math.min(1.8, c.w * 0.25), base, dir: 1, k: r.k, open: c.wide, top: r.top - TOP, bottom: under - 2 });
-    const xs = r.down.map((i) => xOf(T(i) + YEAR) - thin / 2);
-    xs.forEach((x, q) => { xs[q] = Math.max(x, q ? xs[q - 1]! + thin : r.x0); });
-    for (let q = xs.length - 1; q >= 0; q--) xs[q] = Math.min(xs[q]!, (q === xs.length - 1 ? r.x1 : xs[q + 1]!) - thin);
-    r.down.forEach((i, q) => chart.cols.push({ i, x: xs[q]!, w: thin, bar: thin - Math.min(1.8, thin * 0.25), base: under, dir: -1, k: r.k, open: false, top: under, bottom: under + 100 * r.k + 12 }));
-
-    chart.lines.push(base, ...(down.length ? [under] : []));
-    if (today !== null) chart.today = { x: today, top: r.top - 2, height: (down.length ? under + 100 * r.k : under) - r.top + 4 };
-    const line = (ids: { i: number; x: number }[], y: (v: number) => number) => ids.flatMap(({ i, x }): Point[] => (form.get(i) == null ? [] : [[x, y(form.get(i)!)]]));
-    const now1 = line(out.map((c) => ({ i: c.i, x: c.x + c.w / 2 })), (v) => base - v * r.k);
-    const then = line(r.down.map((i, q) => ({ i, x: xs[q]! + thin / 2 })), (v) => under + v * r.k);
-    if (now1.length) { chart.curves.push({ d: curve(now1), down: false }); chart.end = now1.at(-1)!; }
-    if (then.length) chart.curves.push({ d: curve(then), down: true });
-
-    // Months: along the calendar beside the thin games, under the date of the opened ones.
-    const wide = out.filter((c) => c.wide);
-    const left = wide[0]?.x ?? Infinity, right = out.length ? out.at(-1)!.x + out.at(-1)!.w : r.x0;
-    const y = base + r.band / 2 - 8;
-    let px = -99;
-    const d = new Date(r.from);
-    for (let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); m < r.to; m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) {
-      const past1 = wide.length > 0 && m >= T(wide[0]!.i);
-      const x = m <= r.from ? r.x0 : past1 ? Math.max(xOf(m), right + 6) : xOf(m);
-      const end = xOf(Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1));
-      if (x < px + 26 || x > r.x1 - 22 || (x + 24 > left && x < right) || (past1 && (end < right + 34 || m + 31 * DAY < T(out.at(-1)!.i)))) continue;
-      chart.months.push({ x, y, text: MONTHS[new Date(m).getUTCMonth()]! });
-      px = x;
-    }
+    // Each month at its first game: beside the line for closed games, under the date of opened ones.
+    chart.crest = open ? Math.min(size.crest, Math.floor(OPEN * stretch) - 2) : chart.crest;
     let said = -1, put: Chart["months"][number] | null = null;
-    for (const c of wide) {
-      const m = new Date(T(c.i)).getUTCMonth();
+    for (const c of cols) {
+      const m = new Date(games[c.i]!.date).getUTCMonth();
       if (m === said) continue;
+      const before = said;
       said = m;
-      const x = c.x + c.w / 2;
-      if (put && x - put.x < 26) chart.months.splice(chart.months.indexOf(put), 1);
-      chart.months.push((put = { x, y: base + chart.crest + 21, text: MONTHS[m]!, mid: true }));
+      const month = c.open ? { x: c.x + c.w / 2, y: base + chart.crest + 21, mid: true as const } : { x: c.x, y: dir === 1 ? base + 6 : base + 100 * k + 6 };
+      if (month.x > width - 22 && !c.open) continue;
+      // Two that would touch: the later one stays, unless the earlier is the row's first.
+      if (put && put.y === month.y && month.x - put.x < 26) { if (before === -1) continue; chart.months.pop(); }
+      chart.months.push((put = { ...month, text: MONTHS[m]! }));
     }
   };
 
-  const first = Math.min(T(up[0]!), down.length ? T(down[0]!) + YEAR : Infinity);
-  // The calendar runs to the last game either season has, and to the end of May while his season is on.
-  const last = Math.max(T(up.at(-1)!), down.length ? T(down.at(-1)!) + YEAR : 0, seasonOf(now.getTime()) === year ? Date.UTC(year + 1, 5, 1) : 0) + DAY;
-  if (!narrow) {
-    draw({ up, down, from: first, to: last, x0: 84, x1: width, top: TOP, k: 1.55, band: 72, wide: 28, next: 34, thin: 8.6, open: past.length, least: 4, stretch: 1.7, gap: 20 });
-    return chart;
-  }
-  const slot = Math.min(30, width / 18);
-  const row = { x0: 0, x1: width, k: 0.8, gap: 10, wide: slot, next: slot };
-  if (!twoRows(games, narrow)) {
-    draw({ ...row, up, down, from: first, to: last, top: TOP, band: 66, thin: 8.6, open: past.length, least: past.length, stretch: 1.7 });
-    return chart;
-  }
-  // The lower row opens the latest games, as many as leave last season's rest of the year its room (four at least).
-  const coming = up.slice(past.length);
-  let lower: Row | null = null;
-  for (let n = Math.min(14, past.length - 1); n >= 4 && !lower; n--) {
-    const cut = T(past[past.length - n]!) - DAY;
-    const one: Row = { ...row, up: [...past.slice(-n), ...coming], down: down.filter((i) => T(i) + YEAR >= cut), from: cut, to: last, top: down.length ? 224 : 134, band: 66, thin: n > 4 ? 6.2 : 8.6, open: n, least: n, stretch: 1.7 };
-    const got = fit(one);
-    if ((got && got.thin > 5.5) || n === 4) lower = one;
-  }
-  const cut = lower!.from;
-  draw({ ...row, up: past.filter((i) => T(i) < cut), down: down.filter((i) => T(i) + YEAR < cut), from: first, to: cut, top: TOP, band: 22, thin: 14, open: 0, least: 0, stretch: 1, gap: 0 });
-  draw(lower!);
+  if (!up.length) return chart;
+  const next = up.filter(isNext).length;
+  const above = firstRow(games, up, narrow);
+  let base = TOP + 100 * k;
+  if (above) { draw(up.slice(0, above), base, 1, 0); base += MONTH + TOP + 100 * k; }
+  // Narrow, every game left is opened; wide, as many as the width takes, the latest four at least.
+  const past = up.length - above - next;
+  const fits = Math.floor((width - x0 - (next ? gap : 0) - next * OPEN - past * THIN) / (OPEN - THIN));
+  draw(up.slice(above), base, 1, next + (narrow ? past : Math.min(past, Math.max(4, fits))));
+  if (down.length) draw(down, base + band, -1, 0);
   return chart;
 }
 

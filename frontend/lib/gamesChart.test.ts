@@ -87,7 +87,7 @@ describe("where each game stands", () => {
   ];
   it.each(shapes.flatMap(([name, games]) => [296, 326, 358, 600, 819, 820, 1104, 1500].map((w) => [name, w, games] as const)))("%s fits %i px, every game in order and none over another", (_, width, games) => {
     const { up, down } = splitSeasons(games);
-    const chart = layout(games, width, NOW);
+    const chart = layout(games, width);
     expect(chart.cols.map((c) => c.i).sort((a, b) => a - b)).toEqual(games.map((_, i) => i));
     expect(up.length + down.length).toBe(games.length);
     for (const c of chart.cols) {
@@ -103,16 +103,24 @@ describe("where each game stands", () => {
     const texts = [...chart.months].sort((a, b) => a.y - b.y || a.x - b.x);
     texts.slice(1).forEach((t, q) => { if (t.y === texts[q]!.y) expect(t.x - texts[q]!.x).toBeGreaterThanOrEqual(22); });
   });
-  it("puts last season's game under this season's of the same days", () => {
-    const games = [...run(60, "2026-05-30T19:00:00Z"), ...run(20, "2026-12-13T19:00:00Z")];
-    const chart = layout(games, 1200, NOW);
-    const centre = (i: number) => { const c = chart.cols.find((one) => one.i === i)!; return c.x + c.w / 2; };
-    const under = games.findIndex((g) => Math.abs(Date.parse(g.date) + 365 * DAY - Date.parse(games[65]!.date)) <= 3 * DAY);
-    expect(Math.abs(centre(under) - centre(65))).toBeLessThan(18);
+  it.each([296, 358, 819, 820, 1104])("gives each season the whole %i px, last season's games evenly spaced with a place for one he missed", (width) => {
+    const missed = run(60, "2026-05-30T19:00:00Z").map((g, i) => (i === 30 ? { ...g, kind: "out" as const, score: null } : g));
+    const games = [...missed, ...run(30, "2026-12-13T19:00:00Z"), ...run(8, "2027-01-25T19:00:00Z", { kind: "next" })];
+    const { cols } = layout(games, width);
+    for (const base of new Set(cols.map((c) => c.base))) expect(Math.max(...cols.filter((c) => c.base === base).map((c) => c.x + c.w))).toBeCloseTo(width);
+    const down = cols.filter((c) => c.dir === -1).sort((a, b) => a.i - b.i);
+    expect(down).toHaveLength(60);
+    down.slice(1).forEach((c, q) => expect(c.x - down[q]!.x).toBeCloseTo(down[0]!.w));
+  });
+  it("opens the next games and the latest before them", () => {
+    const { cols } = layout([...run(30, "2026-12-13T19:00:00Z"), ...run(8, "2027-01-25T19:00:00Z", { kind: "next" })], 1104);
+    const open = cols.filter((c) => c.open).map((c) => c.i);
+    expect(open).toEqual(Array.from({ length: open.length }, (_, q) => 38 - open.length + q));
+    expect(open.length).toBeGreaterThanOrEqual(12);
   });
   it("finds the game under a finger in the half it is in", () => {
     const games = [...run(40, "2026-05-30T19:00:00Z"), ...run(20, "2026-12-13T19:00:00Z")];
-    const chart = layout(games, 1200, NOW);
+    const chart = layout(games, 1200);
     const last = chart.cols.find((c) => c.i === 59)!;
     expect(nearest(chart.cols, last.x + last.w / 2 + 2, last.top + 20)).toBe(59);
     expect(nearest(chart.cols, last.x, last.bottom + 60)).toBeLessThan(40);

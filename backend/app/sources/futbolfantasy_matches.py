@@ -734,6 +734,9 @@ def _absences(root: Node, role: str) -> tuple[Absence, ...]:
             continue
         slug = _slug_of(name_link.get("href"), "jugadores")
         if "sancionado" in item.classes:
+            # The "Apercibidos" box (on 4 yellows, one from a ban) uses the same markup: they still play.
+            if any("apercibidos" in ancestor.classes for ancestor in item.ancestors()):
+                continue
             reason = _find(item, cls="sancion")
             out.append(
                 Absence("suspended", name_link.text(), slug, reason.text() if reason is not None else None, None, None)

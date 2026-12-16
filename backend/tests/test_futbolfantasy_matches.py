@@ -164,6 +164,11 @@ def test_a_ban_is_a_suspension_with_its_reason_and_belongs_to_its_own_team(match
     assert len(match.home.absences) == 3 and len(match.away.absences) == 5
 
 
+def test_a_player_one_yellow_from_a_ban_is_not_suspended(match: ffm.Match) -> None:
+    # The "Apercibidos" box (on 4 yellows) marks its players `elemento sancionado` like the real bans (Getafe - Levante, 16 Dec 2026).
+    assert "Aissa Mandi" not in [a.name for a in match.away.absences]
+
+
 def test_the_coach_gauges_are_read_as_levels_and_a_share(match: ffm.Match) -> None:
     assert match.home.coach == "Pellegrino Matarazzo" and match.away.coach == "Antonio Hidalgo"
     assert match.home.rotations == ffm.Level(1, "Sin rotaciones")

@@ -339,6 +339,8 @@ minutes), the coach's changes game by game, the usual eleven with each player's 
 kept games come from the timelines job's `team_dynamics:<CODE>` block; until it is published the page says so. Other leagues keep
 the fixture page above.
 
+**Best five** (16 Dec 2026, LaLiga): at the bottom, the club's best Sorare five (goalkeeper, defender, midfielder, forward, extra) for each coming game Sofix has an xS for (the `xs_ahead` block, LaLiga and Europe, following the LaLiga/Europe/Both switch), picked on Sofix's xS if he starts alone, so the start chance never changes the five. Each card wears his chance to start beside it (Futbol Fantasy, else Sorare, else Sofix), or a dash where no one has published one for that game yet; under it the two next best for the slot.
+
 **Who its goals come from** (10 Dec 2026, LaLiga): the three players most often part of a goal (scored, set up or on the pitch), then every LaLiga goal of the season by game, each player a row; scroll sideways for older goals.
 
 ## 7. Play — Sorare planner

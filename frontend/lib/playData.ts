@@ -78,6 +78,18 @@ export async function loadLeagueMarket(code: "PL" | "BL1" | "FL1" | "CL" | "EL" 
   }
 }
 
+/** The market alone (LaLiga players' numbers for their next games), without the plans: empty while Sorare has never been synced. */
+export async function loadSorareMarket(): Promise<MarketPlayer[]> {
+  try {
+    if (!published()) return (await readSorare(true))?.market ?? [];
+    const at = await sorareWrittenAt();
+    return at ? (((await sorarePart(-1, at)) as MarketPlayer[] | null) ?? []) : [];
+  } catch (error) {
+    console.error(`[sorare] market could not be read: ${error instanceof Error ? error.message : "unknown"}`);
+    return [];
+  }
+}
+
 /** Null while Sorare has never been synced (no key yet, or the first run hasn't happened). */
 export async function loadSorare(options: { market?: boolean } = {}): Promise<Sorare | null> {
   try {

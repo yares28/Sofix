@@ -1270,11 +1270,11 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-12",
-        "note": "marketForWeek carries the price's est flag with eur; week identity unchanged",
+        "date": "2026-12-16",
+        "note": "playData.ts re-read 16 Dec: only addition is loadSorareMarket (Sorare block market part for the Team page's start chances); week selection and identity code unchanged",
         "files": {
           "frontend/lib/playerForecasts.ts": "1928d4e2b9cf7ad8afc6cb3d99e054c7067a150301699a77552fc3f0a4dfdee7",
-          "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
+          "frontend/lib/playData.ts": "aaf494b71b08668eec7d302fad8274bb851f736bcbd0aec7255196b9cea9a8d0",
           "frontend/lib/frozenPlan.ts": "7f2aecd4c0b2840612d9a160ebb2d5f2a8ca4311cd92d27733b24d71121bdbc2",
           "frontend/lib/playerForecasts.test.ts": "f54ad0aeb5f3ddb87caea2f8a91456341156fb4f5dc07be75536f65eee67a38e"
         }
@@ -1444,13 +1444,13 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-14",
-        "note": "price_watch_state joins R2_ONLY (written by the clock, clock/src/prices.js); read and write paths unchanged",
+        "date": "2026-12-16",
+        "note": "playData.ts re-read 16 Dec: loadSorareMarket reads the market part through the existing sorareWrittenAt/sorarePart R2 path (readSorare locally); no new Neon read, no publication change",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
           "backend/app/services/r2.py": "48107dd2fa51523c6634b9198e71ad78b463ca8c3ebbb9d9cb05e532f499eabd",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
-          "frontend/lib/playData.ts": "4ae338d2fb2f1afb2489b150aa419a89ad2c8c79ff8add9974d66ad16161eaaf",
+          "frontend/lib/playData.ts": "aaf494b71b08668eec7d302fad8274bb851f736bcbd0aec7255196b9cea9a8d0",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
           "backend/tests/test_publish.py": "5f85c01621794988aa5262a31d69678e15b738a038b4ac3fbd1b0600c6942dad",
           "frontend/lib/r2.test.ts": "22c4e3ceec84a69c1df22c0014f1197d9281620da3df3d08f8fd861d32cf99f4"

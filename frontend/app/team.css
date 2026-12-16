@@ -651,3 +651,56 @@
   .tg-podium strong { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-podium li, .tg-g, .tg-a { animation: none; } }
+
+/* best five (TeamBest): each game ahead's five by Sofix's xS if he starts, the start % beside each card */
+.tp-five { display: grid; gap: 22px; }
+.tp-five-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.tp-five-total { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.tp-five-total span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tp-five-games { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 3px; margin: -3px; }
+.tp-five-games::-webkit-scrollbar { display: none; }
+.tp-five-games button { scroll-snap-align: start; flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border: 0; border-radius: 999px; background: var(--hover); color: var(--ink); font: inherit; cursor: pointer; transition: background-color .2s, color .2s, transform .15s; }
+.tp-five-games button:active { transform: scale(.98); }
+.tp-five-games button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tp-five-games button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.tp-five-when { display: grid; text-align: left; line-height: 1.2; }
+.tp-five-when b { font-size: 13px; white-space: nowrap; }
+.tp-five-when span { font-size: 11px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 5px; }
+.tp-five-games button[aria-pressed="true"] .tp-five-when span { color: #a1a1a6; }
+.tp-five-games .tp-eu-dot { width: 7px; height: 7px; }
+.tp-five-five { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+.tp-five-five > li { display: grid; gap: 10px; align-content: start; min-width: 0; animation: tp-lift .45s cubic-bezier(.16, 1, .3, 1) var(--d, 0ms) both; }
+.tp-five-slot { font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+.tp-five-pick { display: grid; gap: 6px; justify-items: start; color: inherit; text-decoration: none; min-width: 0; }
+.tp-five-pick:focus-visible, .tp-five-alt:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+.tp-five-card { position: relative; width: 100%; max-width: 132px; margin-bottom: 4px; }
+.tp-five-card .tp-card { width: 100%; border-radius: 12px; transition: transform .25s cubic-bezier(.16, 1, .3, 1), box-shadow .25s; }
+.tp-five-card .tp-card-none { aspect-ratio: 5 / 7.2; font-size: 20px; font-weight: 800; }
+.tp-five-p { display: inline-flex; align-items: baseline; gap: 3px; border-radius: 999px; padding: 3px 9px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; background: #1c1c1e; color: #fff; white-space: nowrap; }
+.tp-five-p small { font-size: 11px; font-weight: 700; opacity: .7; }
+.tp-five-p-hi { background: #46c05a; color: #0c2f16; }
+.tp-five-p-lo { background: #ef8a3c; color: #1c1c1e; }
+.tp-five-p-none { background: var(--hover); color: var(--ink-2); }
+.tp-five-card .tp-five-p { position: absolute; top: -9px; right: -9px; box-shadow: 0 0 0 3px var(--surface); }
+.tp-five-xs { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tp-five-name { font-size: 13px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-five-alts { list-style: none; margin: 2px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.tp-five-alt { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 2px; align-items: center; color: inherit; text-decoration: none; }
+.tp-five-alt .tp-card { width: 30px; grid-row: 1 / 3; }
+.tp-five-alt-name { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-five-alt b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.tp-five-alt .tp-five-p { grid-column: 2 / 4; justify-self: start; font-size: 11px; padding: 1px 7px; }
+@media (hover: hover) {
+  .tp-five-pick:hover .tp-card { transform: translateY(-4px); box-shadow: 0 14px 26px rgba(0,0,0,.2); }
+  .tp-five-games button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ink) 9%, var(--hover)); }
+  .tp-five-alt:hover .tp-five-alt-name { text-decoration: underline; }
+}
+@container tp (max-width: 720px) {
+  .tp-five { gap: 18px; }
+  .tp-five-five { grid-template-columns: 1fr; gap: 20px; }
+  .tp-five-five > li + li { padding-top: 18px; border-top: 1px solid var(--line); }
+  .tp-five-pick { grid-template-columns: 84px auto minmax(0, 1fr); align-items: center; column-gap: 14px; justify-items: stretch; }
+  .tp-five-card { max-width: 84px; margin: 9px 0 0; }
+  .tp-five-name { font-size: 15px; }
+  .tp-five-alts { grid-template-columns: 1fr 1fr; column-gap: 14px; border-top: 0; padding-top: 0; }
+}

@@ -13,6 +13,17 @@ import TeamBoard from "../../../components/team/TeamBoard";
 import { EUROPE_GRID } from "../../../lib/teamDynamics";
 import { loadTeamDynamics } from "../../../lib/teamDynamicsData";
 import { teamView } from "../../../lib/teamPage";
+import { loadXsAhead } from "../../../lib/xsAhead";
+import { loadSorareMarket } from "../../../lib/playData";
+import { bestFives, startsOf, type BestFixture } from "../../../lib/teamBest";
+import type { TeamDynamics } from "../../../lib/teamDynamics";
+
+/** Everyone in the club's kept squads, with his Sorare positions (the squad's one position when Sorare's are not on file). */
+const squadOf = (d: TeamDynamics) => {
+  const seen = new Map<string, string[]>();
+  for (const comp of Object.values(d.page.comps)) for (const p of comp?.squad ?? []) if (!seen.has(p.slug)) seen.set(p.slug, d.page.people[p.slug]?.pos ?? [p.pos]);
+  return [...seen].map(([slug, pos]) => ({ slug, pos }));
+};
 
 type Params = Promise<{ code: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -31,7 +42,10 @@ export default async function TeamPage({ params, searchParams }: { params: Param
   // A LaLiga club gets its full page: the kept games' block is read beside the grid, its European cup's grid once the block names it.
   const dynamics = league === "PD" && valid ? loadTeamDynamics(code.toUpperCase()) : Promise.resolve(null);
   const europe = dynamics.then((d) => (d?.page.europe && EUROPE_GRID[d.page.europe] ? loadGrid(EUROPE_GRID[d.page.europe]) : null));
-  const [{ grid, meta, error }, system, dyn, cup] = await Promise.all([loadGrid(league), loadSystem(), dynamics, europe]);
+  // The best five reads Sofix's xS ahead for the squad (LaLiga's block) and Sorare's start chances, beside the rest.
+  const ahead = dynamics.then((d) => (d ? loadXsAhead(squadOf(d).map((p) => p.slug), ["LL"]) : null));
+  const market = league === "PD" && valid ? loadSorareMarket() : Promise.resolve([]);
+  const [{ grid, meta, error }, system, dyn, cup, xsAhead, marketPlayers] = await Promise.all([loadGrid(league), loadSystem(), dynamics, europe, ahead, market]);
 
   if (!grid) {
     return (
@@ -53,6 +67,15 @@ export default async function TeamPage({ params, searchParams }: { params: Param
     const cupGrid = cup?.grid ?? null;
     const view = teamView(grid, cupGrid, cupGrid ? leagueName(cupGrid) : null, team.code);
     if (view) {
+      const squad = dyn ? squadOf(dyn) : [];
+      const soon = Date.now() - 2 * 3_600_000;
+      const fixtures: BestFixture[] = [
+        ...view.league.season.map((f) => ({ ...f, europe: false })),
+        ...(view.europe?.season ?? []).map((f) => ({ ...f, europe: true })),
+      ]
+        .filter((f) => !f.played && Date.parse(f.kickoff) > soon)
+        .map(({ kickoff, venue, opp, bucket, europe }) => ({ kickoff, venue, opp, bucket, europe }));
+      const best = xsAhead ? bestFives(fixtures, squad, xsAhead, startsOf(marketPlayers, new Set(squad.map((p) => p.slug)))) : [];
       return (
         <>
           <SiteNav meta={meta} system={system} />
@@ -61,7 +84,7 @@ export default async function TeamPage({ params, searchParams }: { params: Param
               ← All fixtures
             </Link>
             {boardNote(meta) && <p className="footnote" role="note">{boardNote(meta)}</p>}
-            <TeamBoard view={view} dyn={dyn} />
+            <TeamBoard view={view} dyn={dyn} best={best} />
           </main>
         </>
       );

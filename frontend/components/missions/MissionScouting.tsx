@@ -10,6 +10,7 @@ import type { MissionPool, MissionPlayer } from "../../lib/missionsPool";
 import { SOURCE_SHORT } from "../../lib/play";
 import SorareImage from "../play/SorareImage";
 import { lastGames, perGame, recentMean, relatedStats, roleHits } from "../../lib/missionColumns";
+import { versus, fixture } from "../../lib/venue";
 
 const percent = missionChance;
 const share = (n: number | undefined) => (n === undefined ? "–" : `${Math.round(n * 100)}%`);
@@ -84,7 +85,7 @@ export default function MissionScouting({ one, plans, players, pool, now, rarity
           <div className="mx-line">
             <div className="who"><Link className="mx-art" href={`/players/${r.p.player}`} aria-label={`Open ${r.p.name} profile`}><CardArt src={r.p.pic} name={r.p.name} /></Link>
               <div><b>{r.p.name}{r.own ? <span className="mx-mark you" role="img" aria-label="Your pick" title="Your pick"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="5" /><path d="M3 22a9 9 0 0 1 18 0Z" /></svg></span> : null}{suggested ? <span className="mx-mark sfx" role="img" aria-label="Sofix's pick" title="Sofix's pick" /> : null}{r.locked ? <span className="mx-tag">Locked</span> : null}{r.allowed === false ? <span className="mx-tag">Not eligible</span> : null}</b></div></div>
-            <div className="game" role="img" aria-label={`${r.game.venue === "A" ? "at" : "v"} ${r.game.opponent}, ${kickoff(r.game.kickoff)}`} title={`${r.game.venue === "A" ? "at" : "v"} ${r.game.opponent} · ${kickoff(r.game.kickoff)}`}>{r.game.opponentCrest ? <SorareImage src={r.game.opponentCrest} width={24} height={24} /> : <span className="mx-shield">{r.game.opponent.slice(0, 3).toUpperCase()}</span>}</div>
+            <div className="game" role="img" aria-label={`${versus(r.game.venue !== "A", r.game.opponent)}, ${kickoff(r.game.kickoff)}`} title={`${versus(r.game.venue !== "A", r.game.opponent)} · ${kickoff(r.game.kickoff)}`}>{r.game.opponentCrest ? <SorareImage src={r.game.opponentCrest} width={24} height={24} /> : <span className="mx-shield">{r.game.opponent.slice(0, 3).toUpperCase()}</span>}</div>
             <div className="start"><b>{share(start)}</b>{start !== undefined ? <><i className="mx-meter"><i style={{ width: `${Math.round(100 * start)}%` }} /></i><span className="sub">on {share(r.game.pOn ?? r.p.pOn)}</span></> : <span className="sub">not known</span>}</div>
             <div className="l10"><Dots games={r.games} /><span><b>{r.games.length ? `${r.games.filter((g) => g.hit).length}/${r.games.length}` : "–"}</b></span></div>
             <div className="c a1" data-l="Started"><span className="visually-hidden">Started </span>{roleHits(r.games, true)}</div>
@@ -98,7 +99,7 @@ export default function MissionScouting({ one, plans, players, pool, now, rarity
             </div>
           </div>
           {isOpen ? <div className="mx-more" id={`mx-more-${i}`}>
-            <p className="sub">{r.game.team ?? "Playing side not supplied"} {r.game.venue === "H" ? "v" : "at"} {r.game.opponent} · {r.game.competition} · {r.status} · {copies(r)}
+            <p className="sub">{fixture(r.game.team ?? "Playing side not supplied", r.game.opponent, r.game.venue === "H")} · {r.game.competition} · {r.status} · {copies(r)}
               {r.game.availabilityKnown !== false ? <> · {r.game.ffMatch && r.game.startSource === "futbolfantasy" ? <a href={r.game.ffMatch.url} target="_blank" rel="noreferrer">Start: {percent(startOf(r))} · FF</a> : `Start: ${percent(startOf(r))} · ${SOURCE_SHORT[r.game.startSource ?? r.p.startSource ?? "sofix"]}`}</> : null}
               {r.game.ffStatus?.kind ? ` · ${r.game.ffStatus.kind}${r.game.ffStatus.note ? ` · ${r.game.ffStatus.note}` : ""}` : null}</p>
             <MissionFormEvidence form={form} rule={one.rule} target={r.target} all />

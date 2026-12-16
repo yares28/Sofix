@@ -28,6 +28,7 @@ import { cashLabel, essenceLabel } from "../../lib/play";
 import DetailTip from "../ui/DetailTip";
 import XsSwap from "../XsSwap";
 import { xsNumbers } from "../../lib/xs";
+import { fixture } from "../../lib/venue";
 
 const PAGE_SIZE = 12;
 
@@ -335,7 +336,7 @@ function Next({ next }: { next: NextGame | undefined }) {
     <span className="s5-next">
       {used === "futbolfantasy" && next.game.ffMatch ? <a className="s5-card-start" aria-label={`Start chance ${chance === undefined ? "unknown" : `${chance}%`}`} href={next.game.ffMatch.url} target="_blank" rel="noreferrer" title={`${description} · Futbol Fantasy`}>{chance === undefined ? "—" : `${chance}%`}</a> : <DetailTip className="s5-card-start" label={`Start chance ${chance === undefined ? "unknown" : `${chance}%`}`} content={<><b>{description}</b>{list.map(one => <p key={one.source}>{SOURCE_NAME[one.source]} <b>{one.percent}%</b>{one.source === used ? " · used" : ""}</p>)}</>}>{chance === undefined ? "—" : `${chance}%`}</DetailTip>}
       <span className="s5-card-evidence">
-        <DetailTip className="s5-card-fixture" label={description} content={<><b>{next.game.team ?? "Team TBC"} {next.game.venue === "H" ? "v" : "at"} {next.game.opponent}</b><p>{description}</p>{next.forecast ? null : <p>Individual fixture forecast unavailable. A double’s best-game score is kept separate.</p>}</>}>
+        <DetailTip className="s5-card-fixture" label={description} content={<><b>{fixture(next.game.team ?? "Team TBC", next.game.opponent, next.game.venue === "H")}</b><p>{description}</p>{next.forecast ? null : <p>Individual fixture forecast unavailable. A double’s best-game score is kept separate.</p>}</>}>
           {[{ name: next.game.team ?? "Team TBC", crest: next.game.teamCrest }, { name: next.game.opponent, crest: next.game.opponentCrest }].map((team, i) => team.crest
             // eslint-disable-next-line @next/next/no-img-element -- Hot-linked source crests, personal use.
             ? <img key={i} src={team.crest} alt="" width={22} height={22} loading="lazy" /> : <span key={i} aria-hidden="true">{team.name.slice(0, 2)}</span>)}

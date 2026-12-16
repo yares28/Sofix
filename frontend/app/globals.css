@@ -183,7 +183,6 @@ h1 { margin: 0; font-size: clamp(28px, 3.2vw, 38px); font-weight: 700; letter-sp
   height: 44px; min-width: 0; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
 }
 .run-tile .opp { font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
-.run-tile .venue { font-size: var(--text-2xs); font-weight: 500; }
 .run-tile.muted { background: var(--hover); color: var(--ink-2); }
 .run-tile.blank { box-shadow: inset 0 0 0 1px var(--line); background: repeating-linear-gradient(135deg, transparent 0 6px, var(--hover) 6px 7px); }
 
@@ -456,7 +455,6 @@ button.fixture-middle:focus-visible { outline: 2px solid var(--accent); outline-
 .match-team:hover .match-team-name { text-decoration: underline; text-underline-offset: 3px; }
 .match-team:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .match-team-name { max-width: 100%; font-size: var(--text-base); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.match-venue { color: var(--ink-2); font-size: var(--text-2xs); font-weight: 500; }
 .match-score { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .prob { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
 .prob-seg.home { background: var(--fdr1-strong); }
@@ -507,7 +505,6 @@ button.fixture-middle:focus-visible { outline: 2px solid var(--accent); outline-
 .toolbar-nav { display: flex; align-items: center; }
 .toolbar-controls { position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; }
 .toolbar-controls .legend { margin-left: auto; }
-.venue-short { display: none; }
 .search {
   display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; width: 190px;
   background: var(--track); border-radius: 10px; color: var(--ink-2);
@@ -671,7 +668,6 @@ thead th .tbc-mark { font-weight: 600; }
 }
 .season-tile .season-md { font-size: var(--text-2xs); font-weight: 600; }
 .season-tile .season-opp { font-size: var(--text-sm); font-weight: 700; }
-.season-tile .season-opp small { margin-left: 2px; font-size: var(--text-2xs); font-weight: 600; }
 .season-tile .season-sub { font-size: var(--text-2xs); font-weight: 500; }
 .season-tile.f1 .season-sub, .season-tile.f1 .season-md { color: var(--fdr1-sub); }
 .season-tile.f2 .season-sub, .season-tile.f2 .season-md { color: var(--fdr2-sub); }
@@ -890,8 +886,6 @@ thead th .tbc-mark { font-weight: 600; }
   tr.pinned .team-col::before { left: 5px; }
   .cell { min-width: 52px; height: 44px; }
   .cell .opp { font-size: 12px; }
-  .venue-long { display: none; }
-  .venue-short { display: inline; }
   thead th .tbc-mark { display: block; margin-top: 1px; } /* own line, so it doesn't widen the column */
   thead th .tbc-dot { display: none; }
   th.avg-col, td.avg-col { padding-right: 16px; width: 96px; }

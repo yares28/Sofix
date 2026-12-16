@@ -2,6 +2,7 @@ import Image from "next/image";
 import { SHOCK } from "../lib/grid";
 import type { Bucket } from "../lib/grid";
 import type { GridCell } from "../lib/types";
+import { versus } from "../lib/venue";
 
 interface Props {
   cells: GridCell[];
@@ -54,7 +55,7 @@ function Tile({ cell, bucket, compact, dataKey, label, row, column, showTbc, cre
             {Math.round(review.outcome_chance * 100)}
           </span>
         )}
-        <span className="opp">{opponentCode}</span>
+        <span className="opp">{versus(cell.venue === "H", opponentCode)}</span>
         <span className={`score ${outcome}`}>
           {goals_for}–{goals_against}
         </span>
@@ -64,7 +65,7 @@ function Tile({ cell, bucket, compact, dataKey, label, row, column, showTbc, cre
   if (cell.status === "postponed") {
     return (
       <button {...common} className={`cell muted ${size}`}>
-        <span className="opp">{opponentCode}</span>
+        <span className="opp">{versus(cell.venue === "H", opponentCode)}</span>
         <span className="venue">Postponed</span>
       </button>
     );
@@ -74,21 +75,13 @@ function Tile({ cell, bucket, compact, dataKey, label, row, column, showTbc, cre
       {crest && !compact ? (
         <Image className="cell-crest" src={crest} alt="" width={16} height={16} unoptimized loading="lazy" referrerPolicy="no-referrer" />
       ) : null}
-      <span className="opp">{opponentCode}</span>
+      <span className="opp">{versus(cell.venue === "H", opponentCode)}</span>
       <span className={`venue${!bucket && emptyText && cell.status !== "live" ? " cell-note" : ""}`}>
         {cell.status === "live" ? (
           "Live"
         ) : !bucket && emptyText ? (
           emptyText
-        ) : compact ? (
-          cell.venue
-        ) : (
-          <>
-            {/* Narrow screens show H / A (CSS picks one). */}
-            <span className="venue-long">{cell.venue === "H" ? "Home" : "Away"}</span>
-            <span className="venue-short">{cell.venue}</span>
-          </>
-        )}
+        ) : null}
         {showTbc && !cell.date_confirmed && !compact && <span className="tbc"> · TBC</span>}
       </span>
     </button>

@@ -133,7 +133,6 @@ function TeamSide({ team, align }: { team: GridTeam; align: "home" | "away" }) {
     <Link href={teamHref(team)} prefetch={false} className={`match-team ${align}`}>
       <Crest team={team} size={32} />
       <span className="match-team-name">{team.name}</span>
-      <span className="match-venue">{align === "home" ? "Home" : "Away"}</span>
     </Link>
   );
 }

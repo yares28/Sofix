@@ -5,10 +5,11 @@ import { scoreColour } from "../../lib/cards";
 import { average, chartHeight, layout, nearest, seasonName, splitSeasons, type ChartGame, type Col } from "../../lib/gamesChart";
 import Crest from "./ClubCrest";
 import Hex from "./Hex";
+import { versus } from "../../lib/venue";
 
 const madrid = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", ...options }).format(new Date(iso)).replace(/,/g, "");
 const when = (g: ChartGame) => madrid(g.date, g.kind === "next" ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-const against = (g: ChartGame) => `${g.venue === "H" ? "v" : "at"} ${g.opponent}`;
+const against = (g: ChartGame) => versus(g.venue === "H", g.opponent);
 const KIND = { start: "started", on: "came on", out: "did not play", played: "start not read", unread: "result not read" } as const;
 const range = (g: ChartGame) => (g.low != null && g.high != null ? `${g.low} to ${g.high}` : null);
 const num = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v)}`);

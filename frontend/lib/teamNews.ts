@@ -5,6 +5,7 @@
 import { NATIONAL_COMPETITION } from "./home";
 import type { LineupsGlance } from "./lineups";
 import { spanLabel, timeUntil, type NewsGame, type NewsMove, type TeamNews } from "./play";
+import { versus } from "./venue";
 
 type Split = TeamNews["split"];
 export type Band = keyof Split;
@@ -35,7 +36,7 @@ const dayKey = (iso: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZo
 
 /** "v Deportivo · Sun 16:15": his opponent (v at home, at away) and the kickoff in Madrid time. */
 export function gameLine(game: NewsGame): string {
-  const who = game.venue === "H" ? `v ${game.opponent}` : game.venue === "A" ? `at ${game.opponent}` : game.opponent;
+  const who = versus(game.venue === "H" ? true : game.venue === "A" ? false : null, game.opponent);
   return `${who} · ${weekday(game.kickoff)} ${clock(game.kickoff)}`;
 }
 

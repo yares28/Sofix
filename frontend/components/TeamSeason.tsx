@@ -2,6 +2,7 @@ import { cellLabel, formatDay } from "../lib/grid";
 import { leaguePhaseEntries, pointsTrend, seasonEntries, venueSplit, type TrendPoint, type VenueSplit } from "../lib/team";
 import { isEuropean } from "../lib/competitions";
 import type { FixtureGrid, GridTeam } from "../lib/types";
+import { versus } from "../lib/venue";
 
 interface Props {
   grid: FixtureGrid;
@@ -29,7 +30,7 @@ export default function TeamSeason({ grid, team }: Props) {
           detail={nextFive.length ? `${nextFive.length} games · max ${nextFive.length * 3}` : "No games left"}
         />
         <Stat
-          label="Home · away difficulty"
+          label={`Difficulty: ${team.name} v · v ${team.name}`}
           value={`${formatDifficulty(split.H.averageDifficulty)} · ${formatDifficulty(split.A.averageDifficulty)}`}
           detail="Average of games to come, 0–100"
         />
@@ -59,8 +60,7 @@ export default function TeamSeason({ grid, team }: Props) {
               <li key={cell.fixture_id} className={`season-tile ${tone}`} title={label}>
                 <span className="season-md" aria-hidden="true">GW{matchday.number}</span>
                 <span className="season-opp" aria-hidden="true">
-                  {cell.opponent_code}
-                  <small>{cell.venue}</small>
+                  {versus(cell.venue === "H", cell.opponent_code)}
                 </span>
                 <span className="season-sub" aria-hidden="true">
                   {cell.result ? `${cell.result.goals_for}–${cell.result.goals_against}` : cell.prediction ? `${cell.prediction.expected_points.toFixed(1)} pts` : formatDay(cell.kickoff_utc)}
@@ -79,10 +79,10 @@ export default function TeamSeason({ grid, team }: Props) {
       </section>
 
       <section className="card team-section">
-        <h2>{european ? "League phase: home and away" : "Home and away"}</h2>
+        <h2>{european ? "League phase: by venue" : "By venue"}</h2>
         <div className="table-scroll">
           <table className="split-table">
-            <caption className="visually-hidden">{team.name} record so far and outlook, home and away</caption>
+            <caption className="visually-hidden">{team.name} record so far and outlook, by venue</caption>
             <thead>
               <tr>
                 <th scope="col">Venue</th>
@@ -97,7 +97,7 @@ export default function TeamSeason({ grid, team }: Props) {
             </thead>
             <tbody>
               {(["H", "A"] as const).map((venue) => (
-                <SplitRow key={venue} row={split[venue]} />
+                <SplitRow key={venue} row={split[venue]} team={team.name} />
               ))}
             </tbody>
           </table>
@@ -121,10 +121,10 @@ function Stat({ label, value, detail }: { label: string; value: string; detail: 
   );
 }
 
-function SplitRow({ row }: { row: VenueSplit }) {
+function SplitRow({ row, team }: { row: VenueSplit; team: string }) {
   return (
     <tr>
-      <th scope="row">{row.venue === "H" ? "Home" : "Away"}</th>
+      <th scope="row">{row.venue === "H" ? `${team} v` : `v ${team}`}</th>
       <td>{row.played}</td>
       <td>
         {row.won}–{row.drawn}–{row.lost}
@@ -170,7 +170,7 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
         {path && <path d={path} className="trend-line" />}
         {points.map((p, i) => (
           <circle key={`${p.matchday}-${i}`} cx={x(i)} cy={y(p.value)} r={p.kind === "actual" ? 4.5 : 3} className={`trend-dot ${p.kind}`}>
-            <title>{`GW${p.matchday} ${p.venue === "H" ? "v" : "at"} ${p.opponent}: ${p.kind === "actual" ? `${p.value} pts won` : `${p.value.toFixed(2)} expected pts`}`}</title>
+            <title>{`GW${p.matchday} ${versus(p.venue === "H", p.opponent)}: ${p.kind === "actual" ? `${p.value} pts won` : `${p.value.toFixed(2)} expected pts`}`}</title>
           </circle>
         ))}
         {points.map((p, i) =>

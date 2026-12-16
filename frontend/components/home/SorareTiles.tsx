@@ -24,6 +24,7 @@ import type { LineupsGlance } from "../../lib/lineups";
 import { freshLabel } from "../../lib/fresh";
 import { noun } from "../../lib/words";
 import TeamNewsTile from "./TeamNewsTile";
+import { versus } from "../../lib/venue";
 
 const madrid = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", ...options }).format(new Date(iso));
@@ -169,7 +170,7 @@ export function WaitingTile({ week, now, meta }: { week: GameweekPlan; now: Date
                   {player.inSeason ? <i className="is" /> : null}
                 </span>
                 <b>{player.name.split(" ").slice(-1)[0]}</b>
-                <span>{player.games.map((game) => `${game.venue === "H" ? "v" : "@"} ${game.opponent.slice(0, 10)}`).join(" · ")}</span>
+                <span>{player.games.map((game) => versus(game.venue === "H", game.opponent.slice(0, 10))).join(" · ")}</span>
               </div>
             ))}
           </div>

@@ -32,7 +32,7 @@ describe("the split of the players", () => {
 describe("the game of a row", () => {
   it("says who he plays, at home or away, and when in Madrid time", () => {
     expect(gameLine(game)).toBe("v Deportivo · Sun 16:15");
-    expect(gameLine({ ...game, venue: "A" })).toBe("at Deportivo · Sun 16:15");
+    expect(gameLine({ ...game, venue: "A" })).toBe("Deportivo v · Sun 16:15");
     expect(gameLine({ ...game, venue: null })).toBe("Deportivo · Sun 16:15");
   });
 

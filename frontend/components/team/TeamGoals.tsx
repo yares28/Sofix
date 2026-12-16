@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import type { AfterEffect, AfterGoalFigures, CompFigures, KeptGame, TeamDynamics } from "../../lib/teamDynamics";
 import type { Standing, TeamView } from "../../lib/teamPage";
 import { Card, Rank, Segmented, SorareCrest, clubName, fmt, nameOf, ordinal, pct, shortName, signed, type Mode, type People } from "./bits";
+import { versus } from "../../lib/venue";
 
 type Cell = { value: string; rank: number; of: number; kept?: boolean };
 type RankRow = { label: string; L?: Cell; E?: Cell };
@@ -48,8 +49,8 @@ export function Ranks({ view, dyn, mode }: { view: TeamView; dyn: TeamDynamics |
         { label: "Points a game", E: E && eu ? grid(fmt(per(eu.pts, eu.played), 2), E.ranks.ppg, E.clubs) : undefined },
         { label: "Points from losing positions", L: kept(kl, "from_behind", (t) => String(t.from_behind)), E: kept(ke, "from_behind", (t) => String(t.from_behind)) },
         { label: "Points dropped from winning", L: kept(kl, "dropped", (t) => String(t.dropped)), E: kept(ke, "dropped", (t) => String(t.dropped)) },
-        { label: "Home points a game", L: grid(ppg(me, "home"), L.ranks.home, L.clubs) },
-        { label: "Away points a game", L: grid(ppg(me, "away"), L.ranks.away, L.clubs) },
+        { label: `${view.club.name} v, points a game`, L: grid(ppg(me, "home"), L.ranks.home, L.clubs) },
+        { label: `v ${view.club.name}, points a game`, L: grid(ppg(me, "away"), L.ranks.away, L.clubs) },
         { label: "Yellow cards a game", L: kept(kl, "yellow", (t) => fmt(per(t.yellow, t.games))), E: kept(ke, "yellow", (t) => fmt(per(t.yellow, t.games))) },
         { label: "Red cards", L: kept(kl, "red", (t) => String(t.red)), E: kept(ke, "red", (t) => String(t.red)) },
       ],
@@ -387,7 +388,7 @@ export function afterChange(games: KeptGame[]) {
       gAg += a;
       strip.push({
         kind: f && a ? "both" : f ? "for" : a ? "against" : "none",
-        title: `${g.home ? "v" : "at"} ${g.vs}, ${g.date}, change at ${m === 46 || m === 45 ? "half-time" : `${m}′`}: ${f || a ? `${f} scored, ${a} conceded` : "no goal"}`,
+        title: `${versus(g.home, g.vs ?? "?")}, ${g.date}, change at ${m === 46 || m === 45 ? "half-time" : `${m}′`}: ${f || a ? `${f} scored, ${a} conceded` : "no goal"}`,
       });
     }
   }

@@ -1038,7 +1038,7 @@
   }
 
   function gameWords(game) {
-    return `${game.venue === "A" ? "at" : "v"} ${game.opponent}, ${core.islandWhen(game.kickoff)}`;
+    return `${game.venue === "A" ? `${game.opponent} v` : `v ${game.opponent}`}, ${core.islandWhen(game.kickoff)}`;
   }
 
   function buildCrest(record, entry, tier) {
@@ -2555,7 +2555,7 @@
           crest.alt = "";
           line.append(crest);
         }
-        line.append(node("span", "", `${game.venue === "A" ? "at" : "v"} ${game.opponentCode || game.opponent} · ${kickoffLabel(game.kickoff)}`));
+        line.append(node("span", "", `${game.venue === "A" ? `${game.opponentCode || game.opponent} v` : `v ${game.opponentCode || game.opponent}`} · ${kickoffLabel(game.kickoff)}`));
         head.append(line);
       }
       heads.append(head);
@@ -2900,7 +2900,7 @@
         const chip = node("span", "sfx-strip-game");
         const level = core.fdrLevel(g.bucket);
         if (level) chip.style.setProperty("--sfx-d", colour(level));
-        chip.title = `${g.opponent}, ${g.venue === "H" ? "at home" : "away"}${g.label ? ` · ${g.label}` : ""} · ${kickoffLabel(g.kickoff)}`;
+        chip.title = `${g.venue === "H" ? `v ${g.opponent}` : `${g.opponent} v`}${g.label ? ` · ${g.label}` : ""} · ${kickoffLabel(g.kickoff)}`;
         if (g.crest) {
           const img = node("img");
           img.src = g.crest;
@@ -2909,7 +2909,10 @@
           img.height = 14;
           chip.append(img);
         }
-        chip.append(node("b", "", g.code), node("span", "sfx-strip-venue", g.venue === "H" ? "v" : "@"), node("span", "sfx-strip-label", g.label || "no odds"));
+        if (g.venue === "H") chip.prepend(node("span", "sfx-strip-venue", "v"));
+        chip.append(node("b", "", g.code));
+        if (g.venue !== "H") chip.append(node("span", "sfx-strip-venue", "v"));
+        chip.append(node("span", "sfx-strip-label", g.label || "no odds"));
         games.append(chip);
       }
       box.append(games);

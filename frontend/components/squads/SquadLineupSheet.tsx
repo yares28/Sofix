@@ -6,6 +6,7 @@ import type { Lineup, Seat } from "../../lib/squadLineup";
 import CardArt from "../cards/CardArt";
 import SorareImage from "../play/SorareImage";
 import { Hex, useSheet } from "./SquadPlayerSheet";
+import { versus, fixture } from "../../lib/venue";
 
 type Game = SquadClub["games"][number];
 export type LineupBar = {
@@ -53,7 +54,7 @@ function Body({ bar, at, of, club, measure, captain, onMove, onClose }: {
       <header className="sq-ln-head">
         {named ? <SorareImage src={g.crest} width={44} height={44} /> : null}
         <div>
-          <h2 id="sq-ln-h">{named ? `${whose ? `${shortName(whose)} ` : ""}${g.home ? "v" : "at"} ${g.opponent}` : bar.name ? `${bar.name[0]!.toUpperCase()}${bar.name.slice(1)}` : `Round ${bar.round}`}</h2>
+          <h2 id="sq-ln-h">{named ? (whose ? fixture(shortName(whose), g.opponent, g.home) : versus(g.home, g.opponent)) : bar.name ? `${bar.name[0]!.toUpperCase()}${bar.name.slice(1)}` : `Round ${bar.round}`}</h2>
           <p>{day(g.date)}</p>
         </div>
         <nav className="sq-pager" aria-label="Lineups">

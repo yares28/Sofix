@@ -263,13 +263,16 @@ function Opponent({ game, player }: { game: PlayerGame; player: PlayingPlayer })
   const international = INTERNATIONAL.test(game.competition);
   const team = game.team ?? (international ? "National team" : player.club ?? "Team");
   const teamCrest = game.teamCrest ?? (international ? null : player.crest);
+  const us = { crest: teamCrest, name: team };
+  const them = { crest: game.opponentCrest, name: game.opponent };
+  const [first, second] = game.venue === "A" ? [them, us] : [us, them];
   return (
     <span className="ow-opp">
-      <SorareImage src={teamCrest} alt="" width={18} height={18} />
-      <b>{team}</b>
-      <em>{game.venue === "H" ? "v" : "@"}</em>
-      <SorareImage src={game.opponentCrest} alt="" width={18} height={18} />
-      <b>{game.opponent}</b>
+      <SorareImage src={first.crest} alt="" width={18} height={18} />
+      <b>{first.name}</b>
+      <em>v</em>
+      <SorareImage src={second.crest} alt="" width={18} height={18} />
+      <b>{second.name}</b>
       <span>{competitionName(game.competition)}</span>
     </span>
   );

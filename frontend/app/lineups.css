@@ -138,7 +138,6 @@
 .lu-side { display: flex; align-items: center; gap: 18px; }
 .lu-side-home { justify-content: flex-end; text-align: right; }
 .lu-side-name { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
-.lu-side-sub { margin-top: 3px; font-size: 13px; color: var(--ink-2); }
 .lu-when { text-align: center; }
 .lu-when-day { font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .lu-when-time { margin-top: 2px; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -332,7 +331,6 @@
   .lu-side-away { flex-direction: column; }
   .lu-side .lu-shield { width: 44px !important; height: 48px !important; }
   .lu-side-name { font-size: 16px; }
-  .lu-side-sub { display: none; }
   .lu-when-time { font-size: 26px; }
   .lu-tools { top: 10px; right: 12px; }
   .lu-info button, .lu-ext { width: 44px; height: 44px; }

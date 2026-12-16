@@ -16,6 +16,7 @@ import { ComparisonCards } from "./LineupComparison";
 import { CompTag, RewardPair, ScoreTrack } from "./LineupStrip";
 import { projectedPrize, rewardShort, rewardSignature, type RewardValues } from "../../lib/playRewards";
 import { ProTags } from "../play/Pro";
+import { versus } from "../../lib/venue";
 
 /**
  * The Recap blocks (plans/restructure.md, R2; design canvas board 1). Every number is drawn from the payloads as they
@@ -330,7 +331,7 @@ export function MissionsGlance({ plans, day, current, href }: { plans: MissionPl
                       {verdict.has(pick.slug) ? <span className={`rx-mk ${verdict.get(pick.slug) === "SUCCESS" ? "y" : "n"}`}>{verdict.get(pick.slug) === "SUCCESS" ? "✓" : "✕"}</span> : null}</Link>
                     <strong>{pct(pick.chance)}</strong>
                     <Link href={`/players/${pick.slug}`}>{pick.name}</Link>
-                    <span>{pick.venue === "H" ? "v" : "at"} {pick.opponent}, {formatShortKickoff(pick.kickoff).split(" ")[1]}</span>
+                    <span>{versus(pick.venue === "H", pick.opponent)}, {formatShortKickoff(pick.kickoff).split(" ")[1]}</span>
                     {pick.average ? <span className="rc-l5">{one.rule.kind === "decisive" || one.rule.kind === "booked" ? pct(pick.average.l5) : pick.average.l5.toFixed(1)} last 5</span> : null}
                     {verdict.has(pick.slug) ? <span className="visually-hidden">{verdict.get(pick.slug) === "SUCCESS" ? "Did it" : "Did not"}</span> : null}
                   </li>

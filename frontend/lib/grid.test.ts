@@ -334,17 +334,17 @@ describe("formatting", () => {
   it("labels tiles for screen readers", () => {
     const upcoming = cell({ difficulty: 48.6, bucket: 3, xg: 1.85, cs: 0.32 });
     expect(cellLabel(upcoming, "Barcelona", 6, "Getafe", "overall")).toBe(
-      "Gameweek 6, Barcelona at home to Getafe, Sun 20 Sep, 21:00, difficulty 49 of 100, Even",
+      "Gameweek 6, Barcelona v Getafe, Sun 20 Sep, 21:00, difficulty 49 of 100, Even",
     );
     expect(cellLabel(upcoming, "Barcelona", 6, "Getafe", "attack")).toMatch(/, expected goals 1\.85$/);
     expect(cellLabel(upcoming, "Barcelona", 6, "Getafe", "defence")).toMatch(/, clean sheet chance 32%$/);
     expect(cellLabel(cell({ date_confirmed: false, venue: "A" }), "Barcelona", 7, "Elche", "overall")).toMatch(
-      /^Gameweek 7, Barcelona away to Elche, date to be confirmed, weekend of 20 Sep, difficulty/,
+      /^Gameweek 7, Elche v Barcelona, date to be confirmed, weekend of 20 Sep, difficulty/,
     );
     const played = cell({ status: "finished", prediction: null, result: { goals_for: 1, goals_against: 2, outcome: "L" } });
-    expect(cellLabel(played, "Barcelona", 4, "Sevilla", "overall")).toBe("Gameweek 4, Barcelona at home to Sevilla, lost 1–2");
+    expect(cellLabel(played, "Barcelona", 4, "Sevilla", "overall")).toBe("Gameweek 4, Barcelona v Sevilla, lost 1–2");
     expect(cellLabel(cell({ status: "postponed", prediction: null }), "Barcelona", 5, "Betis", "overall")).toBe(
-      "Gameweek 5, Barcelona at home to Betis, postponed",
+      "Gameweek 5, Barcelona v Betis, postponed",
     );
   });
 
@@ -387,7 +387,7 @@ describe("played games", () => {
 
   it("says how the forecast did in the spoken label", () => {
     expect(cellLabel(played(), "Sevilla", 6, "Barcelona", "overall")).toBe(
-      "Gameweek 6, Sevilla at home to Barcelona, won 2–1, the board gave that result 55%",
+      "Gameweek 6, Sevilla v Barcelona, won 2–1, the board gave that result 55%",
     );
   });
 });

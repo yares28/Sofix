@@ -43,6 +43,7 @@ import { planAddress } from "../../lib/planNavigation";
 import PlayComparison from "./PlayComparison";
 import type { PlayRewardBlock } from "../../lib/playRewards";
 import { enteredPortfolio, planPortfolio } from "../../lib/playPortfolio";
+import { versus } from "../../lib/venue";
 
 const madrid = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", ...options }).format(new Date(iso));
@@ -545,7 +546,7 @@ export function Waiting({ week, now }: { week: GameweekPlan; now: Date }) {
                     {player.inSeason ? <i className="is"><SeasonIcon inSeason size={9} /></i> : null}
                   </span>
                   <b>{player.name.split(" ").slice(-1)[0]}</b>
-                  <span>{player.games.map((game) => `${game.venue === "H" ? "v" : "@"} ${short(game.opponent)}`).join(" · ")}</span>
+                  <span>{player.games.map((game) => versus(game.venue === "H", short(game.opponent))).join(" · ")}</span>
                 </div>
               ))}
             </div>

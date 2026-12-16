@@ -12,6 +12,7 @@ import type { FixtureGrid, GridTeam } from "../lib/types";
 import { competitionOf, isEuropean, leaguePhaseGrid, leagueName, type Competition } from "../lib/competitions";
 import Crest from "./Crest";
 import SegmentedControl from "./SegmentedControl";
+import { versus } from "../lib/venue";
 // The chart pulls in a charting library: only the Table tab should pay for it, and only in the browser.
 const TableProgression = dynamic(() => import("./TableProgression"), {
   ssr: false,
@@ -248,7 +249,7 @@ function Row({
             prefetch={false}
             className="lt-next"
             title={opponent.name}
-            aria-label={`${next.venue === "H" ? "At home to" : "Away to"} ${opponent.name}, ${next.date_confirmed ? `${formatShortKickoff(next.kickoff_utc)} ${formatDay(next.kickoff_utc)}` : `${formatDay(next.kickoff_utc)}, date to be confirmed`}`}
+            aria-label={`${versus(next.venue === "H", opponent.name)}, ${next.date_confirmed ? `${formatShortKickoff(next.kickoff_utc)} ${formatDay(next.kickoff_utc)}` : `${formatDay(next.kickoff_utc)}, date to be confirmed`}`}
           >
             <Crest team={opponent} size={22} />
           </Link>

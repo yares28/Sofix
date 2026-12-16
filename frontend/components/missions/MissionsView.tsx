@@ -15,6 +15,7 @@ import MissionScouting from "./MissionScouting";
 import CardArt from "../cards/CardArt";
 import Dots from "./Dots";
 import { missionWindow, rewardStub } from "../../lib/missionPresentation";
+import { versus } from "../../lib/venue";
 
 const time = (s: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(new Date(s));
 const at = (s: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(new Date(s));
@@ -91,7 +92,7 @@ export default function MissionsView({ rarity, tabs, day, plans: original, bestP
             <Link className="mx-art" href={`/players/${p.slug}`} aria-label={`Open ${p.name} profile`}><CardArt src={p.pic} name={p.name} /></Link>
             <b className="nm">{p.name}</b><span className="mx-cv"><b>{missionChance(p.noEstimate ? undefined : p.chance)}</b><span>{SOFIX_NOTE(p)}</span></span>
             <Dots games={lastGames(p.form, one.rule, p.target)} small />
-            <span className="note">{p.venue ? `${p.venue === "H" ? "v" : "at"} ${p.opponent}` : p.opponent} · {at(p.kickoff)}{p.target !== undefined ? ` · target ${p.target.toFixed(1)}` : ""}</span>
+            <span className="note">{p.venue ? versus(p.venue === "H", p.opponent) : p.opponent} · {at(p.kickoff)}{p.target !== undefined ? ` · target ${p.target.toFixed(1)}` : ""}</span>
           </li>)}</ol> : <p className="pd-none">{one.all.some((p) => p.chance > 0) ? "Cards reserved for another Sofix mission. Review them below." : "No pre-kickoff recommendation recorded from the available evidence."}</p>}
           {plans.some((p) => p.picks.some((s) => s.reconstructed)) ? <p className="mx-fine-note">Reconstructed from pre-day stats; these references stay in your comparison.</p> : null}
         </div>

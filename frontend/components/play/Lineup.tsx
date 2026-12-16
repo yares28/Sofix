@@ -16,6 +16,7 @@ import SorareImage from "./SorareImage";
 import SeasonIcon from "../SeasonIcon";
 import { cardXs } from "../../lib/xs";
 import { ROLE_NAME } from "../../lib/playerDesk";
+import { versus } from "../../lib/venue";
 
 const time = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
@@ -317,7 +318,7 @@ function SheetCard({ card, lineup, after, position, match, costed }: { card: Pla
           <SorareImage src={card.fixture?.opponentCrest} width={16} height={16} />
           {/* the opponent and the kickoff share one line that ends in an ellipsis, so a long club name can't widen the card */}
           <span className="t">
-            {card.fixture?.opponent ? `${card.fixture.venue === "H" ? "v" : "@"} ${card.fixture.opponent}` : "no game"}
+            {card.fixture?.opponent ? versus(card.fixture.venue === "H", card.fixture.opponent) : "no game"}
             {card.fixture?.kickoff ? ` · ${time(card.fixture.kickoff)}` : ""}
           </span>
         </span>

@@ -378,13 +378,13 @@ function Pair({ match, current, now, clubs, facts }: { match: LineupMatch; curre
         </span>
       ))}
       {point && createPortal(<span className="lu-pair-card" style={{ left: point.left, top: point.top }} role="tooltip" id={`lu-pair-tip-${match.id}`}>
-        <strong>{match.home.name} <span>vs</span> {match.away.name}</strong>
+        <strong>{match.home.name} <span>v</span> {match.away.name}</strong>
         <small>{when.short} · {match.competitionName}</small>
         {facts?.market ? (
-          <span className="lu-pair-facts"><em>Bookmaker chances</em><b>Home {Math.round(facts.market.win * 100)}%</b><b>Draw {Math.round(facts.market.draw * 100)}%</b><b>Away {Math.round(facts.market.loss * 100)}%</b></span>
+          <span className="lu-pair-facts"><em>Bookmaker chances</em><b>{shortCode(match.home)} {Math.round(facts.market.win * 100)}%</b><b>Draw {Math.round(facts.market.draw * 100)}%</b><b>{shortCode(match.away)} {Math.round(facts.market.loss * 100)}%</b></span>
         ) : <span className="lu-pair-unavailable">Bookmaker odds unavailable</span>}
         {facts?.prediction ? (
-          <span className="lu-pair-facts"><em>Sofix forecast</em><b>Home {Math.round(facts.prediction.probabilities.win * 100)}%</b><b>Draw {Math.round(facts.prediction.probabilities.draw * 100)}%</b><b>Away {Math.round(facts.prediction.probabilities.loss * 100)}%</b>{facts.prediction.xg_for !== null && facts.prediction.xg_against !== null ? <span>xG {facts.prediction.xg_for.toFixed(1)}–{facts.prediction.xg_against.toFixed(1)}</span> : null}</span>
+          <span className="lu-pair-facts"><em>Sofix forecast</em><b>{shortCode(match.home)} {Math.round(facts.prediction.probabilities.win * 100)}%</b><b>Draw {Math.round(facts.prediction.probabilities.draw * 100)}%</b><b>{shortCode(match.away)} {Math.round(facts.prediction.probabilities.loss * 100)}%</b>{facts.prediction.xg_for !== null && facts.prediction.xg_against !== null ? <span>xG {facts.prediction.xg_for.toFixed(1)}–{facts.prediction.xg_against.toFixed(1)}</span> : null}</span>
         ) : null}
         <span className="lu-pair-facts"><em>Lineup notes</em><span>{match.home.formation} · {match.away.formation}</span></span>
       </span>, document.body)}
@@ -403,7 +403,6 @@ function MatchHead({ match, state, now, clubs, actual=false }: { match: LineupMa
       <div className="lu-side lu-side-home">
         <div>
           <div className="lu-side-name">{match.home.name}</div>
-          <div className="lu-side-sub">Home</div>
         </div>
         <Shield crest={homeLook?.crest ?? match.home.crest} color={homeLook?.color} code={shortCode(match.home)} width={60} />
       </div>
@@ -422,7 +421,6 @@ function MatchHead({ match, state, now, clubs, actual=false }: { match: LineupMa
         <Shield crest={awayLook?.crest ?? match.away.crest} color={awayLook?.color} code={shortCode(match.away)} width={60} />
         <div>
           <div className="lu-side-name">{match.away.name}</div>
-          <div className="lu-side-sub">Away</div>
         </div>
       </div>
 

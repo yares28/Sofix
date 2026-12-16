@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import type { CompFigures, SquadEntry } from "../../lib/teamDynamics";
 import type { RunInRow } from "../../lib/teamPage";
 import { Card, ClubCrest, Segmented, fmt, nameOf, pct, shortName, signed, type People } from "./bits";
+import { versus } from "../../lib/venue";
 
 const TIERS = [
   ["Star", "85%+ of minutes"],
@@ -153,7 +154,7 @@ export function RunIn({ rows }: { rows: RunInRow[] }) {
             </span>
             <span className="tp-runin-games">
               {r.games.map((g, j) => (
-                <span key={j} className={`tp-ring tp-b${g.bucket ?? 3}`} title={`${g.venue === "H" ? "v" : "at"} ${g.opp.name}${g.win !== null ? `: ${pct(g.win)} to win` : ""}`}>
+                <span key={j} className={`tp-ring tp-b${g.bucket ?? 3}`} title={`${versus(g.venue === "H", g.opp.name)}${g.win !== null ? `: ${pct(g.win)} to win` : ""}`}>
                   <ClubCrest club={g.opp} size={18} />
                 </span>
               ))}

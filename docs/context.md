@@ -1944,13 +1944,13 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-12",
-        "note": "The Today filter test waits for the second game before it reads the five; behavior unchanged.",
+        "date": "2026-12-16",
+        "note": "Only the FDR swatch hover text changed: it names the club instead of Home/Away (owner's venue wording, 16 Dec). No Arcade logic or rule changed.",
         "files": {
           "frontend/lib/arcadeClimb.ts": "05e8308af37b011dc3691b471ea2ad40eb1d445c3ce2bd7cb72ebf13ab792434",
           "frontend/lib/arcadePlan.ts": "8c1036468d28b8b673846b99b7f28f2aa6fa696afbef773e4e32791df09629f3",
           "plans/arcade-rework.md": "e6da35626da50191af9bb635360700ed27ec5d3fc5b210681cb3315925e8caca",
-          "frontend/components/arcade/ArcadePlanner.tsx": "f27ce913d87c0f26b7dd43a6a8cf751114b3e43cd050119b3fc9662acdbe10a6",
+          "frontend/components/arcade/ArcadePlanner.tsx": "df629b6cacc5b4aa4a861a4e37e3ccbdcb92518b7b354f6d61d66367d06bebe6",
           "frontend/components/arcade/TeamRail.tsx": "b7ee203707c94d64f6f66040f7a29adee340ca93cd4f3b6e84aad97824728288",
           "frontend/app/arcade-canvas.css": "f9cf889e174249d16dbd5d6c1c1e98b99c36260cec82cd8eb461584cf8b490ac",
           "frontend/lib/arcadeTeams.ts": "a6ee5032672dd5b7fe2187295d99ac40655ca51832f40e4a87d268165848c9c7",

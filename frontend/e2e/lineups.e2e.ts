@@ -152,7 +152,7 @@ test("the round is drawn as days, each kickoff time once, and a game as its two 
   await expect(first).toHaveAttribute("aria-label", /^M.laga against Espanyol, \w{3} \d{2}:\d{2}$/);
   await first.hover();
   await expect(page.getByRole("tooltip")).toContainText("Bookmaker chances");
-  await expect(page.getByRole("tooltip")).toContainText("Home 39%");
+  await expect(page.getByRole("tooltip")).toContainText("MAL 39%");
   await expect(page.getByRole("tooltip")).toContainText("Sofix forecast");
   await expect(page.getByRole("tooltip")).toContainText(/xG 0\.8.1\.1/);
   await page.screenshot({ path: "test-results/lineups-desktop-tooltip.png" });

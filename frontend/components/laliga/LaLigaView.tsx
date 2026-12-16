@@ -5,6 +5,7 @@ import type { LaLigaRound, RoundGame, RoundPick } from "../../lib/laliga";
 import type { AfterRow } from "../../lib/recap";
 import Crest from "../Crest";
 import { MatchRow, TableAfter } from "../recap/Recap";
+import { versus } from "../../lib/venue";
 
 /**
  * This week · LaLiga, as the canvas draws it (board "3 · This week · LaLiga"): the round's hero (your players this round,
@@ -107,7 +108,7 @@ function Picks({
                 {p.team.name}
               </Link>
               <span>
-                {p.venue === "H" ? "v" : "at"} {p.opponent.name}
+                {versus(p.venue === "H", p.opponent.name)}
                 {value(p) ? `, ${value(p)}` : ""}
               </span>
             </span>

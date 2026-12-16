@@ -1,5 +1,8 @@
 # Sofix illustrated user manual
 
+16 December: every game in the app and the sorare.com overlay reads "v Getafe" at home and "Getafe v" away, both sides as
+"Real Madrid v Getafe"; the words Home, Away and "at" are gone from game labels.
+
 Arcade → Batch shows every upcoming kickoff batch that holds a card of yours (**Without your cards (n)** adds the others, marked "no card of yours", 10 Nov 2026) with a Madrid date filter, match FDR/CS/xG/xGA and the best complete teams from your commons. Use − / + to request 1–4 teams per batch and Aim at to choose the step (one aim, shared with Pick teams, 10 Nov 2026). Each player is used once across those teams; an unavailable team shows an explanation ("None of your cards plays in this window." when none does). Date, target and batch counts are remembered in this browser for that set and board. A set's saved data leaves this browser once another set is open (10 Nov 2026).
 
 30 October: switching pages, gameweeks or competitions shows the destination's loading layout immediately while
@@ -286,7 +289,7 @@ with an extra priced game is not automatically favoured.
 ### Colours and labels
 
 Lower difficulty is kinder. The five spoken labels are **Very favourite**, **Favourite**, **Even**, **Underdog** and
-**Big underdog**. Tiles show colour, opponent and venue; bucket numbers deliberately stay in tooltips/screen-reader
+**Big underdog**. Tiles show colour and the opponent, "v GET" at home and "GET v" away; bucket numbers deliberately stay in tooltips/screen-reader
 text. Buckets 4–5 also receive a visible ring. The top cutoff is stricter away than at home.
 
 ### Price menu

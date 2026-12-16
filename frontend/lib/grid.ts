@@ -1,4 +1,5 @@
 import type { Bucket, CellMarket, CellRecord, FixtureGrid, GridCell, GridMatchday, GridTeam, Lens, LensScale, PointsLens } from "./types";
+import { fixture } from "./venue";
 
 export type { Bucket };
 export type SortKey = { kind: "team" } | { kind: "total" } | { kind: "matchday"; column: number };
@@ -705,7 +706,7 @@ export function formatKickoff(iso: string): string {
 
 /** Spoken label for a fixture tile: everything the colour and the tooltip convey, in words. */
 export function cellLabel(cell: GridCell, team: string, matchday: number, opponent: string, lens: Lens): string {
-  const head = `Gameweek ${matchday}, ${team} ${cell.venue === "H" ? "at home to" : "away to"} ${opponent}`;
+  const head = `Gameweek ${matchday}, ${fixture(team, opponent, cell.venue === "H")}`;
   if (cell.status === "finished" && cell.result) {
     const { goals_for, goals_against, outcome } = cell.result;
     const verb = outcome === "W" ? "won" : outcome === "D" ? "drew" : "lost";

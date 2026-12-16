@@ -19,6 +19,7 @@ import SquadLineupSheet, { type LineupBar } from "./SquadLineupSheet";
 import SquadPlayerSheet from "./SquadPlayerSheet";
 import StepCurve from "./StepCurve";
 import SegmentedControl from "../SegmentedControl";
+import { versus } from "../../lib/venue";
 
 const POSITIONS = [["GK", "Goalkeeper"], ["DEF", "Defenders"], ["MID", "Midfielders"], ["FWD", "Forwards"]] as const;
 const PAGE = 12;
@@ -363,7 +364,7 @@ function weeksOf(club: SquadClub): number[][] {
     : club.games.map((_, i) => [i]);
 }
 /** A game in a few words: "v Getafe", "at Getafe". */
-const met = (club: SquadClub, i: number) => { const g = club.games[i]!; return `${g.home ? "v" : "at"} ${g.opponent}`; };
+const met = (club: SquadClub, i: number) => { const g = club.games[i]!; return versus(g.home, g.opponent); };
 const hisGame = (p: SquadPlayer, w: number[]) => w.find((j) => p.played[j] !== "x") ?? w[0]!;
 
 function Team({ club, cards, seven, classic, swap, people }: {
@@ -706,7 +707,7 @@ export function Replay({ data, club, team, seven, initial, mine, own }: {
     const lineup = lineups[r]?.[j] ?? null;
     const game = club.games[groups[r]![mode === "arena" ? 0 : j]!]!;
     const value = v ?? lineup?.value ?? null;
-    const name = `${club.rounds && mode === "pro" ? `${game.club === "both" ? club.clubs?.[0]?.club ?? "" : game.club} ` : ""}${game.opponent && !(club.rounds && mode === "arena") ? `${game.home ? "v" : "at"} ${game.opponent}` : own ? roundName(game.id) : `round ${r + 1}`}, ${day(game.date)}`;
+    const name = `${club.rounds && mode === "pro" ? `${game.club === "both" ? club.clubs?.[0]?.club ?? "" : game.club} ` : ""}${game.opponent && !(club.rounds && mode === "arena") ? versus(game.home, game.opponent) : own ? roundName(game.id) : `round ${r + 1}`}, ${day(game.date)}`;
     return {
       h: value === null ? "4px" : h(value), tone: value === null ? "none" : tone, label: value === null || dense ? "" : String(Math.round(value)),
       aria: `${name}: ${value === null ? "no lineup" : `${Math.round(value)}, ${verdict}`}`,

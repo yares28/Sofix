@@ -2302,9 +2302,9 @@ test.describe("the sorare.com overlay", () => {
     // The next five in the board's colours, each with its label (never a bucket number) and the opponent's crest where there is one.
     const games = strip.locator(".sfx-strip-game");
     await expect(games).toHaveCount(5);
-    await expect(games.first()).toHaveText("GETvVery favourite");
-    await expect(games.nth(1)).toHaveText("BET@Favourite");
-    await expect(games.first()).toHaveAttribute("title", /^Getafe, at home · Very favourite · /);
+    await expect(games.first()).toHaveText("vGETVery favourite");
+    await expect(games.nth(1)).toHaveText("BETvFavourite");
+    await expect(games.first()).toHaveAttribute("title", /^v Getafe · Very favourite · /);
     await expect(games.first().locator("img")).toHaveAttribute("src", crest(82));
     await expect(games.nth(4).locator("img")).toHaveCount(0); // no crest: the code alone
     // In Sorare's empty band above his name: under the breadcrumb row, never over the name or the Follow button.

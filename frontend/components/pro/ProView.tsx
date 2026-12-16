@@ -320,7 +320,7 @@ function LineupRow({ board, lineup, step, result, sheets, status, checking, onRe
         <span className="pro-time">{timeOf(lineup.start)}</span>
         {[...matches.values()].slice(0, 4).map((s) => (
           <span key={`${s.club}${s.fixture!.opponent}`} className="pro-match">
-            <Crest src={s.crest} bucket={s.fixture!.bucket} /><span className="vs">v</span><Crest src={s.fixture!.opponentCrest} bucket={null} />
+            {s.fixture!.venue === "A" ? <><Crest src={s.fixture!.opponentCrest} bucket={null} /><span className="vs">v</span><Crest src={s.crest} bucket={s.fixture!.bucket} /></> : <><Crest src={s.crest} bucket={s.fixture!.bucket} /><span className="vs">v</span><Crest src={s.fixture!.opponentCrest} bucket={null} /></>}
           </span>
         ))}
         <div className="pro-sheets" aria-live="polite">
@@ -399,7 +399,7 @@ function Player({ s, xi }: { s: ProStarter; xi: boolean }) {
       <div className="pro-xr">
         <span className="pro-hex" style={{ background: xs.fill, color: xs.ink }} title="Sofix xS">{Math.round(s.x)}</span>
         {s.fixture ? (
-          <span className="pro-opp"><span>{s.fixture.venue}</span><Crest src={s.fixture.opponentCrest} bucket={s.fixture.bucket} /></span>
+          <span className="pro-opp">{s.fixture.venue === "A" ? null : <span>v</span>}<Crest src={s.fixture.opponentCrest} bucket={s.fixture.bucket} />{s.fixture.venue === "A" ? <span>v</span> : null}</span>
         ) : null}
       </div>
       <div className="pro-l5" role="img" aria-label={`Last five: ${s.l5.map(([sc, mi]) => (mi ? sc : "did not play")).join(", ")}`}>

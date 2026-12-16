@@ -272,7 +272,7 @@ function PickTeams({ arcade, outlooks, captainBonus, chosen, setChosen, aim, set
                 <span>{(outlooks.get(g.id) ?? []).length} of your cards</span>
               </span>
               {/* A dot per side, in its FDR band's colour; the number out of 100 is on the cards (one FDR form, 10 Nov 2026). */}
-              {f ? <span className="arc-ticket-fdr">{([["Home", f.home], ["Away", f.away]] as const).map(([where, s]) => <span key={where} className={`f${fdrOf(s).band}`} title={`${where} (${s.name}): ${fdrOf(s).title}`} />)}</span> : null}
+              {f ? <span className="arc-ticket-fdr">{([["h", f.home], ["a", f.away]] as const).map(([where, s]) => <span key={where} className={`f${fdrOf(s).band}`} title={`${s.name}: ${fdrOf(s).title}`} />)}</span> : null}
               {on ? <span className="arc-stamp" aria-hidden="true">IN</span> : null}
             </button>
           );

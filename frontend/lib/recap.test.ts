@@ -18,7 +18,7 @@ describe("bestCards", () => {
   it("takes the best by xScore across positions, ties by name, with his first game and start chance", () => {
     const cards = bestCards([player("B", 40), player("A", 40), player("C", 55, { pStart: 0.6, games: [game({ pStart: 0.95, startSource: "futbolfantasy", venue: "A", opponent: "Elche" })] })], 2);
     expect(cards.map((c) => c.name)).toEqual(["C", "A"]);
-    expect(cards[0]).toMatchObject({ start: 0.95, source: "futbolfantasy", game: "at Elche, Sat" });
+    expect(cards[0]).toMatchObject({ start: 0.95, source: "futbolfantasy", game: "Elche v, Sat" });
   });
 });
 

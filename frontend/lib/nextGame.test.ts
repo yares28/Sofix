@@ -79,6 +79,6 @@ describe("his next game", () => {
 describe("the line under a card", () => {
   it("says the opponent, the side he plays for and the kickoff in Madrid time", () => {
     expect(gameLine(game("2026-10-10T16:30:00Z"))).toBe("v Getafe CF · Sat 18:30");
-    expect(gameLine(game("2026-10-10T16:30:00Z", { venue: "A", opponent: "RC Celta" }))).toBe("@ RC Celta · Sat 18:30");
+    expect(gameLine(game("2026-10-10T16:30:00Z", { venue: "A", opponent: "RC Celta" }))).toBe("RC Celta v · Sat 18:30");
   });
 });

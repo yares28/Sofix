@@ -33,9 +33,10 @@ function NextCard({ next }: { next: NextGame | null }) {
         <span>{madrid(next.kickoff)}</span>
       </div>
       <div className="tp-next-vs">
+        {next.venue === "H" ? <span>v</span> : null}
         <ClubCrest club={next.opp} size={30} />
         <strong>{next.opp.name}</strong>
-        <span>{next.venue === "H" ? "home" : "away"}</span>
+        {next.venue === "H" ? null : <span>v</span>}
       </div>
       <div className="tp-next-main">
         <div>
@@ -144,8 +145,8 @@ function Hero({ view, dyn, mode, setMode }: { view: TeamView; dyn: TeamDynamics 
   const strip: [string, string][] = [
     ["Goals", `${gf}–${ga}`],
     mode === "L" ? ["Expected before kick-off", `${fmt(L.me.xgf)}–${fmt(L.me.xga)}`] : ["Won, drawn, lost", wdl(all)],
-    ["Home, points a game", home === null ? "–" : fmt(home)],
-    ["Away, points a game", away === null ? "–" : fmt(away)],
+    [`${view.club.name} v, points a game`, home === null ? "–" : fmt(home)],
+    [`v ${view.club.name}, points a game`, away === null ? "–" : fmt(away)],
     [mode === "E" && ahead.length < 5 ? `Last ${ahead.length}, expected points` : "Next five, expected points", fmt(ahead.reduce((s, g) => s + g.xp!, 0))],
   ];
   const played = (v: CompView) => v.season.filter((g) => g.played).length;

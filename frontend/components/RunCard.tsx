@@ -7,6 +7,7 @@ import { cellBucket, type RunStats } from "../lib/grid";
 import type { FixtureGrid, GridTeam } from "../lib/types";
 import { Chevron } from "./Chevron";
 import Crest from "./Crest";
+import { versus } from "../lib/venue";
 
 export interface RunView {
   label: string;
@@ -74,10 +75,9 @@ export default function RunCard({ grid, views, start, end, windowLabel }: Props)
           const opponent = grid.teams.find((t) => t.code === cell.opponent_code)?.name ?? cell.opponent_code;
           return (
             <li key={cell.fixture_id} className={`run-tile ${bucket ? `f${bucket}` : "muted"}`}>
-              <span className="opp" aria-hidden="true">{grid.teams.find(t => t.code === cell.opponent_code)?.source_code ?? cell.opponent_code}</span>
-              <span className="venue" aria-hidden="true">{cell.venue}</span>
+              <span className="opp" aria-hidden="true">{versus(cell.venue === "H", grid.teams.find(t => t.code === cell.opponent_code)?.source_code ?? cell.opponent_code)}</span>
               <span className="visually-hidden">
-                {cell.venue === "H" ? "Home to" : "Away to"} {opponent}
+                {versus(cell.venue === "H", opponent)}
                 {cell.prediction ? `, ${cell.prediction.label.toLowerCase()}` : ""}
               </span>
             </li>

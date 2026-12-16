@@ -1,5 +1,6 @@
 import { SOURCE_SHORT, type GameweekPlan, type PlayerGame, type PlayingPlayer, type StartSource } from "./play";
 import type { FdrSide } from "./arcadeFdr";
+import { versus } from "./venue";
 
 /** The three sources of a chance to start, in the order the app trusts them. */
 const ORDER: StartSource[] = ["futbolfantasy", "sorare", "sofix"];
@@ -63,7 +64,7 @@ const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekd
 
 /** "v Getafe CF · Sat 18:30": the opponent (v home, @ away) and the kickoff in Madrid time. */
 export function gameLine(game: Pick<PlayerGame, "venue" | "opponent" | "kickoff">): string {
-  return `${game.venue === "H" ? "v" : "@"} ${game.opponent} · ${when.format(new Date(game.kickoff)).replace(",", "")}`;
+  return `${versus(game.venue === "H", game.opponent)} · ${when.format(new Date(game.kickoff)).replace(",", "")}`;
 }
 
 /** The two letters each source is written with, as everywhere on screen. */

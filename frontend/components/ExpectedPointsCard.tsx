@@ -13,6 +13,7 @@ import SegmentedControl from "./SegmentedControl";
 import BoardPagination from "./BoardPagination";
 import { teamHref } from "../lib/allDifficulty";
 import { COMPETITIONS, competitionOf } from "../lib/competitions";
+import { versus } from "../lib/venue";
 
 export type OverviewHorizon = Exclude<Horizon, "all">;
 
@@ -267,7 +268,7 @@ function inWords(columns: GridCell[][], gameweeks: GridMatchday[], names: Map<st
   return columns
     .map((cells, i) => {
       const games = cells.map((cell) => {
-        const opponent = `${cell.competition ? `${COMPETITIONS[competitionOf(cell.competition)]}, ` : ""}${cell.venue === "H" ? "home to" : "away to"} ${names.get(cell.opponent_code) ?? cell.opponent_code}`;
+        const opponent = `${cell.competition ? `${COMPETITIONS[competitionOf(cell.competition)]}, ` : ""}${versus(cell.venue === "H", names.get(cell.opponent_code) ?? cell.opponent_code)}`;
         if (isPoints(lens)) {
           const figure = lensValue(cell, lens);
           const state = { finished: "played", live: "live now", postponed: "postponed", scheduled: "no figure yet" }[cell.status];

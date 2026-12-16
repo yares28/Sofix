@@ -46,7 +46,7 @@ function Game({ row }: { row: ScoreGame }) {
     <Link href={`/players/${row.player}`} className="au-score-art" aria-label={`${row.name}: open his page`}><SorareImage src={row.pic} width={96} height={144} />{!row.pic ? <span>Card unavailable</span> : null}</Link>
     <div className="au-score-body">
       <div className="au-score-id"><h3><Link href={`/players/${row.player}`}>{row.name}</Link></h3>
-        <p className="au-score-game"><Side name={row.home ?? "Team TBC"} crest={row.homeCrest} /><span className="au-score-vs">vs</span><Side name={row.away ?? "Opponent TBC"} crest={row.awayCrest} /></p>
+        <p className="au-score-game"><Side name={row.home ?? "Team TBC"} crest={row.homeCrest} /><span className="au-score-vs">v</span><Side name={row.away ?? "Opponent TBC"} crest={row.awayCrest} /></p>
         <p className="au-score-meta">{when(row.kickoff)}{row.competition ? ` · ${row.competition === "laliga-es" ? "LaLiga" : competitionName(row.competition)}` : ""}</p>
         <p className="au-score-meta"><strong>{status}</strong>{row.started === true ? " · Started" : row.played === true && row.started === false ? " · Came on" : ""}</p>
       </div>

@@ -1,5 +1,6 @@
 import { cellBucket, lensScale } from "../lib/grid";
 import type { FixtureGrid, GridCell, Lens } from "../lib/types";
+import { versus } from "../lib/venue";
 
 /** One game as a small coloured chip: opponent and venue. */
 export function FixtureChip({ grid, cell, lens }: { grid: FixtureGrid; cell: GridCell | null; lens: Lens }) {
@@ -30,6 +31,6 @@ export function gamesInWords(cells: GridCell[][], names: Map<string, string>): s
   const games = cells.flat();
   if (!games.length) return "no games";
   return games
-    .map((cell) => `${cell.venue === "H" ? "home to" : "away to"} ${names.get(cell.opponent_code) ?? cell.opponent_code}`)
+    .map((cell) => versus(cell.venue === "H", names.get(cell.opponent_code) ?? cell.opponent_code))
     .join(", ");
 }

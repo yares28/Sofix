@@ -6,6 +6,7 @@ import { competitionName } from "../../lib/audit";
 import { SOURCE_NAME, SOURCE_SHORT } from "../../lib/play";
 import type { BestGame, BestPlayer, Slot, Start } from "../../lib/teamBest";
 import { Card, ClubCrest, clubName, day, nameOf, shortName, type Mode, type People } from "./bits";
+import { versus } from "../../lib/venue";
 
 const SLOT: Record<Slot, string> = { GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", FWD: "Forward", EX: "Extra" };
 
@@ -68,14 +69,14 @@ export default function TeamBest({ games, people, mode }: { games: BestGame[]; p
             type="button"
             aria-pressed={g === game}
             onClick={() => setPicked(g.kickoff)}
-            title={`${g.venue === "H" ? "v" : "at"} ${g.opp.name} · ${competitionName(g.competition)}`}
+            title={`${versus(g.venue === "H", g.opp.name)} · ${competitionName(g.competition)}`}
           >
             <span className={`tp-ring tp-b${g.bucket ?? 3}`}>
               <ClubCrest club={g.opp} size={18} />
             </span>
             <span className="tp-five-when">
               <b>
-                {g.venue === "H" ? "v" : "at"} {clubName(g.opp.name)}
+                {versus(g.venue === "H", clubName(g.opp.name))}
               </b>
               <span>
                 {day(g.kickoff)}

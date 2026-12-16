@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import type { CompView, Fixture, Race } from "../../lib/teamPage";
 import { ClubCrest, day, fmt, ordinal } from "./bits";
+import { versus } from "../../lib/venue";
 
 const POINTS = { W: 3, D: 1, L: 0 } as const;
 const OUT = { W: "tp-w", D: "tp-d", L: "tp-l" } as const;
@@ -74,13 +75,13 @@ export function SeasonChart({ title, games, wide, europe }: { title: string; gam
               key={i}
               className={`tp-node ${g.played ? OUT[g.outcome!] : `tp-fc tp-b${g.bucket ?? 3}`}`}
               style={{ left: `${x(i)}%`, top: `${y(pts[i]!)}%`, "--d": `${i * 18}ms` } as CSSProperties}
-              title={`${g.venue === "H" ? "v" : "at"} ${g.opp.name}: ${g.played ? `${g.gf}–${g.ga}` : `${fmt(g.xp ?? 0)} expected points`}`}
+              title={`${versus(g.venue === "H", g.opp.name)}: ${g.played ? `${g.gf}–${g.ga}` : `${fmt(g.xp ?? 0)} expected points`}`}
             />
           ))}
         </div>
         <ol className="tp-axis" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
           {games.map((g, i) => (
-            <li key={i} title={`${g.venue === "H" ? "v" : "at"} ${g.opp.name}`}>
+            <li key={i} title={versus(g.venue === "H", g.opp.name)}>
               <ClubCrest club={g.opp} size={europe ? 24 : 18} />
               <span className={g.played ? `tp-axis-res ${OUT[g.outcome!]}` : `tp-axis-fc tp-b${g.bucket ?? 3}`}>{g.played ? `${g.gf}–${g.ga}` : fmt(g.xp ?? 0)}</span>
               {europe && <span className="tp-axis-day">{day(g.kickoff)}</span>}
@@ -144,7 +145,7 @@ export function EuropePhase({ view, name }: { view: CompView & { race: Race }; n
             <span className="tp-race-max">max {row.max}</span>
             <span className="tp-race-left">
               {row.left.map((g, i) => (
-                <span key={i} className={`tp-ring tp-b${g.bucket ?? 3}`} title={`${g.venue === "H" ? "v" : "at"} ${g.opp.name}`}>
+                <span key={i} className={`tp-ring tp-b${g.bucket ?? 3}`} title={versus(g.venue === "H", g.opp.name)}>
                   <ClubCrest club={g.opp} size={18} />
                 </span>
               ))}

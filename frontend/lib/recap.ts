@@ -6,6 +6,7 @@ import { paidTiers, type FfStatus, type Lineup, type Plan, type PlayerGame, type
 import { predictedTable, zone } from "./table";
 import type { Bucket, FixtureGrid, GridTeam } from "./types";
 import type { Competition } from "./competitions";
+import { versus } from "./venue";
 
 /**
  * The Recap (home) of the restructure (plans/restructure.md, R2): pure reshaping of what the payloads already hold.
@@ -35,7 +36,7 @@ const firstGame = (player: PlayingPlayer): PlayerGame | null =>
   [...player.games].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))[0] ?? null;
 
 export function gameLabel(game: Pick<PlayerGame, "venue" | "opponent" | "kickoff">): string {
-  return `${game.venue === "H" ? "v" : "at"} ${game.opponent}, ${formatShortKickoff(game.kickoff).split(" ")[0]}`;
+  return `${versus(game.venue === "H", game.opponent)}, ${formatShortKickoff(game.kickoff).split(" ")[0]}`;
 }
 
 /** The week's best cards by xScore, all positions together; ties by name so the order never flickers. */
@@ -152,7 +153,7 @@ export function tableAfter(grid: FixtureGrid, column: number): AfterRow[] {
     now: row.points,
     after: row.projectedPoints,
     moved: row.currentPosition - row.position,
-    fdr: (row.team.cells[column] ?? []).map(cell => ({ id: cell.fixture_id, value: cell.prediction?.difficulty ?? null, bucket: cell.prediction?.bucket ?? null, label: `${cell.venue === "H" ? "v" : "at"} ${cell.opponent_code}: ${cell.prediction?.label ?? "FDR unavailable"}` })),
+    fdr: (row.team.cells[column] ?? []).map(cell => ({ id: cell.fixture_id, value: cell.prediction?.difficulty ?? null, bucket: cell.prediction?.bucket ?? null, label: `${versus(cell.venue === "H", cell.opponent_code)}: ${cell.prediction?.label ?? "FDR unavailable"}` })),
   }));
 }
 
@@ -182,7 +183,7 @@ export function skyline(grid: FixtureGrid, column: number): SkyRow[] {
       team: side(row.team), position: row.position, points: Math.round(row.projectedPoints * 10) / 10,
       moved: before ? (before.get(row.team.code) ?? row.position) - row.position : 0,
       zone: zone(row.position, after.length, grid.competition ?? "PD")?.className ?? null,
-      next: next ? { value: next.prediction?.difficulty ?? null, bucket: next.prediction?.bucket ?? null, label: `${next.venue === "H" ? "v" : "at"} ${next.opponent_code}: ${next.prediction?.label ?? "FDR unavailable"}` } : null,
+      next: next ? { value: next.prediction?.difficulty ?? null, bucket: next.prediction?.bucket ?? null, label: `${versus(next.venue === "H", next.opponent_code)}: ${next.prediction?.label ?? "FDR unavailable"}` } : null,
     };
   });
 }

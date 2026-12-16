@@ -691,25 +691,52 @@ const PAID_MS = 6 * 60 * 60 * 1000;
 /**
  * What you paid for each card (core.paidFrom), read through your signed-in sorare.com tab from your account's payments, which only
  * you can see: Sorare's public record is the offer's price, before market credits (17 Nov 2026). Kept for the browser session and
- * read again after six hours; at most 20 pages (Sorare gives 50 a page). Null when it cannot be read: the gallery then keeps Sorare's record.
+ * read again after six hours; at most 20 pages (Sorare gives 100 a page). Null when it cannot be read: the gallery then keeps Sorare's record.
+ * A new reading is also sent to the app (sendPaid) for its Prices page, which otherwise has only Sorare's record.
  */
-async function paidCards() {
+let paidReading = null;
+function paidCards() {
+  paidReading ??= readPaid().finally(() => { paidReading = null; }); // the gallery and a Sofix tab asking together read once
+  return paidReading;
+}
+async function readPaid() {
   const key = "ov:paid";
   const held = (await chrome.storage.session.get(key))[key];
   if (held && Date.now() - held.at < PAID_MS) return held.paid;
   const entries = [];
   let after = null;
+  let user = null;
   for (let page = 0; page < 20; page += 1) {
     const answer = await throughSorare("SofixPayments", { after });
-    const list = answer?.state === "ok" ? answer.data?.currentUser?.accountEntries : null;
+    const me = answer?.state === "ok" ? answer.data?.currentUser : null;
+    const list = me?.accountEntries;
     if (!list) return held?.paid ?? null;
+    user ??= typeof me.slug === "string" ? me.slug : null;
     entries.push(...(Array.isArray(list.nodes) ? list.nodes : []));
     if (!list.pageInfo?.hasNextPage || typeof list.pageInfo.endCursor !== "string") break;
     after = list.pageInfo.endCursor;
   }
   const paid = globalThis.__sofixCore.paidFrom(entries);
   await chrome.storage.session.set({ [key]: { at: Date.now(), paid } });
+  if (user) await sendPaid(user, paid);
   return paid;
+}
+
+/** What you paid, to the app (/api/ext/paid), only when it changed since the app last took it: a purchase, a sale, a new account. */
+async function sendPaid(user, paid) {
+  const text = JSON.stringify({ user, paid });
+  const { paidSent = null } = await chrome.storage.local.get("paidSent");
+  if (paidSent === text) return;
+  try {
+    const response = await appFetch(`/api/ext/paid`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${CONFIG.token}`, "x-vercel-protection-bypass": CONFIG.bypass },
+      body: text,
+    });
+    if (response.ok) await chrome.storage.local.set({ paidSent: text });
+  } catch {
+    // offline: the next reading, six hours on, sends it
+  }
 }
 
 /** Sofix's line on one player's Sorare page (plans/overlay-bridge.md, B3): kept as long as the cards' numbers. */
@@ -1005,6 +1032,7 @@ async function refreshSession() {
       await chrome.storage.local.set({ sorareUser: user, sorareSeenAt: Date.now() });
       await checkIn();
     }
+    if (user) paidCards(); // read again after six hours, so /prices learns of a new purchase
     return found.state;
   } catch {
     return "unknown";

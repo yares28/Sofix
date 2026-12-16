@@ -34,7 +34,7 @@ The lookup returns complete contract sections, the reason for each match, transi
 
 ## API lookup and coverage
 
-All 21 current Next route files have contracts for their explicit handler methods below. Framework-provided HEAD/OPTIONS behavior is not inferred by this registry. Use `node scripts/docs.mjs lookup "/api/refresh"` or the handler path. The local gate rejects new undocumented methods, removed handlers and contracts that do not reference their handler. Generated FastAPI OpenAPI describes a different runtime and is not this API registry. Response shapes intentionally differ; do not normalize undocumented errors by assumption. Guard checks are not equivalent to signed-in owner identity. Existing route tests are attached where present; missing tests remain explicit empty references, not inferred passes.
+All 22 current Next route files have contracts for their explicit handler methods below. Framework-provided HEAD/OPTIONS behavior is not inferred by this registry. Use `node scripts/docs.mjs lookup "/api/refresh"` or the handler path. The local gate rejects new undocumented methods, removed handlers and contracts that do not reference their handler. Generated FastAPI OpenAPI describes a different runtime and is not this API registry. Response shapes intentionally differ; do not normalize undocumented errors by assumption. Guard checks are not equivalent to signed-in owner identity. Existing route tests are attached where present; missing tests remain explicit empty references, not inferred passes.
 
 ## Contract format and evidence limits
 
@@ -575,6 +575,19 @@ Coverage is all 36 main-stage clubs and their current players/calendar; qualifie
 
 **Evidence limit:** inspected handler behavior, not live endpoint proof. Imported validators/loaders define nested schemas and underlying reads; uncaught errors may use framework responses. Do not invoke a write/dispatch merely because this reference documents it.
 
+<a id="api-ext-paid-001"></a>
+## API-EXT-PAID-001 - POST /api/ext/paid
+
+**Guard:** EXT: bearer EXTENSION_TOKEN, configured length >=32, timing-safe comparison. Deployment protection is additional.
+
+**Input:** PaidUpload from lib/prices.ts: the Sorare account slug that answered the payments read and card slug -> euros paid (market credits off, core.paidFrom), at most 5000 cards.
+
+**Response/cache:** 200 ok/cards, 400 schema, 401 auth, 502 R2 upload failed (the extension sends again), 503 no database; success no-store.
+
+**Effects and failure boundaries:** Replaces read model `sorare_paid` and uploads its block. The extension sends only a changed reading (`paidSent`). /prices applies it only when its account is the published collection's user (`withPaid`); a card it lacks keeps Sorare's public record.
+
+**Evidence limit:** inspected handler behavior, not live endpoint proof. Imported validators/loaders define nested schemas and underlying reads; uncaught errors may use framework responses. Do not invoke a write/dispatch merely because this reference documents it.
+
 <a id="api-ext-overlay-001"></a>
 ## API-EXT-OVERLAY-001 - POST /api/ext/overlay
 
@@ -712,6 +725,7 @@ This maps inspected block families, not every dynamic key in the repository. Wri
 | play_rewards:, play_reward_state:, play_reward_clock | backend/app/sorare/play_rewards.py | Play reward loader; receipt job state | Exact GW, retry and correction lifecycle |
 | sorare_settings | frontend/app/api/settings/route.ts | backend/app/jobs/sorare.py | Owner settings save then optional refresh dispatch |
 | prices_now | backend/app/jobs/sorare.py (every full refresh) | frontend/lib/squadPoolData.ts loadSquadPool | My team's prices between two daily Squads blocks |
+| sorare_paid | frontend/app/api/ext/paid/route.ts | frontend/app/prices/page.tsx, frontend/lib/prices.ts withPaid | What the owner paid per card, market credits off, from his Sorare payments via the extension |
 | price_watch | frontend/app/api/price-watch/route.ts | clock/src/prices.js; frontend/lib/priceWatchData.ts loadWatchList | The cards the owner watches and his prices |
 | price_watch_state | clock/src/prices.js (R2 only) | frontend/lib/priceWatchData.ts loadWatchState | Prices seen, what was told, the bot and the chat; the chat never leaves the server |
 | squad_teams | frontend/app/api/squad-teams/route.ts | frontend/lib/squadPoolData.ts loadSavedTeams | My team's saved teams, merged by each team's last change |
@@ -798,6 +812,7 @@ Generated from tracked plus unignored local file paths, SQLAlchemy table declara
 | API | `/api/ext/missions` | `frontend/app/api/ext/missions/route.ts` |
 | API | `/api/ext/near-lock` | `frontend/app/api/ext/near-lock/route.ts` |
 | API | `/api/ext/overlay` | `frontend/app/api/ext/overlay/route.ts` |
+| API | `/api/ext/paid` | `frontend/app/api/ext/paid/route.ts` |
 | API | `/api/league-history` | `frontend/app/api/league-history/route.ts` |
 | API | `/api/lineups/actual` | `frontend/app/api/lineups/actual/route.ts` |
 | API | `/api/missions/history` | `frontend/app/api/missions/history/route.ts` |
@@ -1769,12 +1784,12 @@ This block is the single machine-readable index for the sections above. Test ref
         }
       ],
       "review": {
-        "date": "2026-12-12",
-        "note": "12 Dec 2026: 0.5.35, the gallery total follows Sorare's In-Season tab; read-only display, allowlists and actions unchanged",
+        "date": "2026-12-16",
+        "note": "SofixPayments read now also asks currentUser slug; background.js sends a changed paid reading to /api/ext/paid (read only toward Sorare, no new operation); version 0.5.36. Mock tests only, no authenticated real-session run.",
         "files": {
-          "extension/background.js": "eed8d134e848c8832ebd1b85a3de7838f8c9edc23a27c17f8452bb9e7303f4c7",
-          "extension/bridge.js": "43008bea70c64f9e3f67d6b832f380a951cf525521c086ef28236ba3ae4dcc42",
-          "extension/manifest.template.json": "b4d54da3d89e5219d6de96bc2774420ecfcd331a3cf856f6fc505671c4063890",
+          "extension/background.js": "678bf43d7634899b36dd82c4ff3f177432c488d983cd1f584163b9f9b481594f",
+          "extension/bridge.js": "632ef864f23b2cdb498c81b19bbcda35e8507c4a32708a40065dcc4b1f9ea268",
+          "extension/manifest.template.json": "d277b747e626d3b32931b1f28fc9fd35a86f96455d8ed5c326964df9816fb306",
           "frontend/lib/apply.ts": "2ead4a7d1eb2110a8d747af2ac5b2016761e96d70aadf092c410c7810e9b035d",
           "frontend/lib/apply.test.ts": "4c16ba9e8d5c575f719801523a211f25f751e2d36f33d6a211f7adb974675579",
           "frontend/lib/extensionBridge.test.ts": "51657336068a23031e7eaf97dfa60102c17aab375f8a4b32213e85e2e2941046",
@@ -2811,6 +2826,46 @@ This block is the single machine-readable index for the sections above. Test ref
       }
     },
     {
+      "id": "API-EXT-PAID-001",
+      "anchor": "api-ext-paid-001",
+      "status": "implemented",
+      "aliases": [
+        "/api/ext/paid"
+      ],
+      "paths": [
+        "frontend/app/api/ext/paid/route.ts"
+      ],
+      "requires": [],
+      "sources": [
+        {
+          "path": "frontend/app/api/ext/paid/route.ts"
+        },
+        {
+          "path": "frontend/lib/extAuth.ts",
+          "symbol": "authorised"
+        },
+        {
+          "path": "frontend/lib/prices.ts",
+          "symbol": "PaidUpload"
+        }
+      ],
+      "tests": [
+        {
+          "path": "frontend/lib/prices.test.ts"
+        }
+      ],
+      "review": {
+        "date": "2026-12-16",
+        "note": "Route, PaidUpload schema and withPaid inspected; schema and merge covered by prices.test.ts. No live endpoint call.",
+        "files": {
+          "frontend/app/api/ext/paid/route.ts": "d70693a98f3d187cfa16756b032c673390b15d80c6cbd3cbf01e2ed2fb28794e",
+          "frontend/lib/extAuth.ts": "1e2d54d7bbf2495f7d64e7bb7174fa96a39eecbcd3ece614be9b9cd0ee06cd9c",
+          "frontend/lib/prices.ts": "cd5f0e574cac2ef1047a1443cd9b7d622afa80875a65e9b7a1e49e3af39ceb1c",
+          "frontend/lib/prices.test.ts": "57730e6f84e0c93b9b1728b3d648722c99cd7eaab1870d530f8043e4d3ed4151"
+        }
+      }
+    },
+    {
       "id": "API-EXT-OVERLAY-001",
       "anchor": "api-ext-overlay-001",
       "status": "implemented",
@@ -3326,6 +3381,13 @@ This block is the single machine-readable index for the sections above. Test ref
         "POST"
       ],
       "contract": "API-EXT-NEAR-LOCK-001"
+    },
+    {
+      "path": "frontend/app/api/ext/paid/route.ts",
+      "methods": [
+        "POST"
+      ],
+      "contract": "API-EXT-PAID-001"
     },
     {
       "path": "frontend/app/api/ext/overlay/route.ts",

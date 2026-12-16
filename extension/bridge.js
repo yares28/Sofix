@@ -283,7 +283,7 @@
     SofixPayments: (variables) => {
       const after = variables?.after ?? null;
       if (after !== null && (typeof after !== "string" || after.length > 500)) return null;
-      return `query SofixPayments { currentUser { accountEntries(first: 100, entryType: [PAYMENT], after: ${JSON.stringify(after)}) {
+      return `query SofixPayments { currentUser { slug accountEntries(first: 100, entryType: [PAYMENT], after: ${JSON.stringify(after)}) {
         nodes { aasmState amounts { eurCents } tokenOperation { __typename
           ... on TokenOffer { senderSide { anyCards { slug } } receiverSide { anyCards { slug } } }
           ... on TokenBid { auction { anyCards { slug } } }

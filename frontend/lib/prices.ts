@@ -1,5 +1,26 @@
 /** The Prices page (/prices): what each card of the gallery cost, what Sorare values it at now, and the difference. */
+import { z } from "zod";
 import type { CollectionCard } from "./play";
+
+/**
+ * What you really paid for each card, read by the extension from your Sorare account's payments (core.paidFrom): Sorare's public
+ * record (`paid` in the published collection) is the offer's price before market credits, so a card bought half with credits showed
+ * double (Rodri €154.09, paid €76.99, 16 Dec 2026). Read model `sorare_paid`, written by /api/ext/paid.
+ */
+export const PAID_KEY = "sorare_paid";
+export const PaidUpload = z.object({
+  user: z.string().trim().min(1).max(40),
+  paid: z.record(z.string().regex(/^[a-z0-9-]{1,200}$/), z.number().finite().positive().max(1_000_000))
+    .refine((paid) => Object.keys(paid).length <= 5000),
+});
+export const PaidBlock = PaidUpload.extend({ at: z.string() });
+export type PaidBlock = z.infer<typeof PaidBlock>;
+
+/** The collection with what you paid in place of Sorare's record, when the payments were read on your own account. */
+export function withPaid(collection: CollectionCard[], block: PaidBlock | null, user: string | undefined): CollectionCard[] {
+  if (!block || block.user !== user) return collection;
+  return collection.map((card) => (card.slug in block.paid ? { ...card, paid: block.paid[card.slug] } : card));
+}
 
 export type Priced = CollectionCard & { paid: number; value: number; profit: number; ratio: number };
 export type PriceOrder = "gain" | "loss" | "value";

@@ -890,7 +890,7 @@ Below, every bought card with its gain, "paid → now" and the change in percent
 did not buy (crafted from essence, won) come last at their worth. What you paid is Sorare's record of your purchase (in euros at that day's rate when you paid in ETH); the worth is what the cheapest copy
 of the same card (player, rarity, season; for a classic card any copy of him) costs on the market (16 Nov 2026), whether a manager
 lists it, in euros, pounds, dollars or ETH (converted at Sorare's rates, 17 Nov 2026), or Sorare sells it itself; with none listed,
-Sorare's market value for that player, marked "est." on the gallery. This page does not see market credits: the gallery does. A card with neither is left out and counted.
+Sorare's market value for that player, marked "est." on the gallery. What you paid is what left your account, market credits off: the extension reads your Sorare payments (with a sorare.com tab open, again after six hours) and sends them when they change (read model `sorare_paid`); until then, Sorare's public record, the price before credits (16 Dec 2026: Rodri showed €154.09 for €76.99 paid). Credits only apply to auctions and Sorare's own sales. A card with neither is left out and counted.
 **Any season / In season / Classic** at the top right picks whose figures the whole page adds up, and is remembered in this browser (12 Dec 2026).
 
 **Price alerts** (14 Dec 2026). The bell beside the price on a player's page opens **Tell me**: pick **Price below** or **Price above**, then

@@ -10,7 +10,7 @@ import { CardPicks, RunIn, SetPieces, WhoPlays, WithWithout } from "./TeamSquad"
 import { Changes, Situations, UsualEleven } from "./TeamCoach";
 import TeamGoalWeb from "./TeamGoalWeb";
 import TeamBest from "./TeamBest";
-import type { BestGame } from "../../lib/teamBest";
+import type { InsightGame } from "../../lib/matchInsights";
 
 const POINTS = { W: 3, D: 1, L: 0 } as const;
 
@@ -213,7 +213,7 @@ function Hero({ view, dyn, mode, setMode }: { view: TeamView; dyn: TeamDynamics 
   );
 }
 
-export default function TeamBoard({ view, dyn, best = [] }: { view: TeamView; dyn: TeamDynamics | null; best?: BestGame[] }) {
+export default function TeamBoard({ view, dyn, best = [] }: { view: TeamView; dyn: TeamDynamics | null; best?: InsightGame[] }) {
   const [mode, setMode] = useState<Mode>(view.europe ? "B" : "L");
   const eu = view.europe;
   const showLeague = mode !== "E";
@@ -265,7 +265,7 @@ export default function TeamBoard({ view, dyn, best = [] }: { view: TeamView; dy
           <Changes games={games} coach={dyn.coach} people={dyn.page.people} name={clubName(view.club.name)} />
           <UsualEleven coach={dyn.coach} people={dyn.page.people} />
           <Situations coach={dyn.coach} games={dyn.page.games} europe={eu?.name ?? null} />
-          <TeamBest games={best} people={dyn.page.people} mode={mode} />
+          <TeamBest games={best} people={dyn.page.people} mode={mode} club={view.club} />
         </>
       )}
     </div>

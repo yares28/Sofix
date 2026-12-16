@@ -182,6 +182,7 @@ NOT_COPIED = ("neon_ledger:", "neon_live", "neon_merged")
 # (jobs/timelines.py) and what it publishes: the player desk and roles (sorare/player_desk.py), why xS missed (sorare/misses.py)
 # and each LaLiga club's Team page (sorare/coach_sheet.py). A key left off this list is deleted by every job's last step.
 R2_ONLY = (
+    "match_insights",  # jobs/match_insights.py
     "player_games:",
     "refresh_runs",
     "squads_pair",

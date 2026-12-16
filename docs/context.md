@@ -1445,10 +1445,10 @@ This block is the single machine-readable index for the sections above. Test ref
       ],
       "review": {
         "date": "2026-12-16",
-        "note": "playData.ts re-read 16 Dec: loadSorareMarket reads the market part through the existing sorareWrittenAt/sorarePart R2 path (readSorare locally); no new Neon read, no publication change",
+        "note": "r2.py: only change is match_insights added to R2_ONLY; reads, versions and caches unchanged",
         "files": {
           "backend/app/services/publish.py": "3fa6fb787340ecb3cf34fabc2c4d22abaa79858490fec3ee925feef6cfb20e80",
-          "backend/app/services/r2.py": "48107dd2fa51523c6634b9198e71ad78b463ca8c3ebbb9d9cb05e532f499eabd",
+          "backend/app/services/r2.py": "0751daa8e314c355780827ae1d55acba7d1e3f90014ffb587515313ac33381c7",
           "frontend/lib/r2.ts": "76b01a34a5961032f76df91b3f68dce1db2c2e21462001387a50d754ef94f147",
           "frontend/lib/playData.ts": "aaf494b71b08668eec7d302fad8274bb851f736bcbd0aec7255196b9cea9a8d0",
           "frontend/lib/db.ts": "e0c13b9c1033d87fa114b2ce04322cc9a17a6c38296ff223eb60b2d4c7cfcca3",
@@ -1491,10 +1491,10 @@ This block is the single machine-readable index for the sections above. Test ref
       "anchor": "publication-sync-001",
       "status": "implemented",
       "review": {
-        "date": "2026-12-14",
-        "note": "price_watch_state joins R2_ONLY (written by the clock, clock/src/prices.js); read and write paths unchanged",
+        "date": "2026-12-16",
+        "note": "r2.py: match_insights joins the R2-only families the sync never deletes (written by jobs/match_insights.py in games-export.yml); sync rules unchanged",
         "files": {
-          "backend/app/services/r2.py": "48107dd2fa51523c6634b9198e71ad78b463ca8c3ebbb9d9cb05e532f499eabd",
+          "backend/app/services/r2.py": "0751daa8e314c355780827ae1d55acba7d1e3f90014ffb587515313ac33381c7",
           "backend/app/services/player_blocks.py": "984e04c0e3da31890d4a9a9672a064982bd1a92b4f64bafd14adc7f8335bd872",
           "backend/tests/test_r2_sync.py": "ea643078606d9b1daa57cff509fa5bf3838acf6f216cbdfad17a9936ac435633"
         }

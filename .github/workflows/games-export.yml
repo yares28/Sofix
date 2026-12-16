@@ -67,6 +67,19 @@ jobs:
           path: backend/.cache/sorare_games*
           key: sorare-games-${{ github.run_id }}-${{ github.run_attempt }}
 
+      # The Team page's match insights (app/jobs/match_insights.py): rebuilt from the games just read and football-data.co.uk's
+      # LaLiga files, so they move after every game day. The files come from the refresh's cache; only this season's is asked again.
+      - name: Restore the LaLiga files
+        if: always() && hashFiles('backend/.cache/sorare_games.jsonl') != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: backend/data/raw
+          key: football-data-co-uk-${{ github.run_id }}
+          restore-keys: football-data-co-uk-
+      - name: Publish the match insights
+        if: always() && hashFiles('backend/.cache/sorare_games.jsonl') != ''
+        run: python -m app.jobs.match_insights --games .cache/sorare_games.jsonl
+
       - name: Restore the card prices kept so far
         if: always() && hashFiles('backend/.cache/sorare_games.jsonl') != ''
         uses: actions/cache/restore@v4

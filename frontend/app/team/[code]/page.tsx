@@ -16,6 +16,7 @@ import { teamView } from "../../../lib/teamPage";
 import { loadXsAhead } from "../../../lib/xsAhead";
 import { loadSorareMarket } from "../../../lib/playData";
 import { bestFives, startsOf, type BestFixture } from "../../../lib/teamBest";
+import { insightsFor, loadMatchInsights } from "../../../lib/matchInsights";
 import type { TeamDynamics } from "../../../lib/teamDynamics";
 
 /** Everyone in the club's kept squads, with his Sorare positions (the squad's one position when Sorare's are not on file). */
@@ -45,7 +46,10 @@ export default async function TeamPage({ params, searchParams }: { params: Param
   // The best five reads Sofix's xS ahead for the squad (LaLiga's block) and Sorare's start chances, beside the rest.
   const ahead = dynamics.then((d) => (d ? loadXsAhead(squadOf(d).map((p) => p.slug), ["LL"]) : null));
   const market = league === "PD" && valid ? loadSorareMarket() : Promise.resolve([]);
-  const [{ grid, meta, error }, system, dyn, cup, xsAhead, marketPlayers] = await Promise.all([loadGrid(league), loadSystem(), dynamics, europe, ahead, market]);
+  const facts = league === "PD" && valid ? loadMatchInsights() : Promise.resolve(null);
+  const [{ grid, meta, error }, system, dyn, cup, xsAhead, marketPlayers, insights] = await Promise.all([
+    loadGrid(league), loadSystem(), dynamics, europe, ahead, market, facts,
+  ]);
 
   if (!grid) {
     return (
@@ -75,7 +79,16 @@ export default async function TeamPage({ params, searchParams }: { params: Param
       ]
         .filter((f) => !f.played && Date.parse(f.kickoff) > soon)
         .map(({ kickoff, venue, opp, bucket, europe }) => ({ kickoff, venue, opp, bucket, europe }));
-      const best = xsAhead ? bestFives(fixtures, squad, xsAhead, startsOf(marketPlayers, new Set(squad.map((p) => p.slug)))) : [];
+      // Each game carries only its own slice of the insights block, so the page sends no other club's facts.
+      const best = (xsAhead ? bestFives(fixtures, squad, xsAhead, startsOf(marketPlayers, new Set(squad.map((p) => p.slug)))) : []).map((g) => ({
+        ...g,
+        insights: insights
+          ? insightsFor(insights, {
+              club: team.code, opp: g.opp.code, home: g.venue === "H", europe: g.europe,
+              five: g.slots.flatMap((s) => (s.pick ? [s.pick.slug] : [])),
+            })
+          : null,
+      }));
       return (
         <>
           <SiteNav meta={meta} system={system} />

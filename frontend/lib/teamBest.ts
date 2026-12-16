@@ -5,7 +5,7 @@ import type { XsAhead } from "./xsAheadGames";
 /**
  * A club's best Sorare five for each of its games ahead (Team page): the goalkeeper, defender, midfielder and forward with the
  * highest Sofix xS if he starts (`xs_ahead`, so never weighed by his chance of starting), and the best outfield player left as
- * the extra. Each game names the start chance a source gave for it, beside the card; most games ahead have none yet.
+ * the extra; under each slot every other player who fits it. Each game names the start chance a source gave for it, beside the card; most games ahead have none yet.
  */
 
 export type Slot = "GK" | "DEF" | "MID" | "FWD" | "EX";
@@ -19,7 +19,6 @@ export type Starts = Record<string, { kickoff: string; p: number; source: StartS
 
 /** A club plays one game in 36 hours at most: lists that disagree on a kick-off time (midnight until it is set) still name the same game. */
 const SAME_GAME_MS = 36 * 3_600_000;
-const ALTS = 2;
 
 const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= SAME_GAME_MS;
 
@@ -84,7 +83,7 @@ export function bestFives(fixtures: BestFixture[], squad: SquadPlayer[], ahead: 
       const slots = (Object.keys(picks) as Slot[]).map((slot) => {
         const fits = (c: Candidate) => (slot === "EX" ? c.pos.some((p) => p !== "GK") : c.pos.includes(slot));
         const pick = picks[slot];
-        return { slot, pick: pick ? strip(pick) : null, alts: cands.filter((c) => fits(c) && !chosen.has(c.slug)).slice(0, ALTS).map(strip) };
+        return { slot, pick: pick ? strip(pick) : null, alts: cands.filter((c) => fits(c) && !chosen.has(c.slug)).map(strip) };
       });
       return [{ ...fx, competition, total: slots.reduce((sum, s) => sum + (s.pick?.xs ?? 0), 0), slots }];
     });

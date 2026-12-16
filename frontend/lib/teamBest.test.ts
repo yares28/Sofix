@@ -37,6 +37,14 @@ describe("bestFives", () => {
     expect(alts.EX).toEqual(["def-a"]);
   });
 
+  it("lists every other player who fits each slot, best first, however many there are", () => {
+    const backs = ["d1", "d2", "d3", "d4"].map((slug) => ({ slug, pos: ["DEF"] }));
+    const more = { ...ahead, d1: [row(K, 30)], d2: [row(K, 20)], d3: [row(K, 35)], d4: [row(K, 10)] };
+    const [game] = bestFives([fx(K)], [...squad, ...backs], more, {});
+    const def = game!.slots.find((s) => s.slot === "DEF")!;
+    expect(def.alts.map((a) => a.slug)).toEqual(["def-a", "d3", "d1", "d2", "d4"]);
+  });
+
   it("joins each game to his row by kick-off (a time not set yet reads midnight) and venue, and leaves out games nobody has a row for", () => {
     const moved = { ...ahead, "fwd-a": [row("2027-01-03T00:00:00Z", 65)], "def-b": [row(K, 45, "A")] };
     const games = bestFives([fx(K), fx("2027-02-20T20:00:00Z")], squad, moved, {});

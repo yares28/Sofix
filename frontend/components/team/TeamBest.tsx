@@ -13,6 +13,7 @@ import { versus } from "../../lib/venue";
 const SLOT: Record<Slot, string> = { GK: "Goalkeeper", DEF: "Defender", MID: "Midfielder", FWD: "Forward", EX: "Extra" };
 const GROUP = { GK: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" } as const;
 const SIDE_FACTS = 3; // a side column shows this many, then "N more"
+const PAGE = 12; // a slot lists this many others, then "N more" (lists over 12 are paginated)
 const NEAR = 0.1; // the strip calls a position "usual" within 10% of LaLiga's usual
 
 /** His chance of starting this game, whose it is on hover; a dash for a game no source has spoken about yet. */
@@ -154,9 +155,29 @@ function Insights({ ins, club, opp }: { ins: GameInsights; club: Club; opp: Club
   );
 }
 
+/** Every other player who fits the slot, best first; past 12 the rest open on a tap. */
+function Alts({ slot, alts, people }: { slot: Slot; alts: BestPlayer[]; people: People }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? alts : alts.slice(0, PAGE);
+  return (
+    <>
+      <ul className="tp-five-alts" aria-label={slot === "EX" ? "Other outfield players" : `Other ${GROUP[slot].toLowerCase()}`}>
+        {shown.map((a) => (
+          <Alt key={a.slug} player={a} people={people} />
+        ))}
+      </ul>
+      {alts.length > PAGE && (
+        <button type="button" className="tp-ins-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Less" : `${alts.length - PAGE} more`}
+        </button>
+      )}
+    </>
+  );
+}
+
 /**
  * The club's best Sorare five for each game ahead, by Sofix's xS if he starts (never weighed by his chance of starting): pick a
- * game, see what is unusual about it, then the five cards with each one's start % and the next best two under each slot. Follows
+ * game, see what is unusual about it, then the five cards with each one's start % and every other player who fits the slot under it. Follows
  * the board's LaLiga / Europe / Both switch.
  */
 export default function TeamBest({ games, people, mode, club }: { games: InsightGame[]; people: People; mode: Mode; club: Club }) {
@@ -229,13 +250,7 @@ export default function TeamBest({ games, people, mode, club }: { games: Insight
                   <span className="tp-five-name">No {SLOT[s.slot].toLowerCase()} with an xS</span>
                 </span>
               )}
-              {s.alts.length > 0 && (
-                <ul className="tp-five-alts" aria-label={`Next best ${SLOT[s.slot].toLowerCase()}`}>
-                  {s.alts.map((a) => (
-                    <Alt key={a.slug} player={a} people={people} />
-                  ))}
-                </ul>
-              )}
+              {s.alts.length > 0 && <Alts slot={s.slot} alts={s.alts} people={people} />}
             </li>
           );
         })}
